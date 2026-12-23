@@ -3,7 +3,7 @@ import axios, { AxiosError } from 'axios';
 
 /** Deleting an absence span against a fake backend: one request, one reason prompt for a closed month. */
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
-vi.mock('$env/dynamic/public', () => ({ env: { PUBLIC_API_BASE_URL: 'https://api.test' } }));
+vi.mock('$app/env/public', () => ({ PUBLIC_API_BASE_URL: 'https://api.test' }));
 
 const sent: { url: string; ids: number[]; reason?: string }[] = [];
 let deleteAbsences: typeof import('./absences').deleteAbsences;

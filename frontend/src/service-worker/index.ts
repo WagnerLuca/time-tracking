@@ -1,21 +1,18 @@
-/// <reference types="@sveltejs/kit" />
-/// <reference no-default-lib="true"/>
-/// <reference lib="esnext" />
-/// <reference lib="webworker" />
-
 /*
  * The PWA's service worker (issue #67), registered by lib/pwa/serviceWorker.ts in production
- * builds only. One cache per deployed version holds the built app (`build`), the static files
- * (`files`) and the app shell ("/", the same HTML for every route since ssr = false). Old caches
+ * builds only. One cache per deployed version holds the built app (`immutable`), the static
+ * files (`assets`) and the app shell ("/", the same HTML for every route since ssr = false). Old caches
  * go when a new version activates. /api/* is never touched: network only, nothing private is
  * stored. A new version waits until the page asks it to take over ("Neue Version verfügbar").
  */
-import { build, files, version } from '$service-worker';
+import { version } from '$app/env';
+import { assets, immutable } from '$app/manifest';
+import { self as sw } from '$app/service-worker';
 
-const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `wl-time-${version}`;
 const SHELL = '/';
-const PRECACHE = [...build, ...files, SHELL];
+// Manifest paths are relative to the root: as pathnames, so they match the fetch handler's URLs
+const PRECACHE = [...[...immutable, ...assets].map(({ path }) => `/${path}`), SHELL];
 
 sw.addEventListener('install', (event) => {
 	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));

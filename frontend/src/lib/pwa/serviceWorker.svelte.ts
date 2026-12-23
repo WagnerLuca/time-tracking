@@ -1,5 +1,5 @@
 /**
- * Registers the service worker (src/service-worker.ts) in production builds and offers its
+ * Registers the service worker (src/service-worker/) in production builds and offers its
  * updates (issue #67): a new version installs in the background and waits; the layout then
  * shows "Neue Version verfügbar – neu laden", and `applyUpdate()` lets it take over and reloads
  * once it controls the page. Updates are looked for when the app returns to the foreground and
@@ -20,7 +20,7 @@ function createServiceWorker() {
 			if (reloading) location.reload();
 		});
 
-		const reg = await container.register('/service-worker.js');
+		const reg = await container.register('/service-worker.js', { type: 'module' });
 		const watch = (worker: ServiceWorker | null) =>
 			worker?.addEventListener('statechange', () => {
 				// The first install has no controller yet: nothing to update then

@@ -30,7 +30,7 @@
 			await orgContext.loadOrganizations(auth.user.id);
 		}
 		if (next) {
-			goto(next);
+			goto(next).catch(() => goto('/')); // rejects for a path that is no page of the app
 		} else if (orgContext.selectedOrgId) {
 			goto('/');
 		} else if (orgContext.organizations.length > 0) {

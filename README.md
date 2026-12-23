@@ -15,7 +15,7 @@ Architecture and conventions for contributors are in [CLAUDE.md](CLAUDE.md).
 
 ## Development
 
-Prerequisites: .NET 10 SDK, Node.js 20+, Docker (only for the Postgres test suite and for
+Prerequisites: .NET 10 SDK, Node.js 22.17+ (CI and Docker use 24), Docker (only for the Postgres test suite and for
 production-like runs).
 
 ```bash

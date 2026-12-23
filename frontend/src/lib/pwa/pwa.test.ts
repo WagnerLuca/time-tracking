@@ -123,7 +123,7 @@ describe('service worker update prompt', () => {
 		const { serviceWorker } = await import('./serviceWorker.svelte');
 		const navigate = vi.fn();
 		expect(await serviceWorker.register(navigate)).toBe(reg);
-		expect(container.register).toHaveBeenCalledWith('/service-worker.js');
+		expect(container.register).toHaveBeenCalledWith('/service-worker.js', { type: 'module' });
 		expect(serviceWorker.updateAvailable).toBe(false);
 
 		const worker = emitter({ state: 'installing', postMessage: vi.fn() });

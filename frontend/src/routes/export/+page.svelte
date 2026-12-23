@@ -5,7 +5,7 @@
 
 	// Old deep link: export now lives under Organisation → Export
 	$effect(() => {
-		if (orgContext.selectedOrgSlug) goto(`/organizations/${orgContext.selectedOrgSlug}/export`, { replaceState: true });
+		if (orgContext.selectedOrgSlug) goto(`/organizations/${orgContext.selectedOrgSlug}/export`, { replace: true });
 	});
 </script>
 

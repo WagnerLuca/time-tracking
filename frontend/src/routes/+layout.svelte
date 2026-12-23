@@ -21,7 +21,7 @@
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Toaster from '$lib/components/Toaster.svelte';
 	import NavIcon from '$lib/components/NavIcon.svelte';
-	import { dev } from '$app/environment';
+	import { dev } from '$app/env';
 	import { network } from '$lib/pwa/network.svelte';
 	import { serviceWorker } from '$lib/pwa/serviceWorker.svelte';
 	import { install } from '$lib/pwa/install.svelte';
@@ -147,7 +147,7 @@
 	$effect(() => {
 		if (!auth.loading && !auth.isAuthenticated && !isPublicRoute) {
 			const next = page.url.pathname + page.url.search;
-			goto(next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`, { replaceState: true });
+			goto(next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`, { replace: true });
 		}
 	});
 

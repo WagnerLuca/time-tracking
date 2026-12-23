@@ -26,7 +26,7 @@
 			if (auth.user?.id) await orgContext.loadOrganizations(auth.user.id);
 			if (data.organizationId) orgContext.select(data.organizationId);
 			toast.success(t('invitations.accept.joined', { org: data.organizationName ?? '' }));
-			goto(data.organizationSlug ? `/organizations/${data.organizationSlug}` : '/organizations', { replaceState: true });
+			goto(data.organizationSlug ? `/organizations/${data.organizationSlug}` : '/organizations', { replace: true });
 		} catch (err) {
 			code = getErrorCode(err);
 			error = extractErrorMessage(err, t('invitations.accept.failed'));

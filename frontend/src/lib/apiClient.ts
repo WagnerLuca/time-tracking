@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { env } from '$env/dynamic/public';
+import { PUBLIC_API_BASE_URL } from '$app/env/public';
 import { goto } from '$app/navigation';
 import { getErrorCode, getErrorMonth, isTwoFactorRequired } from '$lib/utils/errorHandler';
 import { promptDialog } from '$lib/stores/confirm.svelte';
@@ -11,7 +11,7 @@ import { Configuration, AbsenceDayApi, AccountingApi, ApiKeysApi, AppointmentsAp
 
 // Detect base URL: browser uses current hostname, SSR uses Docker service name
 const getApiBaseUrl = (): string => {
-    const configuredUrl = env.PUBLIC_API_BASE_URL?.trim();
+    const configuredUrl = PUBLIC_API_BASE_URL;
     if (configuredUrl) {
         return configuredUrl;
     }

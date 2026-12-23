@@ -7,7 +7,7 @@
 	$effect(() => {
 		if (orgContext.loading) return;
 		const slug = orgContext.selectedOrgSlug;
-		goto(slug ? `/organizations/${slug}/absences` : '/organizations', { replaceState: true });
+		goto(slug ? `/organizations/${slug}/absences` : '/organizations', { replace: true });
 	});
 </script>
 

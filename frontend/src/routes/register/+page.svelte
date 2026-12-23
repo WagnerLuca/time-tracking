@@ -39,7 +39,7 @@
 		try {
 			await auth.register({ email: email.trim(), password, firstName: firstName.trim(), lastName: lastName.trim() });
 			toast.success(t('auth.register.verifySent'));
-			goto(next ?? '/organizations');
+			goto(next ?? '/organizations').catch(() => goto('/organizations'));
 		} catch (err) {
 			error = extractErrorMessage(err, t('auth.register.failed'));
 		} finally {

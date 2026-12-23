@@ -52,7 +52,7 @@
 			const data = await getOrgDetail(s);
 			// Members never see this section; send them to their own page in the org
 			if (!isOrgAdmin(data.members?.find((m) => m.id === auth.user?.id)?.role)) {
-				await goto(`/organizations/${s}`, { replaceState: true });
+				await goto(`/organizations/${s}`, { replace: true });
 				return;
 			}
 			org = data;
@@ -87,7 +87,7 @@
 			toast.success(t('orgHome.edit.saved'));
 			// The org switcher and the section tabs look the org up by slug and name
 			if (auth.user?.id) await orgContext.loadOrganizations(auth.user.id);
-			if (newSlug !== orgSlug) await goto(`/organizations/${newSlug}/general`, { replaceState: true });
+			if (newSlug !== orgSlug) await goto(`/organizations/${newSlug}/general`, { replace: true });
 			else await load(orgSlug);
 		} catch (err) {
 			saveError = extractErrorMessage(err, t('orgHome.edit.saveFailed'));

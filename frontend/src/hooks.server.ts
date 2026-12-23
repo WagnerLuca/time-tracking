@@ -1,6 +1,6 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 
-// CSP (incl. frame-ancestors) comes from kit.csp in svelte.config.js; HSTS from Caddy.
+// CSP (incl. frame-ancestors) comes from csp in kit.config.ts; HSTS from Caddy.
 const securityHeaders = {
 	'X-Content-Type-Options': 'nosniff',
 	'Referrer-Policy': 'strict-origin-when-cross-origin',

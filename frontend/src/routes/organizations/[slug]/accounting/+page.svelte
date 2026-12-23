@@ -77,7 +77,7 @@
 	}
 
 	function selectTab(next: AccountingTab) {
-		goto(`?tab=${next}`, { replaceState: true, noScroll: true, keepFocus: true });
+		goto(`?tab=${next}`, { replace: true, reset: false });
 	}
 
 	async function download(kind: 'csv' | 'pdf') {

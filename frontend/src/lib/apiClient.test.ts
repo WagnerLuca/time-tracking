@@ -7,7 +7,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
  */
 const nav = vi.hoisted(() => ({ goto: vi.fn() }));
 vi.mock('$app/navigation', () => nav);
-vi.mock('$env/dynamic/public', () => ({ env: { PUBLIC_API_BASE_URL: 'https://api.test' } }));
+vi.mock('$app/env/public', () => ({ PUBLIC_API_BASE_URL: 'https://api.test' }));
 
 type Reply = { status: number; data?: unknown };
 const seen: { url: string; auth: string | undefined }[] = [];

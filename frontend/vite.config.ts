@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { kitConfig } from './kit.config.ts';
 
 // @wagnerluca/ui is an optional dependency: it only installs with a GitHub Packages
 // token. Without it, app.css's `@import "@wagnerluca/ui/tokens.css"` gets the bundled
@@ -18,7 +19,7 @@ const usingPackage = !designTokens.endsWith('wl-tokens.fallback.css');
 console.log(`[theme] design tokens from ${usingPackage ? '@wagnerluca/ui' : 'the bundled fallback'}`);
 
 export default defineConfig({
-	plugins: [tailwindcss(), sveltekit()],
+	plugins: [tailwindcss(), sveltekit(kitConfig)],
 	resolve: { alias: { '@wagnerluca/ui/tokens.css': designTokens } },
 	// 5173 is usually taken by other projects; the e2e config expects 5179. /api goes to the
 	// backend so the browser stays same-origin, exactly like behind Caddy in production.
