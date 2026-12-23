@@ -247,5 +247,8 @@ export const de = {
 		notFound: 'Betriebsurlaub nicht gefunden.',
 		range: 'Ein Betriebsurlaub dauert 1 bis 92 Tage.',
 		managed: 'Dieser Urlaubstag gehört zu einem Betriebsurlaub; ein Admin kann dich davon ausnehmen.'
+	},
+	operations: {
+		operatorOnly: 'Diese Seite ist nur für die Betreiber dieses Servers.'
 	}
 };

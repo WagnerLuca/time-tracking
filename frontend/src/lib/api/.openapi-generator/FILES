@@ -59,6 +59,7 @@ docs/DeleteAbsencesRequest.md
 docs/DeleteAccountRequest.md
 docs/DisableTwoFactorRequest.md
 docs/EffectivePermissionsResponse.md
+docs/EndpointResponseTimes.md
 docs/ExportImportApi.md
 docs/ExportRequest.md
 docs/ForgotPasswordRequest.md
@@ -97,6 +98,8 @@ docs/MemberVacationResponse.md
 docs/NotificationResponse.md
 docs/NotificationResponsePaginatedResponse.md
 docs/NotificationsApi.md
+docs/OperationsAccessResponse.md
+docs/OperationsApi.md
 docs/OrgChartGroupResponse.md
 docs/OrgChartMembershipResponse.md
 docs/OrgChartPersonResponse.md
@@ -109,6 +112,7 @@ docs/OrganizationResponse.md
 docs/OrganizationResponsePaginatedResponse.md
 docs/OrganizationRole.md
 docs/OrganizationSettingsResponse.md
+docs/OrganizationUsageResponse.md
 docs/OrganizationsApi.md
 docs/PauseRuleResponse.md
 docs/PauseRulesApi.md
@@ -145,6 +149,9 @@ docs/RequestType.md
 docs/RequestsApi.md
 docs/ResetPasswordRequest.md
 docs/RespondToOrgRequestRequest.md
+docs/ResponseTimeFigures.md
+docs/ResponseTimePoint.md
+docs/ResponseTimesResponse.md
 docs/RuleMode.md
 docs/SaveAppointmentRequest.md
 docs/SetAccountantRequest.md
@@ -188,6 +195,9 @@ docs/UpdatePauseRuleRequest.md
 docs/UpdateProfileRequest.md
 docs/UpdateTimeEntryRequest.md
 docs/UpsertAbsenceTypeDefinitionRequest.md
+docs/UsageDayResponse.md
+docs/UsageEntrySources.md
+docs/UsageTerminalScans.md
 docs/UserInfo.md
 docs/UserNotificationResponse.md
 docs/UserOrganizationResponse.md

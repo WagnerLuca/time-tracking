@@ -217,6 +217,17 @@ builder.Services.AddHttpClient<IPushSender, WebPushSender>(c => c.Timeout = Time
 builder.Services.AddScoped<PushService>();
 builder.Services.AddHostedService<PushDispatcher>();
 
+// Response times and usage (docs/ANALYTICS.md): Operations:Enabled, Operations:OperatorEmails
+var operations = builder.Configuration.GetSection("Operations").Get<OperationsSettings>() ?? new OperationsSettings();
+builder.Services.AddSingleton(operations);
+builder.Services.AddScoped<OperationsService>();
+if (operations.Enabled)
+{
+    builder.Services.AddSingleton<OperationsRecorder>();
+    builder.Services.AddSingleton<OperationsFlushService>();
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<OperationsFlushService>());
+}
+
 // Add Entity Framework - PostgreSQL or InMemory
 var useInMemory = builder.Configuration.GetValue<bool>("UseInMemoryDatabase");
 builder.Services.AddHttpContextAccessor();
@@ -242,6 +253,7 @@ builder.Services.AddDbContext<TimeTrackingDbContext>((sp, options) =>
         options.UseNpgsql(connectionString);
         // Row-level security: every connection carries the acting user (see RowLevelSecurity.cs)
         options.AddInterceptors(sp.GetRequiredService<RlsConnectionInterceptor>());
+        if (operations.Enabled) options.AddInterceptors(SqlCommandCounter.Instance);
     }
 });
 
@@ -376,6 +388,10 @@ using (var scope = app.Services.CreateScope())
 // Configure the HTTP request pipeline.
 if (trustForwardedHeaders)
     app.UseForwardedHeaders();
+
+// Outside the exception handler, so it measures the answer the client really gets
+if (operations.Enabled)
+    app.UseMiddleware<RequestMetricsMiddleware>();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 

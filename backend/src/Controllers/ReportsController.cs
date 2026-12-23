@@ -46,6 +46,7 @@ public class ReportsController : OrganizationBaseController
     /// Downloads a day-by-day PDF report for one calendar month.
     /// </summary>
     [HttpGet("{slug}/members/{memberId}/reports/monthly")]
+    [CountsAsExport]
     [RequireOrgRole]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetMonthlyReport(string slug, int memberId, [FromQuery] int year, [FromQuery] int month, [FromQuery] string? lang = null)
@@ -68,6 +69,7 @@ public class ReportsController : OrganizationBaseController
     /// <param name="memberId">Target member user ID.</param>
     /// <param name="year">Report year.</param>
     [HttpGet("{slug}/members/{memberId}/reports/yearly")]
+    [CountsAsExport]
     [RequireOrgRole]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetYearlyReport(string slug, int memberId, [FromQuery] int year, [FromQuery] string? lang = null)

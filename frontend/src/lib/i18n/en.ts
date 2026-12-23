@@ -2,6 +2,7 @@
 import { en as common } from './messages/common/en';
 import { en as format } from './messages/format/en';
 import { en as nav } from './messages/nav/en';
+import { en as operations } from './messages/operations/en';
 import { en as auth } from './messages/auth/en';
 import { en as dashboard } from './messages/dashboard/en';
 import { en as timer } from './messages/timer/en';
@@ -36,6 +37,7 @@ export const en: Dictionary = {
 	common,
 	format,
 	nav,
+	operations,
 	auth,
 	dashboard,
 	timer,

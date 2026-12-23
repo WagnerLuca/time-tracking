@@ -194,6 +194,9 @@ public static class ErrorCodes
         ["Enter a card ID or pick a scanned card."] = "terminal.cardRequired",
         ["Card not found."] = "terminal.cardNotFound",
         ["Scan not found."] = "terminal.scanNotFound",
+
+        // ── Response times and usage ──
+        ["Only the operators of this server may see this."] = "operations.operatorOnly",
     };
 
     /// <summary>The code for a failure message, or null for messages without one.</summary>

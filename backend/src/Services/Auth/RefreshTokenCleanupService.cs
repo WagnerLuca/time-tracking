@@ -65,8 +65,16 @@ public class RefreshTokenCleanupService : BackgroundService
         var punchCutoff = cutoff.AddDays(-400);
         removed += await DeleteAsync(context, context.TerminalPunches.IgnoreQueryFilters()
             .Where(p => p.ReceivedAt < punchCutoff), cancellationToken);
+        // Response times and usage counts; marks normally go when their day ends, this catches deleted organizations
+        var metricCutoff = cutoff.AddDays(-OperationsFlushService.MetricRetentionDays);
+        removed += await DeleteAsync(context, context.RequestMetrics.Where(m => m.Hour < metricCutoff), cancellationToken);
+        var today = DateOnly.FromDateTime(cutoff);
+        var usageCutoff = today.AddDays(-OperationsFlushService.UsageRetentionDays);
+        removed += await DeleteAsync(context, context.UsageDays.IgnoreQueryFilters().Where(d => d.Day < usageCutoff), cancellationToken);
+        var markCutoff = today.AddDays(-2);
+        removed += await DeleteAsync(context, context.UsageMarks.IgnoreQueryFilters().Where(m => m.Day < markCutoff), cancellationToken);
         if (removed > 0)
-            _logger.LogInformation("Retention cleanup removed {Count} old links, notifications and punch protocol rows.", removed);
+            _logger.LogInformation("Retention cleanup removed {Count} old links, notifications, punch protocol rows and usage figures.", removed);
 
         // Balance checkpoints that can never be valid again (a newer version or algorithm, a deleted organization)
         var checkpoints = await DeleteAsync(context, BalanceCheckpoints.Invalid(context), cancellationToken);

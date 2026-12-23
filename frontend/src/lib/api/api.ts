@@ -228,7 +228,7 @@ export interface ApiKeyResponse {
     'lastUsedAt'?: string | null;
 }
 /**
- * An appointment as the caller may see it: TimeTracking.Api.Models.Dtos.AppointmentResponse.Note is null when the note is hidden  (`AppointmentNotes`), TimeTracking.Api.Models.Dtos.AppointmentResponse.StartTime/TimeTracking.Api.Models.Dtos.AppointmentResponse.EndTime (\"HH:mm\") null = all day.
+ * An appointment as the caller may see it: TimeTracking.Api.Models.Dtos.AppointmentResponse.Note is null when the note is hidden (`AppointmentNotes`), TimeTracking.Api.Models.Dtos.AppointmentResponse.StartTime/TimeTracking.Api.Models.Dtos.AppointmentResponse.EndTime (\"HH:mm\") null = all day.
  */
 export interface AppointmentResponse {
     'id'?: number;
@@ -265,7 +265,7 @@ export interface BadgeCardResponse {
     'lastUsedAt'?: string | null;
 }
 /**
- * A member\'s working-time balance, computed by the same day-by-day rules as the reports.  Days are the organization\'s local days; periods end today.
+ * A member\'s working-time balance, computed by the same day-by-day rules as the reports. Days are the organization\'s local days; periods end today.
  */
 export interface BalanceResponse {
     /**
@@ -277,11 +277,11 @@ export interface BalanceResponse {
     'week': PeriodBalance;
     'month': PeriodBalance;
     /**
-     * The current week Monday–Sunday, one entry per day. Target is the planned target of every day  (upcoming ones too); overtime only counts days that are in the balance (see TimeTracking.Api.Models.Dtos.DayBalance.IsCounted).
+     * The current week Monday–Sunday, one entry per day. Target is the planned target of every day (upcoming ones too); overtime only counts days that are in the balance (see TimeTracking.Api.Models.Dtos.DayBalance.IsCounted).
      */
     'weekDays'?: Array<DayBalance> | null;
     /**
-     * The current month split into Monday-based weeks (clipped to the month), with the same  rules as TimeTracking.Api.Models.Dtos.BalanceResponse.WeekDays: planned target of the whole segment, overtime of its counted days.
+     * The current month split into Monday-based weeks (clipped to the month), with the same rules as TimeTracking.Api.Models.Dtos.BalanceResponse.WeekDays: planned target of the whole segment, overtime of its counted days.
      */
     'monthWeeks'?: Array<PeriodBalance> | null;
     /**
@@ -689,6 +689,29 @@ export interface EffectivePermissionsResponse {
     'canViewAllTimeEntries'?: boolean;
     'canExportData'?: boolean;
 }
+export interface EndpointResponseTimes {
+    'requests'?: number;
+    'clientErrors'?: number;
+    'serverErrors'?: number;
+    /**
+     * Half of the requests were at least this fast (ms); null without requests.
+     */
+    'p50'?: number | null;
+    /**
+     * 95 % of the requests were at least this fast (ms); null without requests.
+     */
+    'p95'?: number | null;
+    'maxMs'?: number | null;
+    /**
+     * SQL commands per request on average.
+     */
+    'sqlPerRequest'?: number | null;
+    'method'?: string | null;
+    /**
+     * Route template without \"api/v1/\", or \"(unknown)\" for calls that hit no endpoint.
+     */
+    'route'?: string | null;
+}
 /**
  * Request payload for exporting time entries or daily reports.
  */
@@ -702,7 +725,7 @@ export interface ExportRequest {
      */
     'organizationSlug'?: string | null;
     /**
-     * Optional member to export data for, instead of the caller. Requires  TimeTracking.Api.Models.Dtos.ExportRequest.OrganizationSlug to be set and the caller to have export  permission for that member (self, org Admin/Owner, or a Group Admin of a  shared group with the export-data capability).
+     * Optional member to export data for, instead of the caller. Requires TimeTracking.Api.Models.Dtos.ExportRequest.OrganizationSlug to be set and the caller to have export permission for that member (self, org Admin/Owner, or a Group Admin of a shared group with the export-data capability).
      */
     'targetUserId'?: number | null;
     /**
@@ -990,7 +1013,7 @@ export interface LoginResult {
     'twoFactorToken'?: string | null;
 }
 /**
- * Result of a manual entry: TimeTracking.Api.Models.Dtos.ManualEntryResponse.Entry when it was created directly, TimeTracking.Api.Models.Dtos.ManualEntryResponse.Request  when the organization requires approval (the entry is created once it is accepted).
+ * Result of a manual entry: TimeTracking.Api.Models.Dtos.ManualEntryResponse.Entry when it was created directly, TimeTracking.Api.Models.Dtos.ManualEntryResponse.Request when the organization requires approval (the entry is created once it is accepted).
  */
 export interface ManualEntryResponse {
     'entry'?: TimeEntryResponse;
@@ -1167,6 +1190,12 @@ export interface NotificationResponsePaginatedResponse {
      */
     'hasMore'?: boolean;
 }
+/**
+ * Whether the caller may open the server\'s response times.
+ */
+export interface OperationsAccessResponse {
+    'operator'?: boolean;
+}
 export interface OrgChartGroupResponse {
     'id'?: number;
     'name'?: string | null;
@@ -1210,7 +1239,7 @@ export interface OrgChartPersonResponse {
     'visibleInfo'?: Array<string> | null;
 }
 /**
- * The Organigramm (issue #66): the organization\'s active groups and the people the caller may see, in one  response. The frontend builds the tree (organization → groups → sub-groups → people) from the parent ids and  each person\'s direct memberships. Hidden people are left out entirely; every nullable value is null where  the member visibility matrix hides it. The balance is not part of it — the person card loads it from  GET members/{id}/balance when `TrackedTime` is in TimeTracking.Api.Models.Dtos.OrgChartPersonResponse.VisibleInfo.
+ * The Organigramm (issue #66): the organization\'s active groups and the people the caller may see, in one response. The frontend builds the tree (organization → groups → sub-groups → people) from the parent ids and each person\'s direct memberships. Hidden people are left out entirely; every nullable value is null where the member visibility matrix hides it. The balance is not part of it — the person card loads it from GET members/{id}/balance when `TrackedTime` is in TimeTracking.Api.Models.Dtos.OrgChartPersonResponse.VisibleInfo.
  */
 export interface OrgChartResponse {
     'organizationName': string | null;
@@ -1410,7 +1439,7 @@ export interface OrganizationMemberResponse {
      */
     'vacationAvailable'?: number;
     /**
-     * Whether the caller may see this member\'s vacation balance (self, admins, or  per the member visibility matrix, kind VacationBalance). When false, the vacation figures are zeroed.
+     * Whether the caller may see this member\'s vacation balance (self, admins, or per the member visibility matrix, kind VacationBalance). When false, the vacation figures are zeroed.
      */
     'vacationVisible'?: boolean;
     /**
@@ -1418,7 +1447,7 @@ export interface OrganizationMemberResponse {
      */
     'cardCount'?: number;
     /**
-     * The kinds of information (TimeTracking.Api.Models.MemberInfo names) the caller may see about this member;  the UI shows only those sections. Hidden members are not in the list at all.
+     * The kinds of information (TimeTracking.Api.Models.MemberInfo names) the caller may see about this member; the UI shows only those sections. Hidden members are not in the list at all.
      */
     'visibleInfo'?: Array<string> | null;
     /**
@@ -1522,6 +1551,35 @@ export interface OrganizationSettingsResponse {
     'vacationCarryOverMaxDays'?: number | null;
     'vacationCarryOverSince'?: number;
     'holidayRegion'?: string | null;
+}
+/**
+ * How an organization uses the app, as counts of completed days. Figures that stem from fewer than TimeTracking.Api.Models.Dtos.OrganizationUsageResponse.MinimumPeople people are withheld.
+ */
+export interface OrganizationUsageResponse {
+    'from'?: string;
+    /**
+     * Yesterday (the organization\'s local time): only completed days are shown.
+     */
+    'to'?: string;
+    'members'?: number;
+    'minimumPeople'?: number;
+    /**
+     * The organization has fewer members than TimeTracking.Api.Models.Dtos.OrganizationUsageResponse.MinimumPeople: no figures at all.
+     */
+    'withheld'?: boolean;
+    /**
+     * First day with recorded app usage; null when there is none yet.
+     */
+    'recordedSince'?: string | null;
+    'days'?: Array<UsageDayResponse> | null;
+    'entries'?: UsageEntrySources;
+    'exports'?: number;
+    'requests'?: number;
+    'terminalScans'?: UsageTerminalScans;
+    /**
+     * Members with push notifications on at least one device; null = withheld or not recorded yet.
+     */
+    'pushMembers'?: number | null;
 }
 /**
  * Automatic pause rule (deduct X minutes after Y hours worked).
@@ -1713,7 +1771,7 @@ export interface PunchRequest {
      */
     'badgeId': string;
     /**
-     * When the card was scanned (UTC), for scans a terminal queued while offline. Accepted from  72 hours ago to 2 minutes ahead; must not be before the member\'s last accepted punch.  Without it the arrival time counts.
+     * When the card was scanned (UTC), for scans a terminal queued while offline. Accepted from 72 hours ago to 2 minutes ahead; must not be before the member\'s last accepted punch. Without it the arrival time counts.
      */
     'scannedAt'?: string | null;
     /**
@@ -1858,8 +1916,75 @@ export interface RespondToOrgRequestRequest {
      */
     'reason'?: string | null;
 }
+export interface ResponseTimeFigures {
+    'requests'?: number;
+    'clientErrors'?: number;
+    'serverErrors'?: number;
+    /**
+     * Half of the requests were at least this fast (ms); null without requests.
+     */
+    'p50'?: number | null;
+    /**
+     * 95 % of the requests were at least this fast (ms); null without requests.
+     */
+    'p95'?: number | null;
+    'maxMs'?: number | null;
+    /**
+     * SQL commands per request on average.
+     */
+    'sqlPerRequest'?: number | null;
+}
+export interface ResponseTimePoint {
+    'requests'?: number;
+    'clientErrors'?: number;
+    'serverErrors'?: number;
+    /**
+     * Half of the requests were at least this fast (ms); null without requests.
+     */
+    'p50'?: number | null;
+    /**
+     * 95 % of the requests were at least this fast (ms); null without requests.
+     */
+    'p95'?: number | null;
+    'maxMs'?: number | null;
+    /**
+     * SQL commands per request on average.
+     */
+    'sqlPerRequest'?: number | null;
+    'start'?: string;
+}
 /**
- * Tri-state rule mode for organization settings.  Disabled = feature off entirely.  RequiresApproval = user must request, admin approves.  Allowed = user can do it themselves.
+ * Server-wide response times of a period, written once a minute.
+ */
+export interface ResponseTimesResponse {
+    /**
+     * Start of the period (UTC).
+     */
+    'from'?: string;
+    /**
+     * \"hour\" or \"day\" (days of the server\'s default time zone, Europe/Berlin).
+     */
+    'interval'?: string | null;
+    /**
+     * False while measuring is switched off in the server configuration.
+     */
+    'recording'?: boolean;
+    /**
+     * False with the in-memory database, which sends no SQL.
+     */
+    'sqlCounted'?: boolean;
+    'total'?: ResponseTimeFigures;
+    /**
+     * Every hour or day of the period in order, also the ones without requests.
+     */
+    'points'?: Array<ResponseTimePoint> | null;
+    /**
+     * Every endpoint called in the period, the slowest (p95) first; not narrowed by method and route.
+     */
+    'endpoints'?: Array<EndpointResponseTimes> | null;
+}
+/**
+ * Tri-state rule mode for organization settings. Disabled = feature off entirely. RequiresApproval = user must request, admin approves. Allowed = user can do it themselves.
  */
 
 export const RuleMode = {
@@ -2118,7 +2243,7 @@ export interface TimeEntryResponse {
      */
     'netDurationMinutes'?: number | null;
     /**
-     * Stopped automatically at the business day end; durations are null (unknown)  until the member corrects the end time.
+     * Stopped automatically at the business day end; durations are null (unknown) until the member corrects the end time.
      */
     'isFailure'?: boolean;
     'createdAt'?: string;
@@ -2135,7 +2260,7 @@ export interface TimeEntryResponse {
      */
     'terminalStopName'?: string | null;
     /**
-     * Working Time Act warnings, filled on stop, edit and manual/admin create:  \"dailyMax\" (more than 10 h net that day), \"restPeriod\" (less than 11 h rest before  this day or before the next). Null where not computed (lists).
+     * Working Time Act warnings, filled on stop, edit and manual/admin create: \"dailyMax\" (more than 10 h net that day), \"restPeriod\" (less than 11 h rest before this day or before the next). Null where not computed (lists).
      */
     'warnings'?: Array<string> | null;
 }
@@ -2423,7 +2548,7 @@ export interface UpdateProfileRequest {
      */
     'lastName'?: string | null;
     /**
-     * New email address. Not applied directly: a confirmation link is mailed to it and the  address changes once that link is used. Requires TimeTracking.Api.Models.Dtos.UpdateProfileRequest.CurrentPassword.
+     * New email address. Not applied directly: a confirmation link is mailed to it and the address changes once that link is used. Requires TimeTracking.Api.Models.Dtos.UpdateProfileRequest.CurrentPassword.
      */
     'email'?: string | null;
     /**
@@ -2467,6 +2592,36 @@ export interface UpsertAbsenceTypeDefinitionRequest {
 }
 
 
+export interface UsageDayResponse {
+    'day'?: string;
+    /**
+     * False for days on which nothing was recorded (before the start, server off).
+     */
+    'recorded'?: boolean;
+    /**
+     * Distinct members who used the app; null = too few to show, or not recorded.
+     */
+    'activeMembers'?: number | null;
+    /**
+     * Time entries that started on the day; null = from too few people to show.
+     */
+    'entries'?: number | null;
+}
+export interface UsageEntrySources {
+    'app'?: number;
+    'terminal'?: number;
+    'manual'?: number;
+    'import'?: number;
+    'admin'?: number;
+}
+export interface UsageTerminalScans {
+    'accepted'?: number;
+    'repeated'?: number;
+    /**
+     * Unknown or blocked card, or a scan that could not be booked.
+     */
+    'refused'?: number;
+}
 /**
  * Authenticated user profile information.
  */
@@ -2508,7 +2663,7 @@ export interface UserOrganizationResponse {
     'require2fa'?: boolean;
 }
 /**
- * What happens to vacation days left at the end of a year (see `VacationBalances`).  None = they lapse; UntilDate = they carry into the next year and lapse after the expiry date  (statutory default: 31 March) unless used; Unlimited = they carry over and never lapse.  The numeric values are persisted.
+ * What happens to vacation days left at the end of a year (see `VacationBalances`). None = they lapse; UntilDate = they carry into the next year and lapse after the expiry date (statutory default: 31 March) unless used; Unlimited = they carry over and never lapse. The numeric values are persisted.
  */
 
 export const VacationCarryOverMode = {
@@ -2586,7 +2741,7 @@ export interface VisibilityRuleResponse {
     'outsideGroups'?: boolean;
 }
 /**
- * A member\'s work schedules as the model knows them (issue #82): the current one (valid today, null without), at most one  future one (null without) and the earlier ones, newest first (read-only).
+ * A member\'s work schedules as the model knows them (issue #82): the current one (valid today, null without), at most one future one (null without) and the earlier ones, newest first (read-only).
  */
 export interface WorkSchedulePlanResponse {
     'current'?: WorkScheduleResponse;
@@ -4607,7 +4762,7 @@ export const ApiKeysApiAxiosParamCreator = function (configuration?: Configurati
         },
         /**
          * 
-         * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key`  header (no user login) and toggles the card owner\'s timer: stops it if running,  otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the  double-scan, offline queue and idempotency rules.
+         * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key` header (no user login) and toggles the card owner\'s timer: stops it if running, otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the double-scan, offline queue and idempotency rules.
          * @param {string} [xApiKey] 
          * @param {PunchRequest} [punchRequest] 
          * @param {*} [options] Override http request option.
@@ -4803,7 +4958,7 @@ export const ApiKeysApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key`  header (no user login) and toggles the card owner\'s timer: stops it if running,  otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the  double-scan, offline queue and idempotency rules.
+         * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key` header (no user login) and toggles the card owner\'s timer: stops it if running, otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the double-scan, offline queue and idempotency rules.
          * @param {string} [xApiKey] 
          * @param {PunchRequest} [punchRequest] 
          * @param {*} [options] Override http request option.
@@ -4941,7 +5096,7 @@ export const ApiKeysApiFactory = function (configuration?: Configuration, basePa
         },
         /**
          * 
-         * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key`  header (no user login) and toggles the card owner\'s timer: stops it if running,  otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the  double-scan, offline queue and idempotency rules.
+         * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key` header (no user login) and toggles the card owner\'s timer: stops it if running, otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the double-scan, offline queue and idempotency rules.
          * @param {string} [xApiKey] 
          * @param {PunchRequest} [punchRequest] 
          * @param {*} [options] Override http request option.
@@ -5084,7 +5239,7 @@ export class ApiKeysApi extends BaseAPI {
 
     /**
      * 
-     * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key`  header (no user login) and toggles the card owner\'s timer: stops it if running,  otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the  double-scan, offline queue and idempotency rules.
+     * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key` header (no user login) and toggles the card owner\'s timer: stops it if running, otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the double-scan, offline queue and idempotency rules.
      * @param {string} [xApiKey] 
      * @param {PunchRequest} [punchRequest] 
      * @param {*} [options] Override http request option.
@@ -5637,7 +5792,7 @@ export const AuthApiAxiosParamCreator = function (configuration?: Configuration)
         },
         /**
          * 
-         * @summary Delete the authenticated user\'s account (requires the password). Personal data is  anonymized; time entries stay with the organization as required for working-time records.
+         * @summary Delete the authenticated user\'s account (requires the password). Personal data is anonymized; time entries stay with the organization as required for working-time records.
          * @param {DeleteAccountRequest} [deleteAccountRequest] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -6179,7 +6334,7 @@ export const AuthApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary Delete the authenticated user\'s account (requires the password). Personal data is  anonymized; time entries stay with the organization as required for working-time records.
+         * @summary Delete the authenticated user\'s account (requires the password). Personal data is anonymized; time entries stay with the organization as required for working-time records.
          * @param {DeleteAccountRequest} [deleteAccountRequest] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -6393,7 +6548,7 @@ export const AuthApiFactory = function (configuration?: Configuration, basePath?
         },
         /**
          * 
-         * @summary Delete the authenticated user\'s account (requires the password). Personal data is  anonymized; time entries stay with the organization as required for working-time records.
+         * @summary Delete the authenticated user\'s account (requires the password). Personal data is anonymized; time entries stay with the organization as required for working-time records.
          * @param {DeleteAccountRequest} [deleteAccountRequest] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -6570,7 +6725,7 @@ export class AuthApi extends BaseAPI {
 
     /**
      * 
-     * @summary Delete the authenticated user\'s account (requires the password). Personal data is  anonymized; time entries stay with the organization as required for working-time records.
+     * @summary Delete the authenticated user\'s account (requires the password). Personal data is anonymized; time entries stay with the organization as required for working-time records.
      * @param {DeleteAccountRequest} [deleteAccountRequest] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -7497,7 +7652,7 @@ export const ExportImportApiAxiosParamCreator = function (configuration?: Config
         },
         /**
          * 
-         * @summary Preview a CSV file for import (parse and check for duplicates). `format`: \"auto\" (default, detected from  the header row), \"standard\" (Date / Start / End / Pause / Description columns, this app\'s export) or  \"evaluation\" (daily \"Auswertungen\" export: work start/stop/break per day; days off and absences are skipped).
+         * @summary Preview a CSV file for import (parse and check for duplicates). `format`: \"auto\" (default, detected from the header row), \"standard\" (Date / Start / End / Pause / Description columns, this app\'s export) or \"evaluation\" (daily \"Auswertungen\" export: work start/stop/break per day; days off and absences are skipped).
          * @param {string} [orgSlug] 
          * @param {string} [format] 
          * @param {File} [file] 
@@ -7550,7 +7705,7 @@ export const ExportImportApiAxiosParamCreator = function (configuration?: Config
         },
         /**
          * 
-         * @summary Payroll CSV for all active members of the organization over [from, to] (at most 731 days, from 2000):  target, worked and overtime hours, overtime balance, vacation/sick/other absence days and entries needing  correction. German format (`;`, decimal comma, UTF-8 BOM); `lang` = \"de\" (default) or \"en\" for the headers.  Accountants; org admins and owners while the organization lets admins see members\' hours.
+         * @summary Payroll CSV for all active members of the organization over [from, to] (at most 731 days, from 2000): target, worked and overtime hours, overtime balance, vacation/sick/other absence days and entries needing correction. German format (`;`, decimal comma, UTF-8 BOM); `lang` = \"de\" (default) or \"en\" for the headers. Accountants; org admins and owners while the organization lets admins see members\' hours.
          * @param {PayrollExportRequest} [payrollExportRequest] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -7624,7 +7779,7 @@ export const ExportImportApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary Preview a CSV file for import (parse and check for duplicates). `format`: \"auto\" (default, detected from  the header row), \"standard\" (Date / Start / End / Pause / Description columns, this app\'s export) or  \"evaluation\" (daily \"Auswertungen\" export: work start/stop/break per day; days off and absences are skipped).
+         * @summary Preview a CSV file for import (parse and check for duplicates). `format`: \"auto\" (default, detected from the header row), \"standard\" (Date / Start / End / Pause / Description columns, this app\'s export) or \"evaluation\" (daily \"Auswertungen\" export: work start/stop/break per day; days off and absences are skipped).
          * @param {string} [orgSlug] 
          * @param {string} [format] 
          * @param {File} [file] 
@@ -7639,7 +7794,7 @@ export const ExportImportApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary Payroll CSV for all active members of the organization over [from, to] (at most 731 days, from 2000):  target, worked and overtime hours, overtime balance, vacation/sick/other absence days and entries needing  correction. German format (`;`, decimal comma, UTF-8 BOM); `lang` = \"de\" (default) or \"en\" for the headers.  Accountants; org admins and owners while the organization lets admins see members\' hours.
+         * @summary Payroll CSV for all active members of the organization over [from, to] (at most 731 days, from 2000): target, worked and overtime hours, overtime balance, vacation/sick/other absence days and entries needing correction. German format (`;`, decimal comma, UTF-8 BOM); `lang` = \"de\" (default) or \"en\" for the headers. Accountants; org admins and owners while the organization lets admins see members\' hours.
          * @param {PayrollExportRequest} [payrollExportRequest] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -7682,7 +7837,7 @@ export const ExportImportApiFactory = function (configuration?: Configuration, b
         },
         /**
          * 
-         * @summary Preview a CSV file for import (parse and check for duplicates). `format`: \"auto\" (default, detected from  the header row), \"standard\" (Date / Start / End / Pause / Description columns, this app\'s export) or  \"evaluation\" (daily \"Auswertungen\" export: work start/stop/break per day; days off and absences are skipped).
+         * @summary Preview a CSV file for import (parse and check for duplicates). `format`: \"auto\" (default, detected from the header row), \"standard\" (Date / Start / End / Pause / Description columns, this app\'s export) or \"evaluation\" (daily \"Auswertungen\" export: work start/stop/break per day; days off and absences are skipped).
          * @param {string} [orgSlug] 
          * @param {string} [format] 
          * @param {File} [file] 
@@ -7694,7 +7849,7 @@ export const ExportImportApiFactory = function (configuration?: Configuration, b
         },
         /**
          * 
-         * @summary Payroll CSV for all active members of the organization over [from, to] (at most 731 days, from 2000):  target, worked and overtime hours, overtime balance, vacation/sick/other absence days and entries needing  correction. German format (`;`, decimal comma, UTF-8 BOM); `lang` = \"de\" (default) or \"en\" for the headers.  Accountants; org admins and owners while the organization lets admins see members\' hours.
+         * @summary Payroll CSV for all active members of the organization over [from, to] (at most 731 days, from 2000): target, worked and overtime hours, overtime balance, vacation/sick/other absence days and entries needing correction. German format (`;`, decimal comma, UTF-8 BOM); `lang` = \"de\" (default) or \"en\" for the headers. Accountants; org admins and owners while the organization lets admins see members\' hours.
          * @param {PayrollExportRequest} [payrollExportRequest] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -7734,7 +7889,7 @@ export class ExportImportApi extends BaseAPI {
 
     /**
      * 
-     * @summary Preview a CSV file for import (parse and check for duplicates). `format`: \"auto\" (default, detected from  the header row), \"standard\" (Date / Start / End / Pause / Description columns, this app\'s export) or  \"evaluation\" (daily \"Auswertungen\" export: work start/stop/break per day; days off and absences are skipped).
+     * @summary Preview a CSV file for import (parse and check for duplicates). `format`: \"auto\" (default, detected from the header row), \"standard\" (Date / Start / End / Pause / Description columns, this app\'s export) or \"evaluation\" (daily \"Auswertungen\" export: work start/stop/break per day; days off and absences are skipped).
      * @param {string} [orgSlug] 
      * @param {string} [format] 
      * @param {File} [file] 
@@ -7747,7 +7902,7 @@ export class ExportImportApi extends BaseAPI {
 
     /**
      * 
-     * @summary Payroll CSV for all active members of the organization over [from, to] (at most 731 days, from 2000):  target, worked and overtime hours, overtime balance, vacation/sick/other absence days and entries needing  correction. German format (`;`, decimal comma, UTF-8 BOM); `lang` = \"de\" (default) or \"en\" for the headers.  Accountants; org admins and owners while the organization lets admins see members\' hours.
+     * @summary Payroll CSV for all active members of the organization over [from, to] (at most 731 days, from 2000): target, worked and overtime hours, overtime balance, vacation/sick/other absence days and entries needing correction. German format (`;`, decimal comma, UTF-8 BOM); `lang` = \"de\" (default) or \"en\" for the headers. Accountants; org admins and owners while the organization lets admins see members\' hours.
      * @param {PayrollExportRequest} [payrollExportRequest] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -8932,7 +9087,7 @@ export const HolidayApiAxiosParamCreator = function (configuration?: Configurati
         },
         /**
          * 
-         * @summary A member\'s holidays between two days: public ones of their region (schedule, groups, organization) and company  ones (organization or their groups\'). Others\' need the work schedule visibility (the region is the Arbeitsort).
+         * @summary A member\'s holidays between two days: public ones of their region (schedule, groups, organization) and company ones (organization or their groups\'). Others\' need the work schedule visibility (the region is the Arbeitsort).
          * @param {string} slug 
          * @param {string} [from] 
          * @param {string} [to] 
@@ -9256,7 +9411,7 @@ export const HolidayApiAxiosParamCreator = function (configuration?: Configurati
         },
         /**
          * 
-         * @summary Deletes the organization-wide holidays an earlier preset import copied that its region now covers (admin only);  returns how many were removed.
+         * @summary Deletes the organization-wide holidays an earlier preset import copied that its region now covers (admin only); returns how many were removed.
          * @param {string} slug 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -9329,7 +9484,7 @@ export const HolidayApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary A member\'s holidays between two days: public ones of their region (schedule, groups, organization) and company  ones (organization or their groups\'). Others\' need the work schedule visibility (the region is the Arbeitsort).
+         * @summary A member\'s holidays between two days: public ones of their region (schedule, groups, organization) and company ones (organization or their groups\'). Others\' need the work schedule visibility (the region is the Arbeitsort).
          * @param {string} slug 
          * @param {string} [from] 
          * @param {string} [to] 
@@ -9432,7 +9587,7 @@ export const HolidayApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary Deletes the organization-wide holidays an earlier preset import copied that its region now covers (admin only);  returns how many were removed.
+         * @summary Deletes the organization-wide holidays an earlier preset import copied that its region now covers (admin only); returns how many were removed.
          * @param {string} slug 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -9474,7 +9629,7 @@ export const HolidayApiFactory = function (configuration?: Configuration, basePa
         },
         /**
          * 
-         * @summary A member\'s holidays between two days: public ones of their region (schedule, groups, organization) and company  ones (organization or their groups\'). Others\' need the work schedule visibility (the region is the Arbeitsort).
+         * @summary A member\'s holidays between two days: public ones of their region (schedule, groups, organization) and company ones (organization or their groups\'). Others\' need the work schedule visibility (the region is the Arbeitsort).
          * @param {string} slug 
          * @param {string} [from] 
          * @param {string} [to] 
@@ -9556,7 +9711,7 @@ export const HolidayApiFactory = function (configuration?: Configuration, basePa
         },
         /**
          * 
-         * @summary Deletes the organization-wide holidays an earlier preset import copied that its region now covers (admin only);  returns how many were removed.
+         * @summary Deletes the organization-wide holidays an earlier preset import copied that its region now covers (admin only); returns how many were removed.
          * @param {string} slug 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -9595,7 +9750,7 @@ export class HolidayApi extends BaseAPI {
 
     /**
      * 
-     * @summary A member\'s holidays between two days: public ones of their region (schedule, groups, organization) and company  ones (organization or their groups\'). Others\' need the work schedule visibility (the region is the Arbeitsort).
+     * @summary A member\'s holidays between two days: public ones of their region (schedule, groups, organization) and company ones (organization or their groups\'). Others\' need the work schedule visibility (the region is the Arbeitsort).
      * @param {string} slug 
      * @param {string} [from] 
      * @param {string} [to] 
@@ -9684,7 +9839,7 @@ export class HolidayApi extends BaseAPI {
 
     /**
      * 
-     * @summary Deletes the organization-wide holidays an earlier preset import copied that its region now covers (admin only);  returns how many were removed.
+     * @summary Deletes the organization-wide holidays an earlier preset import copied that its region now covers (admin only); returns how many were removed.
      * @param {string} slug 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -10038,7 +10193,7 @@ export const MemberEntriesApiAxiosParamCreator = function (configuration?: Confi
     return {
         /**
          * 
-         * @summary Days breaking the Working Time Act (> 10 h net, < 11 h rest) in [from, to] (default: current month).  Same access as the member\'s reports (self, admins while member hours are visible, group admins with export rights).
+         * @summary Days breaking the Working Time Act (> 10 h net, < 11 h rest) in [from, to] (default: current month). Same access as the member\'s reports (self, admins while member hours are visible, group admins with export rights).
          * @param {string} slug 
          * @param {number} memberId 
          * @param {string} [from] 
@@ -10236,7 +10391,7 @@ export const MemberEntriesApiAxiosParamCreator = function (configuration?: Confi
         },
         /**
          * 
-         * @summary The member\'s days of closed months in [from, to] (default: current month) as frozen when the month was closed (issue #81):  the calendar shows these targets/credits instead of computing them. Open days are not listed. Same access as compliance.
+         * @summary The member\'s days of closed months in [from, to] (default: current month) as frozen when the month was closed (issue #81): the calendar shows these targets/credits instead of computing them. Open days are not listed. Same access as compliance.
          * @param {string} slug 
          * @param {number} memberId 
          * @param {string} [from] 
@@ -10301,7 +10456,7 @@ export const MemberEntriesApiFp = function(configuration?: Configuration) {
     return {
         /**
          * 
-         * @summary Days breaking the Working Time Act (> 10 h net, < 11 h rest) in [from, to] (default: current month).  Same access as the member\'s reports (self, admins while member hours are visible, group admins with export rights).
+         * @summary Days breaking the Working Time Act (> 10 h net, < 11 h rest) in [from, to] (default: current month). Same access as the member\'s reports (self, admins while member hours are visible, group admins with export rights).
          * @param {string} slug 
          * @param {number} memberId 
          * @param {string} [from] 
@@ -10363,7 +10518,7 @@ export const MemberEntriesApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary The member\'s days of closed months in [from, to] (default: current month) as frozen when the month was closed (issue #81):  the calendar shows these targets/credits instead of computing them. Open days are not listed. Same access as compliance.
+         * @summary The member\'s days of closed months in [from, to] (default: current month) as frozen when the month was closed (issue #81): the calendar shows these targets/credits instead of computing them. Open days are not listed. Same access as compliance.
          * @param {string} slug 
          * @param {number} memberId 
          * @param {string} [from] 
@@ -10388,7 +10543,7 @@ export const MemberEntriesApiFactory = function (configuration?: Configuration, 
     return {
         /**
          * 
-         * @summary Days breaking the Working Time Act (> 10 h net, < 11 h rest) in [from, to] (default: current month).  Same access as the member\'s reports (self, admins while member hours are visible, group admins with export rights).
+         * @summary Days breaking the Working Time Act (> 10 h net, < 11 h rest) in [from, to] (default: current month). Same access as the member\'s reports (self, admins while member hours are visible, group admins with export rights).
          * @param {string} slug 
          * @param {number} memberId 
          * @param {string} [from] 
@@ -10438,7 +10593,7 @@ export const MemberEntriesApiFactory = function (configuration?: Configuration, 
         },
         /**
          * 
-         * @summary The member\'s days of closed months in [from, to] (default: current month) as frozen when the month was closed (issue #81):  the calendar shows these targets/credits instead of computing them. Open days are not listed. Same access as compliance.
+         * @summary The member\'s days of closed months in [from, to] (default: current month) as frozen when the month was closed (issue #81): the calendar shows these targets/credits instead of computing them. Open days are not listed. Same access as compliance.
          * @param {string} slug 
          * @param {number} memberId 
          * @param {string} [from] 
@@ -10458,7 +10613,7 @@ export const MemberEntriesApiFactory = function (configuration?: Configuration, 
 export class MemberEntriesApi extends BaseAPI {
     /**
      * 
-     * @summary Days breaking the Working Time Act (> 10 h net, < 11 h rest) in [from, to] (default: current month).  Same access as the member\'s reports (self, admins while member hours are visible, group admins with export rights).
+     * @summary Days breaking the Working Time Act (> 10 h net, < 11 h rest) in [from, to] (default: current month). Same access as the member\'s reports (self, admins while member hours are visible, group admins with export rights).
      * @param {string} slug 
      * @param {number} memberId 
      * @param {string} [from] 
@@ -10512,7 +10667,7 @@ export class MemberEntriesApi extends BaseAPI {
 
     /**
      * 
-     * @summary The member\'s days of closed months in [from, to] (default: current month) as frozen when the month was closed (issue #81):  the calendar shows these targets/credits instead of computing them. Open days are not listed. Same access as compliance.
+     * @summary The member\'s days of closed months in [from, to] (default: current month) as frozen when the month was closed (issue #81): the calendar shows these targets/credits instead of computing them. Open days are not listed. Same access as compliance.
      * @param {string} slug 
      * @param {number} memberId 
      * @param {string} [from] 
@@ -10852,6 +11007,273 @@ export class NotificationsApi extends BaseAPI {
 
 
 /**
+ * OperationsApi - axios parameter creator
+ */
+export const OperationsApiAxiosParamCreator = function (configuration?: Configuration) {
+    return {
+        /**
+         * 
+         * @summary Whether the caller is an operator (configured in `Operations:OperatorEmails`).
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OperationsAccessGet: async (options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/api/v1/operations/access`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Requests, errors, p50/p95 and SQL commands: the last 24 hours by hour (`days` = 1) or the last 7, 30 or 90 days by day, and per endpoint. `method` and `route` narrow the trend to one endpoint.
+         * @param {number} [days] 
+         * @param {string} [method] 
+         * @param {string} [route] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OperationsResponseTimesGet: async (days?: number, method?: string, route?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/api/v1/operations/response-times`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (days !== undefined) {
+                localVarQueryParameter['days'] = days;
+            }
+
+            if (method !== undefined) {
+                localVarQueryParameter['method'] = method;
+            }
+
+            if (route !== undefined) {
+                localVarQueryParameter['route'] = route;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Usage of the organization over the last 7, 30 or 90 completed days, counts only (owner).
+         * @param {string} slug 
+         * @param {number} [days] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugUsageGet: async (slug: string, days?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'slug' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugUsageGet', 'slug', slug)
+            const localVarPath = `/api/v1/organizations/{slug}/usage`
+                .replace(`{${"slug"}}`, encodeURIComponent(String(slug)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (days !== undefined) {
+                localVarQueryParameter['days'] = days;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+    }
+};
+
+/**
+ * OperationsApi - functional programming interface
+ */
+export const OperationsApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = OperationsApiAxiosParamCreator(configuration)
+    return {
+        /**
+         * 
+         * @summary Whether the caller is an operator (configured in `Operations:OperatorEmails`).
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1OperationsAccessGet(options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OperationsAccessResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OperationsAccessGet(options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['OperationsApi.apiV1OperationsAccessGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Requests, errors, p50/p95 and SQL commands: the last 24 hours by hour (`days` = 1) or the last 7, 30 or 90 days by day, and per endpoint. `method` and `route` narrow the trend to one endpoint.
+         * @param {number} [days] 
+         * @param {string} [method] 
+         * @param {string} [route] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1OperationsResponseTimesGet(days?: number, method?: string, route?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ResponseTimesResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OperationsResponseTimesGet(days, method, route, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['OperationsApi.apiV1OperationsResponseTimesGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Usage of the organization over the last 7, 30 or 90 completed days, counts only (owner).
+         * @param {string} slug 
+         * @param {number} [days] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1OrganizationsSlugUsageGet(slug: string, days?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationUsageResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OrganizationsSlugUsageGet(slug, days, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['OperationsApi.apiV1OrganizationsSlugUsageGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+    }
+};
+
+/**
+ * OperationsApi - factory interface
+ */
+export const OperationsApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = OperationsApiFp(configuration)
+    return {
+        /**
+         * 
+         * @summary Whether the caller is an operator (configured in `Operations:OperatorEmails`).
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OperationsAccessGet(options?: RawAxiosRequestConfig): AxiosPromise<OperationsAccessResponse> {
+            return localVarFp.apiV1OperationsAccessGet(options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Requests, errors, p50/p95 and SQL commands: the last 24 hours by hour (`days` = 1) or the last 7, 30 or 90 days by day, and per endpoint. `method` and `route` narrow the trend to one endpoint.
+         * @param {number} [days] 
+         * @param {string} [method] 
+         * @param {string} [route] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OperationsResponseTimesGet(days?: number, method?: string, route?: string, options?: RawAxiosRequestConfig): AxiosPromise<ResponseTimesResponse> {
+            return localVarFp.apiV1OperationsResponseTimesGet(days, method, route, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Usage of the organization over the last 7, 30 or 90 completed days, counts only (owner).
+         * @param {string} slug 
+         * @param {number} [days] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugUsageGet(slug: string, days?: number, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationUsageResponse> {
+            return localVarFp.apiV1OrganizationsSlugUsageGet(slug, days, options).then((request) => request(axios, basePath));
+        },
+    };
+};
+
+/**
+ * OperationsApi - object-oriented interface
+ */
+export class OperationsApi extends BaseAPI {
+    /**
+     * 
+     * @summary Whether the caller is an operator (configured in `Operations:OperatorEmails`).
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1OperationsAccessGet(options?: RawAxiosRequestConfig) {
+        return OperationsApiFp(this.configuration).apiV1OperationsAccessGet(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Requests, errors, p50/p95 and SQL commands: the last 24 hours by hour (`days` = 1) or the last 7, 30 or 90 days by day, and per endpoint. `method` and `route` narrow the trend to one endpoint.
+     * @param {number} [days] 
+     * @param {string} [method] 
+     * @param {string} [route] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1OperationsResponseTimesGet(days?: number, method?: string, route?: string, options?: RawAxiosRequestConfig) {
+        return OperationsApiFp(this.configuration).apiV1OperationsResponseTimesGet(days, method, route, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Usage of the organization over the last 7, 30 or 90 completed days, counts only (owner).
+     * @param {string} slug 
+     * @param {number} [days] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1OrganizationsSlugUsageGet(slug: string, days?: number, options?: RawAxiosRequestConfig) {
+        return OperationsApiFp(this.configuration).apiV1OrganizationsSlugUsageGet(slug, days, options).then((request) => request(this.axios, this.basePath));
+    }
+}
+
+
+
+/**
  * OrganizationsApi - axios parameter creator
  */
 export const OrganizationsApiAxiosParamCreator = function (configuration?: Configuration) {
@@ -11116,7 +11538,7 @@ export const OrganizationsApiAxiosParamCreator = function (configuration?: Confi
         },
         /**
          * 
-         * @summary Grant or revoke the accounting role (Buchhaltung): the Owner for anyone, admins for members only  (not for themselves or other admins).
+         * @summary Grant or revoke the accounting role (Buchhaltung): the Owner for anyone, admins for members only (not for themselves or other admins).
          * @param {string} slug 
          * @param {number} memberId 
          * @param {SetAccountantRequest} [setAccountantRequest] 
@@ -11434,7 +11856,7 @@ export const OrganizationsApiAxiosParamCreator = function (configuration?: Confi
         },
         /**
          * 
-         * @summary A member\'s vacation balance for one year (default: the current one) with carry-over, lapsed days and the admin\'s  adjustment. Visible like the member list\'s figures (kind VacationBalance of the visibility matrix).
+         * @summary A member\'s vacation balance for one year (default: the current one) with carry-over, lapsed days and the admin\'s adjustment. Visible like the member list\'s figures (kind VacationBalance of the visibility matrix).
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Member ID.
          * @param {number} [year] Calendar year (2000-2100).
@@ -11481,7 +11903,7 @@ export const OrganizationsApiAxiosParamCreator = function (configuration?: Confi
         },
         /**
          * 
-         * @summary Set a member\'s vacation entitlement and/or adjustment (+ note) of one year (admin only). Left-out fields stay;  a past year\'s entitlement changes only that year; the current year\'s is the allowance from now on.
+         * @summary Set a member\'s vacation entitlement and/or adjustment (+ note) of one year (admin only). Left-out fields stay; a past year\'s entitlement changes only that year; the current year\'s is the allowance from now on.
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Member ID to update.
          * @param {number} year Calendar year (2000-2100).
@@ -11531,7 +11953,7 @@ export const OrganizationsApiAxiosParamCreator = function (configuration?: Confi
         },
         /**
          * 
-         * @summary The Organigramm: the organization\'s groups (with parent ids and whether the caller may manage them) and every  person the caller may see, with direct memberships (leads marked), presence and the visible kinds of information —  per the member visibility matrix, hidden people are left out. Open to every member.
+         * @summary The Organigramm: the organization\'s groups (with parent ids and whether the caller may manage them) and every person the caller may see, with direct memberships (leads marked), presence and the visible kinds of information — per the member visibility matrix, hidden people are left out. Open to every member.
          * @param {string} slug 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -11653,7 +12075,7 @@ export const OrganizationsApiAxiosParamCreator = function (configuration?: Confi
         },
         /**
          * 
-         * @summary The dashboard\'s team overview: one card per member the caller leads (org admins: everyone, group admins:  their groups\' members) with balance, presence, failure entries and today\'s core hours violation —  each only where the member visibility matrix shows it. 403 for callers who lead nobody.
+         * @summary The dashboard\'s team overview: one card per member the caller leads (org admins: everyone, group admins: their groups\' members) with balance, presence, failure entries and today\'s core hours violation — each only where the member visibility matrix shows it. 403 for callers who lead nobody.
          * @param {string} slug 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -11835,7 +12257,7 @@ export const OrganizationsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary Grant or revoke the accounting role (Buchhaltung): the Owner for anyone, admins for members only  (not for themselves or other admins).
+         * @summary Grant or revoke the accounting role (Buchhaltung): the Owner for anyone, admins for members only (not for themselves or other admins).
          * @param {string} slug 
          * @param {number} memberId 
          * @param {SetAccountantRequest} [setAccountantRequest] 
@@ -11939,7 +12361,7 @@ export const OrganizationsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary A member\'s vacation balance for one year (default: the current one) with carry-over, lapsed days and the admin\'s  adjustment. Visible like the member list\'s figures (kind VacationBalance of the visibility matrix).
+         * @summary A member\'s vacation balance for one year (default: the current one) with carry-over, lapsed days and the admin\'s adjustment. Visible like the member list\'s figures (kind VacationBalance of the visibility matrix).
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Member ID.
          * @param {number} [year] Calendar year (2000-2100).
@@ -11954,7 +12376,7 @@ export const OrganizationsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary Set a member\'s vacation entitlement and/or adjustment (+ note) of one year (admin only). Left-out fields stay;  a past year\'s entitlement changes only that year; the current year\'s is the allowance from now on.
+         * @summary Set a member\'s vacation entitlement and/or adjustment (+ note) of one year (admin only). Left-out fields stay; a past year\'s entitlement changes only that year; the current year\'s is the allowance from now on.
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Member ID to update.
          * @param {number} year Calendar year (2000-2100).
@@ -11970,7 +12392,7 @@ export const OrganizationsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary The Organigramm: the organization\'s groups (with parent ids and whether the caller may manage them) and every  person the caller may see, with direct memberships (leads marked), presence and the visible kinds of information —  per the member visibility matrix, hidden people are left out. Open to every member.
+         * @summary The Organigramm: the organization\'s groups (with parent ids and whether the caller may manage them) and every person the caller may see, with direct memberships (leads marked), presence and the visible kinds of information — per the member visibility matrix, hidden people are left out. Open to every member.
          * @param {string} slug 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -12011,7 +12433,7 @@ export const OrganizationsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary The dashboard\'s team overview: one card per member the caller leads (org admins: everyone, group admins:  their groups\' members) with balance, presence, failure entries and today\'s core hours violation —  each only where the member visibility matrix shows it. 403 for callers who lead nobody.
+         * @summary The dashboard\'s team overview: one card per member the caller leads (org admins: everyone, group admins: their groups\' members) with balance, presence, failure entries and today\'s core hours violation — each only where the member visibility matrix shows it. 403 for callers who lead nobody.
          * @param {string} slug 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -12113,7 +12535,7 @@ export const OrganizationsApiFactory = function (configuration?: Configuration, 
         },
         /**
          * 
-         * @summary Grant or revoke the accounting role (Buchhaltung): the Owner for anyone, admins for members only  (not for themselves or other admins).
+         * @summary Grant or revoke the accounting role (Buchhaltung): the Owner for anyone, admins for members only (not for themselves or other admins).
          * @param {string} slug 
          * @param {number} memberId 
          * @param {SetAccountantRequest} [setAccountantRequest] 
@@ -12196,7 +12618,7 @@ export const OrganizationsApiFactory = function (configuration?: Configuration, 
         },
         /**
          * 
-         * @summary A member\'s vacation balance for one year (default: the current one) with carry-over, lapsed days and the admin\'s  adjustment. Visible like the member list\'s figures (kind VacationBalance of the visibility matrix).
+         * @summary A member\'s vacation balance for one year (default: the current one) with carry-over, lapsed days and the admin\'s adjustment. Visible like the member list\'s figures (kind VacationBalance of the visibility matrix).
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Member ID.
          * @param {number} [year] Calendar year (2000-2100).
@@ -12208,7 +12630,7 @@ export const OrganizationsApiFactory = function (configuration?: Configuration, 
         },
         /**
          * 
-         * @summary Set a member\'s vacation entitlement and/or adjustment (+ note) of one year (admin only). Left-out fields stay;  a past year\'s entitlement changes only that year; the current year\'s is the allowance from now on.
+         * @summary Set a member\'s vacation entitlement and/or adjustment (+ note) of one year (admin only). Left-out fields stay; a past year\'s entitlement changes only that year; the current year\'s is the allowance from now on.
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Member ID to update.
          * @param {number} year Calendar year (2000-2100).
@@ -12221,7 +12643,7 @@ export const OrganizationsApiFactory = function (configuration?: Configuration, 
         },
         /**
          * 
-         * @summary The Organigramm: the organization\'s groups (with parent ids and whether the caller may manage them) and every  person the caller may see, with direct memberships (leads marked), presence and the visible kinds of information —  per the member visibility matrix, hidden people are left out. Open to every member.
+         * @summary The Organigramm: the organization\'s groups (with parent ids and whether the caller may manage them) and every person the caller may see, with direct memberships (leads marked), presence and the visible kinds of information — per the member visibility matrix, hidden people are left out. Open to every member.
          * @param {string} slug 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -12253,7 +12675,7 @@ export const OrganizationsApiFactory = function (configuration?: Configuration, 
         },
         /**
          * 
-         * @summary The dashboard\'s team overview: one card per member the caller leads (org admins: everyone, group admins:  their groups\' members) with balance, presence, failure entries and today\'s core hours violation —  each only where the member visibility matrix shows it. 403 for callers who lead nobody.
+         * @summary The dashboard\'s team overview: one card per member the caller leads (org admins: everyone, group admins: their groups\' members) with balance, presence, failure entries and today\'s core hours violation — each only where the member visibility matrix shows it. 403 for callers who lead nobody.
          * @param {string} slug 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -12353,7 +12775,7 @@ export class OrganizationsApi extends BaseAPI {
 
     /**
      * 
-     * @summary Grant or revoke the accounting role (Buchhaltung): the Owner for anyone, admins for members only  (not for themselves or other admins).
+     * @summary Grant or revoke the accounting role (Buchhaltung): the Owner for anyone, admins for members only (not for themselves or other admins).
      * @param {string} slug 
      * @param {number} memberId 
      * @param {SetAccountantRequest} [setAccountantRequest] 
@@ -12443,7 +12865,7 @@ export class OrganizationsApi extends BaseAPI {
 
     /**
      * 
-     * @summary A member\'s vacation balance for one year (default: the current one) with carry-over, lapsed days and the admin\'s  adjustment. Visible like the member list\'s figures (kind VacationBalance of the visibility matrix).
+     * @summary A member\'s vacation balance for one year (default: the current one) with carry-over, lapsed days and the admin\'s adjustment. Visible like the member list\'s figures (kind VacationBalance of the visibility matrix).
      * @param {string} slug Organization URL slug.
      * @param {number} memberId Member ID.
      * @param {number} [year] Calendar year (2000-2100).
@@ -12456,7 +12878,7 @@ export class OrganizationsApi extends BaseAPI {
 
     /**
      * 
-     * @summary Set a member\'s vacation entitlement and/or adjustment (+ note) of one year (admin only). Left-out fields stay;  a past year\'s entitlement changes only that year; the current year\'s is the allowance from now on.
+     * @summary Set a member\'s vacation entitlement and/or adjustment (+ note) of one year (admin only). Left-out fields stay; a past year\'s entitlement changes only that year; the current year\'s is the allowance from now on.
      * @param {string} slug Organization URL slug.
      * @param {number} memberId Member ID to update.
      * @param {number} year Calendar year (2000-2100).
@@ -12470,7 +12892,7 @@ export class OrganizationsApi extends BaseAPI {
 
     /**
      * 
-     * @summary The Organigramm: the organization\'s groups (with parent ids and whether the caller may manage them) and every  person the caller may see, with direct memberships (leads marked), presence and the visible kinds of information —  per the member visibility matrix, hidden people are left out. Open to every member.
+     * @summary The Organigramm: the organization\'s groups (with parent ids and whether the caller may manage them) and every person the caller may see, with direct memberships (leads marked), presence and the visible kinds of information — per the member visibility matrix, hidden people are left out. Open to every member.
      * @param {string} slug 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -12505,7 +12927,7 @@ export class OrganizationsApi extends BaseAPI {
 
     /**
      * 
-     * @summary The dashboard\'s team overview: one card per member the caller leads (org admins: everyone, group admins:  their groups\' members) with balance, presence, failure entries and today\'s core hours violation —  each only where the member visibility matrix shows it. 403 for callers who lead nobody.
+     * @summary The dashboard\'s team overview: one card per member the caller leads (org admins: everyone, group admins: their groups\' members) with balance, presence, failure entries and today\'s core hours violation — each only where the member visibility matrix shows it. 403 for callers who lead nobody.
      * @param {string} slug 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -13265,7 +13687,7 @@ export const ReportsApiAxiosParamCreator = function (configuration?: Configurati
     return {
         /**
          * 
-         * @summary Downloads a day-by-day PDF report for one calendar month.  Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
+         * @summary Downloads a day-by-day PDF report for one calendar month. Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Target member user ID.
          * @param {*} [options] Override http request option.
@@ -13364,7 +13786,7 @@ export const ReportsApiAxiosParamCreator = function (configuration?: Configurati
         },
         /**
          * 
-         * @summary Downloads a month-by-month PDF summary report for one calendar year.  Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
+         * @summary Downloads a month-by-month PDF summary report for one calendar year. Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Target member user ID.
          * @param {number} [year] Report year.
@@ -13425,7 +13847,7 @@ export const ReportsApiFp = function(configuration?: Configuration) {
     return {
         /**
          * 
-         * @summary Downloads a day-by-day PDF report for one calendar month.  Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
+         * @summary Downloads a day-by-day PDF report for one calendar month. Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Target member user ID.
          * @param {*} [options] Override http request option.
@@ -13456,7 +13878,7 @@ export const ReportsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary Downloads a month-by-month PDF summary report for one calendar year.  Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
+         * @summary Downloads a month-by-month PDF summary report for one calendar year. Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Target member user ID.
          * @param {number} [year] Report year.
@@ -13481,7 +13903,7 @@ export const ReportsApiFactory = function (configuration?: Configuration, basePa
     return {
         /**
          * 
-         * @summary Downloads a day-by-day PDF report for one calendar month.  Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
+         * @summary Downloads a day-by-day PDF report for one calendar month. Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Target member user ID.
          * @param {*} [options] Override http request option.
@@ -13506,7 +13928,7 @@ export const ReportsApiFactory = function (configuration?: Configuration, basePa
         },
         /**
          * 
-         * @summary Downloads a month-by-month PDF summary report for one calendar year.  Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
+         * @summary Downloads a month-by-month PDF summary report for one calendar year. Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
          * @param {string} slug Organization URL slug.
          * @param {number} memberId Target member user ID.
          * @param {number} [year] Report year.
@@ -13526,7 +13948,7 @@ export const ReportsApiFactory = function (configuration?: Configuration, basePa
 export class ReportsApi extends BaseAPI {
     /**
      * 
-     * @summary Downloads a day-by-day PDF report for one calendar month.  Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
+     * @summary Downloads a day-by-day PDF report for one calendar month. Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
      * @param {string} slug Organization URL slug.
      * @param {number} memberId Target member user ID.
      * @param {*} [options] Override http request option.
@@ -13553,7 +13975,7 @@ export class ReportsApi extends BaseAPI {
 
     /**
      * 
-     * @summary Downloads a month-by-month PDF summary report for one calendar year.  Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
+     * @summary Downloads a month-by-month PDF summary report for one calendar year. Allowed for the member themselves, org Admins/Owners, or a Group Admin with export capability.
      * @param {string} slug Organization URL slug.
      * @param {number} memberId Target member user ID.
      * @param {number} [year] Report year.
@@ -14496,7 +14918,7 @@ export const TimeTrackingApiAxiosParamCreator = function (configuration?: Config
         },
         /**
          * 
-         * @summary Add a finished entry by hand (e.g. a forgotten day). Follows the organization\'s \"edit past  entries\" rule: Allowed creates it (`entry`), RequiresApproval creates an AddManualEntry  request (`request`) that creates it on approval, Disabled is 403. Personal entries are always allowed.
+         * @summary Add a finished entry by hand (e.g. a forgotten day). Follows the organization\'s \"edit past entries\" rule: Allowed creates it (`entry`), RequiresApproval creates an AddManualEntry request (`request`) that creates it on approval, Disabled is 403. Personal entries are always allowed.
          * @param {CreateManualEntryRequest} [createManualEntryRequest] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -14700,7 +15122,7 @@ export const TimeTrackingApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary Add a finished entry by hand (e.g. a forgotten day). Follows the organization\'s \"edit past  entries\" rule: Allowed creates it (`entry`), RequiresApproval creates an AddManualEntry  request (`request`) that creates it on approval, Disabled is 403. Personal entries are always allowed.
+         * @summary Add a finished entry by hand (e.g. a forgotten day). Follows the organization\'s \"edit past entries\" rule: Allowed creates it (`entry`), RequiresApproval creates an AddManualEntry request (`request`) that creates it on approval, Disabled is 403. Personal entries are always allowed.
          * @param {CreateManualEntryRequest} [createManualEntryRequest] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -14811,7 +15233,7 @@ export const TimeTrackingApiFactory = function (configuration?: Configuration, b
         },
         /**
          * 
-         * @summary Add a finished entry by hand (e.g. a forgotten day). Follows the organization\'s \"edit past  entries\" rule: Allowed creates it (`entry`), RequiresApproval creates an AddManualEntry  request (`request`) that creates it on approval, Disabled is 403. Personal entries are always allowed.
+         * @summary Add a finished entry by hand (e.g. a forgotten day). Follows the organization\'s \"edit past entries\" rule: Allowed creates it (`entry`), RequiresApproval creates an AddManualEntry request (`request`) that creates it on approval, Disabled is 403. Personal entries are always allowed.
          * @param {CreateManualEntryRequest} [createManualEntryRequest] 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
@@ -14917,7 +15339,7 @@ export class TimeTrackingApi extends BaseAPI {
 
     /**
      * 
-     * @summary Add a finished entry by hand (e.g. a forgotten day). Follows the organization\'s \"edit past  entries\" rule: Allowed creates it (`entry`), RequiresApproval creates an AddManualEntry  request (`request`) that creates it on approval, Disabled is 403. Personal entries are always allowed.
+     * @summary Add a finished entry by hand (e.g. a forgotten day). Follows the organization\'s \"edit past entries\" rule: Allowed creates it (`entry`), RequiresApproval creates an AddManualEntry request (`request`) that creates it on approval, Disabled is 403. Personal entries are always allowed.
      * @param {CreateManualEntryRequest} [createManualEntryRequest] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -15140,7 +15562,7 @@ export const WorkScheduleApiAxiosParamCreator = function (configuration?: Config
         },
         /**
          * 
-         * @summary An admin\'s correction of a member\'s current schedule (typos): targets and optionally its first day, retroactively —  never into a closed month (409 `schedule.correctionClosed`).
+         * @summary An admin\'s correction of a member\'s current schedule (typos): targets and optionally its first day, retroactively — never into a closed month (409 `schedule.correctionClosed`).
          * @param {string} slug 
          * @param {number} memberId 
          * @param {CorrectWorkScheduleRequest} [correctWorkScheduleRequest] 
@@ -15354,7 +15776,7 @@ export const WorkScheduleApiAxiosParamCreator = function (configuration?: Config
         },
         /**
          * 
-         * @summary A new schedule from a day (default today; members today or later, admins any open day): the period before it ends the  day before; an existing future one is replaced only with `replaceFuture` (else 409 `schedule.futureExists`).  Only while the effective rule allows schedule changes (RequiresApproval: send a WorkScheduleChange request).
+         * @summary A new schedule from a day (default today; members today or later, admins any open day): the period before it ends the day before; an existing future one is replaced only with `replaceFuture` (else 409 `schedule.futureExists`). Only while the effective rule allows schedule changes (RequiresApproval: send a WorkScheduleChange request).
          * @param {string} slug 
          * @param {ChangeWorkScheduleRequest} [changeWorkScheduleRequest] 
          * @param {*} [options] Override http request option.
@@ -15586,7 +16008,7 @@ export const WorkScheduleApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary An admin\'s correction of a member\'s current schedule (typos): targets and optionally its first day, retroactively —  never into a closed month (409 `schedule.correctionClosed`).
+         * @summary An admin\'s correction of a member\'s current schedule (typos): targets and optionally its first day, retroactively — never into a closed month (409 `schedule.correctionClosed`).
          * @param {string} slug 
          * @param {number} memberId 
          * @param {CorrectWorkScheduleRequest} [correctWorkScheduleRequest] 
@@ -15657,7 +16079,7 @@ export const WorkScheduleApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
-         * @summary A new schedule from a day (default today; members today or later, admins any open day): the period before it ends the  day before; an existing future one is replaced only with `replaceFuture` (else 409 `schedule.futureExists`).  Only while the effective rule allows schedule changes (RequiresApproval: send a WorkScheduleChange request).
+         * @summary A new schedule from a day (default today; members today or later, admins any open day): the period before it ends the day before; an existing future one is replaced only with `replaceFuture` (else 409 `schedule.futureExists`). Only while the effective rule allows schedule changes (RequiresApproval: send a WorkScheduleChange request).
          * @param {string} slug 
          * @param {ChangeWorkScheduleRequest} [changeWorkScheduleRequest] 
          * @param {*} [options] Override http request option.
@@ -15755,7 +16177,7 @@ export const WorkScheduleApiFactory = function (configuration?: Configuration, b
         },
         /**
          * 
-         * @summary An admin\'s correction of a member\'s current schedule (typos): targets and optionally its first day, retroactively —  never into a closed month (409 `schedule.correctionClosed`).
+         * @summary An admin\'s correction of a member\'s current schedule (typos): targets and optionally its first day, retroactively — never into a closed month (409 `schedule.correctionClosed`).
          * @param {string} slug 
          * @param {number} memberId 
          * @param {CorrectWorkScheduleRequest} [correctWorkScheduleRequest] 
@@ -15811,7 +16233,7 @@ export const WorkScheduleApiFactory = function (configuration?: Configuration, b
         },
         /**
          * 
-         * @summary A new schedule from a day (default today; members today or later, admins any open day): the period before it ends the  day before; an existing future one is replaced only with `replaceFuture` (else 409 `schedule.futureExists`).  Only while the effective rule allows schedule changes (RequiresApproval: send a WorkScheduleChange request).
+         * @summary A new schedule from a day (default today; members today or later, admins any open day): the period before it ends the day before; an existing future one is replaced only with `replaceFuture` (else 409 `schedule.futureExists`). Only while the effective rule allows schedule changes (RequiresApproval: send a WorkScheduleChange request).
          * @param {string} slug 
          * @param {ChangeWorkScheduleRequest} [changeWorkScheduleRequest] 
          * @param {*} [options] Override http request option.
@@ -15894,7 +16316,7 @@ export class WorkScheduleApi extends BaseAPI {
 
     /**
      * 
-     * @summary An admin\'s correction of a member\'s current schedule (typos): targets and optionally its first day, retroactively —  never into a closed month (409 `schedule.correctionClosed`).
+     * @summary An admin\'s correction of a member\'s current schedule (typos): targets and optionally its first day, retroactively — never into a closed month (409 `schedule.correctionClosed`).
      * @param {string} slug 
      * @param {number} memberId 
      * @param {CorrectWorkScheduleRequest} [correctWorkScheduleRequest] 
@@ -15955,7 +16377,7 @@ export class WorkScheduleApi extends BaseAPI {
 
     /**
      * 
-     * @summary A new schedule from a day (default today; members today or later, admins any open day): the period before it ends the  day before; an existing future one is replaced only with `replaceFuture` (else 409 `schedule.futureExists`).  Only while the effective rule allows schedule changes (RequiresApproval: send a WorkScheduleChange request).
+     * @summary A new schedule from a day (default today; members today or later, admins any open day): the period before it ends the day before; an existing future one is replaced only with `replaceFuture` (else 409 `schedule.futureExists`). Only while the effective rule allows schedule changes (RequiresApproval: send a WorkScheduleChange request).
      * @param {string} slug 
      * @param {ChangeWorkScheduleRequest} [changeWorkScheduleRequest] 
      * @param {*} [options] Override http request option.

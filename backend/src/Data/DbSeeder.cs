@@ -608,6 +608,20 @@ public static class DbSeeder
         );
         await context.SaveChangesAsync();
 
+        // ── Usage counts of the past weeks (the owner's "Nutzung" page) ─
+        var demoToday = Services.OrgClock.For(org).Today();
+        for (var i = 1; i <= 45; i++)
+        {
+            var day = demoToday.AddDays(-i);
+            var workday = day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
+            context.UsageDays.Add(new UsageDay
+            {
+                OrganizationId = org.Id, Day = day, Members = 14, PushMembers = 6,
+                ActiveMembers = workday ? 10 + i % 5 : 2, Exports = workday && i % 4 == 0 ? 2 : 0
+            });
+        }
+        await context.SaveChangesAsync();
+
         Console.WriteLine("✅ Database seeded successfully!");
         Console.WriteLine($"   - {context.Users.Count()} users");
         Console.WriteLine($"   - {context.Organizations.Count()} organizations");

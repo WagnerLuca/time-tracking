@@ -60,6 +60,9 @@ public class TimeTrackingDbContext : DbContext
     public DbSet<FrozenMonth> FrozenMonths { get; set; }
     public DbSet<FrozenDay> FrozenDays { get; set; }
     public DbSet<Appointment> Appointments { get; set; }
+    public DbSet<RequestMetric> RequestMetrics { get; set; }
+    public DbSet<UsageDay> UsageDays { get; set; }
+    public DbSet<UsageMark> UsageMarks { get; set; }
 
     /// <summary>
     /// Saves, and records every change a user made to a finished time entry in
@@ -852,6 +855,29 @@ public class TimeTrackingDbContext : DbContext
                 .HasForeignKey(e => e.TimeEntryId)
                 .OnDelete(DeleteBehavior.SetNull);
 
+            entity.HasQueryFilter(e => e.Organization.IsActive);
+        });
+
+        // Response times and usage (docs/ANALYTICS.md)
+        modelBuilder.Entity<RequestMetric>(entity =>
+        {
+            entity.Property(e => e.Method).HasMaxLength(10);
+            entity.Property(e => e.Route).HasMaxLength(300);
+            entity.HasIndex(e => new { e.Hour, e.Route, e.Method }).IsUnique();
+        });
+
+        modelBuilder.Entity<UsageDay>(entity =>
+        {
+            entity.HasIndex(e => new { e.OrganizationId, e.Day }).IsUnique();
+            entity.HasOne(e => e.Organization).WithMany().HasForeignKey(e => e.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasQueryFilter(e => e.Organization.IsActive);
+        });
+
+        modelBuilder.Entity<UsageMark>(entity =>
+        {
+            entity.HasKey(e => new { e.OrganizationId, e.Day, e.UserId });
+            entity.HasOne(e => e.Organization).WithMany().HasForeignKey(e => e.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
             entity.HasQueryFilter(e => e.Organization.IsActive);
         });
     }

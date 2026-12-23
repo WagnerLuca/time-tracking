@@ -17,7 +17,7 @@ namespace TimeTracking.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.3")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1375,6 +1375,95 @@ namespace TimeTracking.Api.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
+            modelBuilder.Entity("TimeTracking.Api.Models.RequestMetric", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("B0")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B1")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B10")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B11")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B12")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B13")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B2")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B3")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B4")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B5")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B6")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B7")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B8")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("B9")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ClientErrors")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Hour")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("MaxMs")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<int>("Requests")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Route")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("ServerErrors")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("SqlCommands")
+                        .HasColumnType("bigint");
+
+                    b.Property<double>("TotalMs")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Hour", "Route", "Method")
+                        .IsUnique();
+
+                    b.ToTable("RequestMetrics");
+                });
+
             modelBuilder.Entity("TimeTracking.Api.Models.TerminalPunch", b =>
                 {
                     b.Property<long>("Id")
@@ -1558,6 +1647,58 @@ namespace TimeTracking.Api.Migrations
                     b.HasIndex("TimeEntryId", "ChangedAt");
 
                     b.ToTable("TimeEntryChanges");
+                });
+
+            modelBuilder.Entity("TimeTracking.Api.Models.UsageDay", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int?>("ActiveMembers")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Exports")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Members")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PushMembers")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "Day")
+                        .IsUnique();
+
+                    b.ToTable("UsageDays");
+                });
+
+            modelBuilder.Entity("TimeTracking.Api.Models.UsageMark", b =>
+                {
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("OrganizationId", "Day", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UsageMarks");
                 });
 
             modelBuilder.Entity("TimeTracking.Api.Models.User", b =>
@@ -2381,6 +2522,36 @@ namespace TimeTracking.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("ChangedByUser");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TimeTracking.Api.Models.UsageDay", b =>
+                {
+                    b.HasOne("TimeTracking.Api.Models.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("TimeTracking.Api.Models.UsageMark", b =>
+                {
+                    b.HasOne("TimeTracking.Api.Models.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TimeTracking.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
 
                     b.Navigation("User");
                 });

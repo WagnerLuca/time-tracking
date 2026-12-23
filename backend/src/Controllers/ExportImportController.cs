@@ -2,6 +2,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using TimeTracking.Api.Filters;
 using TimeTracking.Api.Models.Dtos;
 using TimeTracking.Api.Services;
 
@@ -33,6 +34,7 @@ public class ExportImportController : OrganizationBaseController
     /// Accountants; org admins and owners while the organization lets admins see members' hours.
     /// </summary>
     [HttpPost("payroll")]
+    [CountsAsExport]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> ExportPayroll([FromBody] PayrollExportRequest request)
     {
@@ -45,6 +47,7 @@ public class ExportImportController : OrganizationBaseController
 
     /// <summary>Export time entries or daily report as CSV file.</summary>
     [HttpPost("export")]
+    [CountsAsExport]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> ExportCsv([FromBody] ExportRequest request)
     {

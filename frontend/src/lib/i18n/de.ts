@@ -1,6 +1,7 @@
 import { de as common } from './messages/common/de';
 import { de as format } from './messages/format/de';
 import { de as nav } from './messages/nav/de';
+import { de as operations } from './messages/operations/de';
 import { de as auth } from './messages/auth/de';
 import { de as dashboard } from './messages/dashboard/de';
 import { de as timer } from './messages/timer/de';
@@ -35,6 +36,7 @@ export const de = {
 	common,
 	format,
 	nav,
+	operations,
 	auth,
 	dashboard,
 	timer,

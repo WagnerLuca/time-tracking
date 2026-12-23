@@ -72,6 +72,7 @@ export const en: typeof de = {
 		settings: 'Rules & visibility',
 		rules: 'Rules',
 		terminal: 'Terminal',
-		export: 'Export'
+		export: 'Export',
+		usage: 'Usage'
 	}
 };

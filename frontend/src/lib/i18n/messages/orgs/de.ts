@@ -71,6 +71,7 @@ export const de = {
 		settings: 'Regeln & Sichtbarkeit',
 		rules: 'Regeln',
 		terminal: 'Terminal',
-		export: 'Export'
+		export: 'Export',
+		usage: 'Nutzung'
 	}
 };

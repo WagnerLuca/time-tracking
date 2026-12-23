@@ -141,6 +141,9 @@ services:
       WebPush__PublicKey: ${VAPID_PUBLIC_KEY:-}
       WebPush__PrivateKey: ${VAPID_PRIVATE_KEY:-}
       WebPush__Subject: ${VAPID_SUBJECT:-mailto:${ACME_EMAIL}}
+      # Response times and usage counts (docs/ANALYTICS.md): who may see the server's response times
+      Operations__Enabled: ${OPERATIONS_ENABLED:-true}
+      Operations__OperatorEmails: ${OPERATOR_EMAILS:-}
     expose:
       - "7000"
     healthcheck:

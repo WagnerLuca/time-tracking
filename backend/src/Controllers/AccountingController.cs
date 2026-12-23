@@ -30,6 +30,7 @@ public class AccountingController(AccountingService service, IPdfReportService r
 
     /// <summary>The monthly summary as payroll CSV (German format; <c>lang</c> = "en" for English headers).</summary>
     [HttpGet("summary/csv")]
+    [CountsAsExport]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSummaryCsv(string slug, [FromQuery] int year, [FromQuery] int month, [FromQuery] string? lang = null)
     {
@@ -40,6 +41,7 @@ public class AccountingController(AccountingService service, IPdfReportService r
 
     /// <summary>The monthly summary as PDF.</summary>
     [HttpGet("summary/pdf")]
+    [CountsAsExport]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSummaryPdf(string slug, [FromQuery] int year, [FromQuery] int month, [FromQuery] string? lang = null)
     {
@@ -50,6 +52,7 @@ public class AccountingController(AccountingService service, IPdfReportService r
 
     /// <summary>One member's day-by-day monthly PDF (also for former members; absence notes left out).</summary>
     [HttpGet("members/{memberId}/report")]
+    [CountsAsExport]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetMemberReport(string slug, int memberId, [FromQuery] int year, [FromQuery] int month, [FromQuery] string? lang = null)
     {

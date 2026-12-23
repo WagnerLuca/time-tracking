@@ -242,5 +242,8 @@ export const en: typeof de = {
 		notFound: 'Company shutdown not found.',
 		range: 'A company shutdown lasts 1 to 92 days.',
 		managed: 'This vacation day belongs to a company shutdown; an admin can leave you out of it.'
+	},
+	operations: {
+		operatorOnly: 'This page is only for the operators of this server.'
 	}
 };

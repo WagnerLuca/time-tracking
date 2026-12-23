@@ -13,6 +13,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { authApi } from '$lib/apiClient';
 	import { inbox } from '$lib/stores/inbox.svelte';
+	import { operator } from '$lib/stores/operator.svelte';
 	import { getOrgDetail } from '$lib/stores/orgDetail';
 	import { canUseAccounting, isOrgAdmin } from '$lib/utils/orgRules';
 	import { formatClock, roleLabel } from '$lib/utils/formatters';
@@ -156,6 +157,7 @@
 		if (auth.isAuthenticated && auth.user) {
 			orgContext.loadOrganizations(auth.user.id!);
 			inbox.load();
+			operator.load();
 			timer.refresh().catch(() => {});
 		}
 	});
@@ -214,6 +216,7 @@
 		await auth.logout();
 		timer.reset();
 		inbox.reset();
+		operator.reset();
 		goto('/login');
 	}
 </script>
@@ -341,6 +344,7 @@
 						<ul class="menu popover origin-top-right absolute right-0 top-full mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl" role="menu">
 							<li class="menu-title truncate">{auth.user?.firstName} {auth.user?.lastName}<br /><span class="font-normal">{auth.user?.email}</span></li>
 							<li role="none"><a role="menuitem" href="/settings" class={isActive('/settings') ? 'menu-active' : ''}>{t('nav.settings')}</a></li>
+							{#if operator.allowed}<li role="none"><a role="menuitem" href="/operations" class={isActive('/operations') ? 'menu-active' : ''}>{t('operations.title')}</a></li>{/if}
 							<li role="none"><div class="flex items-center justify-between">{t('nav.language')} {@render languageToggle()}</div></li>
 							<li role="none"><button type="button" role="menuitem" onclick={handleLogout}>{t('nav.signOut')}</button></li>
 						</ul>
@@ -364,6 +368,9 @@
 					</li>
 				{/each}
 				<li><a href="/settings" class="min-h-11 {isActive('/settings') ? 'menu-active' : ''}" aria-current={isActive('/settings') ? 'page' : undefined}><NavIcon name="settings" />{t('nav.settings')}</a></li>
+				{#if operator.allowed}
+					<li><a href="/operations" class="min-h-11 {isActive('/operations') ? 'menu-active' : ''}" aria-current={isActive('/operations') ? 'page' : undefined}><NavIcon name="chart" />{t('operations.title')}</a></li>
+				{/if}
 				{#if !install.installed}
 					<li><button type="button" class="min-h-11" onclick={installApp}><NavIcon name="download" />{t('pwa.install.button')}</button></li>
 				{/if}

@@ -27,6 +27,7 @@ public class PerfApiFactory : PostgresApiFactory
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
+        builder.UseSetting("Operations:Enabled", "false");
         builder.ConfigureServices(services =>
         {
             foreach (var job in services.Where(d => d.ServiceType == typeof(IHostedService) && BackgroundJobs.Contains(d.ImplementationType)).ToList())

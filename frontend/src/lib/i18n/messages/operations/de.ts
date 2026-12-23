@@ -1,0 +1,75 @@
+/** Response times (server operators) and usage (organization owner). */
+export const de = {
+	title: 'Antwortzeiten',
+	intro: 'Der ganze Server, minütlich aktualisiert. Gezählt werden nur Anfragen je Endpunkt, nicht wer sie gestellt hat.',
+	notRecording: 'Die Messung ist in der Serverkonfiguration ausgeschaltet. Es kommen keine neuen Werte dazu.',
+	loadFailed: 'Die Antwortzeiten konnten nicht geladen werden.',
+	empty: 'In diesem Zeitraum wurde noch nichts gemessen. Die ersten Werte erscheinen nach etwa einer Minute.',
+	period: {
+		label: 'Zeitraum',
+		day: '24 Stunden',
+		days: { one: '{count} Tag', other: '{count} Tage' }
+	},
+	chart: {
+		table: 'Als Tabelle',
+		time: 'Zeit',
+		hint: 'Mit den Pfeiltasten die einzelnen Werte ablesen.'
+	},
+	figures: {
+		requests: 'Anfragen',
+		clientErrors: 'davon {count} mit 4xx beantwortet',
+		errorRate: 'Serverfehler',
+		errors: { one: '{count} Anfrage (5xx)', other: '{count} Anfragen (5xx)' },
+		p50: 'Mittlere Antwortzeit',
+		p50Hint: 'Die Hälfte war schneller (p50)',
+		p95: 'Langsame Anfragen',
+		p95Hint: '95 % waren schneller (p95)'
+	},
+	times: 'Antwortzeit',
+	noRequests: 'keine Anfragen',
+	endpoints: {
+		title: 'Endpunkte',
+		search: 'Endpunkt suchen',
+		sort: 'Sortieren nach',
+		name: 'Endpunkt',
+		requests: 'Anfragen',
+		errors: '5xx',
+		p50: 'p50',
+		p95: 'p95',
+		max: 'Max.',
+		sql: 'SQL je Anfrage',
+		sorts: { p95: 'Langsamste', requests: 'Meiste Anfragen', serverErrors: 'Meiste Serverfehler', sqlPerRequest: 'Meiste SQL-Befehle' },
+		unknown: 'Unbekannte Adressen',
+		only: 'Nur {name}',
+		all: 'Alle Endpunkte zeigen',
+		noMatch: 'Kein Endpunkt passt zur Suche.',
+		hint: 'Ein Endpunkt lässt sich anklicken, dann zeigen die Diagramme oben nur ihn.'
+	},
+	usage: {
+		title: 'Nutzung',
+		intro: 'Wie deine Organisation die App nutzt, bis einschließlich gestern. Nur Anzahlen, nie wer was getan hat.',
+		ownerOnly: 'Die Nutzung sieht nur der Inhaber der Organisation.',
+		loadFailed: 'Die Nutzung konnte nicht geladen werden.',
+		withheld: 'Ab {min} Mitgliedern zeigt diese Seite Zahlen. Bei weniger ließe sich erkennen, wer dahintersteckt.',
+		privacy: 'Tage, an denen weniger als {min} Personen dabei waren, werden ausgeblendet und fehlen auch in den Summen der Zeiteinträge.',
+		since: 'Aktive Mitglieder und Exporte werden seit dem {date} gezählt.',
+		notYet: 'Aktive Mitglieder und Exporte erscheinen, sobald der erste Tag vorbei ist.',
+		active: 'Aktive Mitglieder',
+		activeAverage: 'Aktive Mitglieder pro Tag',
+		activeHint: 'Durchschnitt der gezeigten Tage, von {count}',
+		exports: 'Exporte',
+		exportsHint: 'CSV- und PDF-Downloads',
+		requests: 'Gestellte Anträge',
+		push: 'Mit Push-Nachrichten',
+		pushHint: 'Mitglieder mit mindestens einem Gerät',
+		tooFew: 'unter {min}, ausgeblendet',
+		tooFewShort: 'unter {min}',
+		notRecorded: 'nicht aufgezeichnet',
+		entries: 'Zeiteinträge',
+		sources: 'So wurden die Zeiten erfasst',
+		source: { app: 'Timer in der App', terminal: 'Terminal', manual: 'Von Hand nachgetragen', import: 'CSV-Import', admin: 'Von Admins eingetragen' },
+		noEntries: 'Keine Zeiteinträge, die gezeigt werden dürfen.',
+		terminal: 'Scans am Terminal',
+		scans: { accepted: 'Gebucht', repeated: 'Doppelt gescannt', refused: 'Abgelehnt' }
+	}
+};
