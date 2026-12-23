@@ -24,6 +24,7 @@ public class BalanceInputWriteGuardTests
         ["Services/Auth/RefreshTokenCleanupService.cs"] = "retention deletes of tokens, links, notifications, punches and invalid checkpoints (checked below)",
         ["Services/Common/FrozenFigures.cs"] = "the frozen figures of closed months (derived data, not a balance input): replaced per member-month in bulk",
         ["Services/Operations/OperationsFlushService.cs"] = "the advisory lock of the response time and usage counts (no table)",
+        ["Services/ApiKeys/ApiKeyService.cs"] = "the advisory lock that lets a terminal's scans in one at a time (no table)",
         ["Data/RowLevelSecurity.cs"] = "the RLS session stamp (set_config, no table)",
         ["Data/PerfSeeder.cs"] = "the perf-test history generator: COPY into a fresh perf organization, drop of such an organization (never real data)"
     };

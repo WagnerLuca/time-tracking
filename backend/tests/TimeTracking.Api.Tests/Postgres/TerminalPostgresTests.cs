@@ -68,6 +68,69 @@ public class TerminalPostgresTests
         protocol!.Select(p => p.GetProperty("result").GetString()).Should().Equal("UnknownCard", "Stopped", "Repeated", "Started");   // by scan time
     }
 
+    private async Task<(HttpClient Terminal, int MemberId)> TerminalAsync(string prefix)
+    {
+        var org = await TestHelpers.OrgWithMemberAsync(_factory, prefix, new { }, "pg.test");
+        var key = (await (await org.Owner.PostAsJsonAsync($"/api/v1/organizations/{org.Slug}/api-keys", new { name = "Tor" }))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("key").GetString();
+        (await org.Owner.PostAsJsonAsync($"/api/v1/organizations/{org.Slug}/members/{org.MemberId}/cards", new { cardId = "CAFE01" })).EnsureSuccessStatusCode();
+        var terminal = _factory.CreateClient();
+        terminal.DefaultRequestHeaders.Add("X-Api-Key", key);
+        return (terminal, org.MemberId);
+    }
+
+    private async Task<long> SqlAsync(string sql)
+    {
+        var database = new NpgsqlConnectionStringBuilder(_factory.SuperuserConnectionString) { Database = "timetracking" }.ConnectionString;
+        await using var conn = new NpgsqlConnection(database);
+        await conn.OpenAsync();
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync());
+    }
+
+    [Fact]
+    public async Task RetriesOvertakingTheFirstAttempt_ToggleOnce()
+    {
+        var (terminal, memberId) = await TerminalAsync("pg-term-race");
+        foreach (var (minutes, action) in new[] { (-120, "Started"), (-60, "Stopped") })
+        {
+            var scan = new { badgeId = "CAFE01", scannedAt = DateTime.UtcNow.AddMinutes(minutes), clientPunchId = $"race-{action}" };
+            var answers = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => terminal.PostAsJsonAsync("/api/v1/terminal/punch", scan)));
+            foreach (var answer in answers)
+            {
+                answer.StatusCode.Should().Be(HttpStatusCode.OK, await answer.Content.ReadAsStringAsync());
+                var body = await answer.Content.ReadFromJsonAsync<JsonElement>();
+                (body.GetProperty("action").GetString(), body.GetProperty("repeated").GetBoolean()).Should().Be((action, false));
+            }
+        }
+        (await SqlAsync($"SELECT count(*) FROM \"TimeEntries\" WHERE \"UserId\" = {memberId}")).Should().Be(1);
+        (await SqlAsync($"SELECT count(*) FROM \"TerminalPunches\" WHERE \"UserId\" = {memberId}")).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task APunchThatCannotBeRemembered_TogglesNothing_AndTheRetryDoes()
+    {
+        var (terminal, memberId) = await TerminalAsync("pg-term-crash");
+        var scan = new { badgeId = "CAFE01", scannedAt = DateTime.UtcNow.AddMinutes(-30), clientPunchId = "crash-1" };
+        // Stands in for the server dying between the time entry and the punch row
+        await SqlAsync("""
+            CREATE FUNCTION test_refuse_punch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test'; END $$;
+            CREATE TRIGGER test_refuse_punch BEFORE INSERT ON "TerminalPunches" FOR EACH ROW WHEN (NEW."ClientPunchId" = 'crash-1') EXECUTE FUNCTION test_refuse_punch();
+            SELECT 0;
+            """);
+        try
+        {
+            (await terminal.PostAsJsonAsync("/api/v1/terminal/punch", scan)).StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+            (await SqlAsync($"SELECT count(*) FROM \"TimeEntries\" WHERE \"UserId\" = {memberId}")).Should().Be(0);
+        }
+        finally
+        {
+            await SqlAsync("DROP TRIGGER test_refuse_punch ON \"TerminalPunches\"; DROP FUNCTION test_refuse_punch(); SELECT 0;");
+        }
+        var retry = await (await terminal.PostAsJsonAsync("/api/v1/terminal/punch", scan)).Content.ReadFromJsonAsync<JsonElement>();
+        retry.GetProperty("action").GetString().Should().Be("Started");
+    }
+
     [Fact]
     public async Task Migration_MovesOldBadgeIds_IntoHashedCards()
     {

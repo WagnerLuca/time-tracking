@@ -4,9 +4,11 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TimeTracking.Api.Data;
 using TimeTracking.Api.Models;
+using TimeTracking.Api.Services;
 using TimeTracking.Api.Tests.Infrastructure;
 
 namespace TimeTracking.Api.Tests.Controllers;
@@ -259,6 +261,53 @@ public class ApiKeysControllerTests : IClassFixture<TimeTrackingApiFactory>
 
         (await s.Member.GetAsync("/api/v1/TimeTracking/current")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await s.Member.GetFromJsonAsync<List<JsonElement>>("/api/v1/TimeTracking/failures")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task QueuedScanOfTheNextMorning_StartsANewTimer_AndLeavesTheForgottenDayToCorrect()
+    {
+        var s = await SetupAsync("next-morning");
+        var clock = OrgClock.For((string?)null);
+        DateTime At(int daysAgo, int hour, int minute = 0) => clock.StartOfDayUtc(clock.Today().AddDays(-daysAgo)).AddHours(hour).AddMinutes(minute);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TimeTrackingDbContext>();
+            db.TimeEntries.Add(new TimeEntry
+            {
+                UserId = s.MemberId, OrganizationId = s.OrgId, StartTime = At(2, 8), EndTime = At(1, 0),
+                IsFailure = true, Source = TimeEntrySource.Terminal, CreatedAt = At(2, 8), UpdatedAt = At(1, 0)
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var punch = await JsonAsync(await PunchAsync(s.Key, "RFID-1", At(1, 7, 55), "morning"));
+        punch.GetProperty("action").GetString().Should().Be("Started");
+        punch.GetProperty("entry").GetProperty("startTime").GetDateTime().ToUniversalTime().Should().Be(At(1, 7, 55));
+        (await s.Member.GetFromJsonAsync<List<JsonElement>>("/api/v1/TimeTracking/failures"))!
+            .Select(f => f.GetProperty("startTime").GetDateTime().ToUniversalTime()).Should().Contain(At(2, 8));
+    }
+
+    [Fact]
+    public async Task QueuedScans_WithATimerPastItsDayEnd_AreJudgedByTheScanTime()
+    {
+        var s = await SetupAsync("overdue-queue");
+        var clock = OrgClock.For((string?)null);
+        DateTime At(int daysAgo, int hour, int minute = 0) => clock.StartOfDayUtc(clock.Today().AddDays(-daysAgo)).AddHours(hour).AddMinutes(minute);
+        async Task<string> Action(DateTime at) =>
+            (await JsonAsync(await PunchAsync(s.Key, "RFID-1", at, $"q-{at.Ticks}"))).GetProperty("action").GetString()!;
+
+        // Forgotten on the first day; the next morning's scan arrives in the same queue, before the minute loop ran
+        (await Action(At(2, 8))).Should().Be("Started");
+        (await Action(At(1, 7, 55))).Should().Be("Started");
+        // Left in time: an end within its own day counts, whether or not the loop stopped the timer meanwhile
+        (await Action(At(1, 16))).Should().BeOneOf("Stopped", "ClosedFailure");
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TimeTrackingDbContext>();
+        (await db.TimeEntries.Where(e => e.UserId == s.MemberId).OrderBy(e => e.StartTime).Select(e => new { e.StartTime, e.EndTime, e.IsFailure, e.IsRunning }).ToListAsync())
+            .Should().Equal(
+                new { StartTime = At(2, 8), EndTime = (DateTime?)At(1, 0), IsFailure = true, IsRunning = false },
+                new { StartTime = At(1, 7, 55), EndTime = (DateTime?)At(1, 16), IsFailure = false, IsRunning = false });
     }
 
     // ── Cards: unknown, adopted, blocked, several ───────────────────────

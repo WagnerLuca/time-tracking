@@ -1,6 +1,8 @@
 using System.Data.Common;
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace TimeTracking.Api.Data;
 
@@ -63,22 +65,22 @@ public sealed class RlsConnectionInterceptor : DbConnectionInterceptor
 
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
-        using var cmd = CreateCommand(connection);
+        using var cmd = CreateCommand(connection, _rls);
         cmd.ExecuteNonQuery();
     }
 
     public override async Task ConnectionOpenedAsync(DbConnection connection, ConnectionEndEventData eventData, CancellationToken cancellationToken = default)
     {
-        await using var cmd = CreateCommand(connection);
+        await using var cmd = CreateCommand(connection, _rls);
         await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private DbCommand CreateCommand(DbConnection connection)
+    internal static DbCommand CreateCommand(DbConnection connection, RlsContext rls)
     {
         var cmd = connection.CreateCommand();
         cmd.CommandText = "SELECT set_config('app.user_id', @user_id, false), set_config('app.bypass_rls', @bypass, false)";
-        AddParameter(cmd, "user_id", _rls.UserId?.ToString() ?? "");
-        AddParameter(cmd, "bypass", _rls.IsSystem ? "on" : "off");
+        AddParameter(cmd, "user_id", rls.UserId?.ToString() ?? "");
+        AddParameter(cmd, "bypass", rls.IsSystem ? "on" : "off");
         return cmd;
     }
 
@@ -88,5 +90,21 @@ public sealed class RlsConnectionInterceptor : DbConnectionInterceptor
         p.ParameterName = name;
         p.Value = value;
         cmd.Parameters.Add(p);
+    }
+}
+
+public static class RlsExtensions
+{
+    /// <summary>
+    /// <see cref="RlsContext.ActAsUser"/> that also works inside a transaction: there the connection is already open, so
+    /// the interceptor will not stamp it again and the database would keep refusing the user's rows.
+    /// </summary>
+    public static async Task ActAsUserAsync(this TimeTrackingDbContext context, RlsContext rls, int userId)
+    {
+        rls.ActAsUser(userId);
+        if (context.Database.CurrentTransaction is not { } transaction) return;
+        await using var cmd = RlsConnectionInterceptor.CreateCommand(context.Database.GetDbConnection(), rls);
+        cmd.Transaction = transaction.GetDbTransaction();
+        await cmd.ExecuteNonQueryAsync();
     }
 }

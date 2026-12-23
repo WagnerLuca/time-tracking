@@ -98,10 +98,15 @@ current window).
   is unreachable, then send them **one at a time, oldest first**, waiting for each answer. A start
   uses `scannedAt` as its start time, a stop as its end time (pause rules apply as usual).
   - If no timer is running but the member has an entry the server auto-stopped at the business
-    day end ("needs correction") that started within 24 hours before `scannedAt`, the queued scan
-    closes that entry at `scannedAt` (`"action": "ClosedFailure"`) instead of starting a new timer.
+    day end ("needs correction") and `scannedAt` lies **before that automatic stop**, the queued scan
+    is the missing clock-out: it closes the entry at `scannedAt` (`"action": "ClosedFailure"`).
+    A scan after the automatic stop starts a new timer, like a live scan would; the old entry stays
+    marked for correction.
   - A queued scan older than the member's last accepted punch is refused (409
     `terminal.outOfOrder`), so the queue must stay in order.
+- **One scan, one toggle**: the time entry and the `clientPunchId` are saved together. If you got no
+  answer, send the same scan with the same `clientPunchId` again, even while the first attempt may
+  still be running: the retry waits for it and returns its result.
 - **Idempotency**: only accepted punches (200) are remembered under their `clientPunchId`; a
   refused scan (4xx) may be sent again, but there is rarely a point.
 - **What to retry**: retry on network errors, `5xx` and `429` with exponential backoff (e.g. 1 s,

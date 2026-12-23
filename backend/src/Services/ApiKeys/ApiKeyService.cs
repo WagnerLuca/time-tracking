@@ -48,6 +48,9 @@ public class ApiKeyService : IApiKeyService
     /// <summary>Window of the unknown-card budget (Organization.TerminalUnknownCardLimit scans per window).</summary>
     public static readonly TimeSpan UnknownScanWindow = TimeSpan.FromMinutes(10);
 
+    /// <summary>First half of the advisory lock key of a punch; the second is the API key's id.</summary>
+    private const int PunchLock = 0x70756E63;   // "punc"
+
     private static readonly PunchResult[] Accepted = [PunchResult.Started, PunchResult.Stopped, PunchResult.ClosedFailure];
 
     private readonly TimeTrackingDbContext _context;
@@ -288,7 +291,20 @@ public class ApiKeyService : IApiKeyService
     //  Punch
     // ────────────────────────────────────────────────────
 
+    /// <summary>
+    /// One transaction per scan: the toggled time entry and the punch row that remembers its client punch id are saved
+    /// together or not at all, so a retry after a timeout or a crash never toggles twice.
+    /// </summary>
     public async Task<ServiceResult<PunchResponse>> PunchAsync(string? apiKey, PunchRequest request)
+    {
+        await using var transaction = _context.Database.IsRelational() ? await _context.Database.BeginTransactionAsync() : null;
+        var result = await PunchInTransactionAsync(apiKey, request);
+        // Refusals too: they are written to the punch protocol
+        if (transaction != null) await transaction.CommitAsync();
+        return result;
+    }
+
+    private async Task<ServiceResult<PunchResponse>> PunchInTransactionAsync(string? apiKey, PunchRequest request)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
             return ServiceResult.Unauthorized<PunchResponse>("Missing API key.");
@@ -297,6 +313,10 @@ public class ApiKeyService : IApiKeyService
         var key = await _context.ApiKeys.Include(k => k.Organization).FirstOrDefaultAsync(k => k.KeyHash == keyHash);
         if (key == null)
             return ServiceResult.Unauthorized<PunchResponse>("Invalid API key.");
+
+        // One scan per terminal at a time: a retry that overtakes its slow first attempt waits here and then finds its result
+        if (_context.Database.IsRelational())
+            await _context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({PunchLock}, {key.Id})");
 
         var now = DateTime.UtcNow;
         key.LastUsedAt = now;
@@ -377,7 +397,8 @@ public class ApiKeyService : IApiKeyService
                 punch.Result = PunchResult.Repeated;
                 punch.TimeEntryId = last.TimeEntryId;
                 punch.ClientPunchId = clientPunchId;
-                if (await SavePunchAsync(punch) is { } replay) return replay;
+                _context.TerminalPunches.Add(punch);
+                await _context.SaveChangesAsync();
                 return await RespondAsync(last, card.User, repeated: true);
             }
             // Queued scans arrive in order; a live scan is "now" (a terminal clock running ahead must not block it)
@@ -387,16 +408,9 @@ public class ApiKeyService : IApiKeyService
 
         // The request is anonymous; the key + card identified the member, so the database
         // may treat the rest of this request as that member (row-level security)
-        _rls.ActAsUser(userId);
-        var running = await _context.TimeEntries
-            .Where(e => e.UserId == userId && e.IsRunning)
-            .Select(e => new { e.OrganizationId, e.StartTime, BusinessDayEnd = (TimeOnly?)e.Organization!.BusinessDayEnd, e.Organization.TimeZone })
-            .FirstOrDefaultAsync();
-        // A live scan when the timer is already past its business day end (the minute loop has not closed it yet,
-        // e.g. after downtime) does what it would have done after that close: start a new timer — StartAsync
-        // closes the old one as a failure entry at that day end
-        var overdue = running != null && scannedAt == null && DateTime.UtcNow >= FailureEntryService.BusinessDayEndUtc(
-            running.StartTime, running.BusinessDayEnd ?? TimeOnly.MinValue, FailureEntryService.ResolveTimeZone(running.TimeZone));
+        await _context.ActAsUserAsync(_rls, userId);
+        var running = await _context.TimeEntries.Include(e => e.Organization)
+            .FirstOrDefaultAsync(e => e.UserId == userId && e.IsRunning);
         // A terminal of organization A must neither stop nor reveal a timer elsewhere
         if (running != null && running.OrganizationId != key.OrganizationId)
             return await RejectAsync(punch, ServiceResult.Conflict<PunchResponse>("A timer is running outside this organization. Stop it in the app first."));
@@ -404,7 +418,16 @@ public class ApiKeyService : IApiKeyService
         ServiceResult<TimeEntryResponse> result;
         try
         {
-            if (running != null && !overdue)
+            // The scan came after the timer's business day end and the minute loop has not closed it yet (downtime): close
+            // it the same way, then this scan starts a new timer. Decided by the scan time, so a queued scan of the next
+            // morning never becomes the end of a forgotten day.
+            if (running != null && FailureEntryService.CloseIfOverdue(_context, running, at))
+            {
+                await _context.SaveChangesAsync();
+                running = null;
+            }
+
+            if (running != null)
             {
                 punch.Result = PunchResult.Stopped;
                 result = await _timeTracking.StopAsync(userId, null, scannedAt);
@@ -433,7 +456,8 @@ public class ApiKeyService : IApiKeyService
 
         punch.TimeEntryId = result.Data!.Id;
         punch.ClientPunchId = clientPunchId;
-        if (await SavePunchAsync(punch) is { } raced) return raced;
+        _context.TerminalPunches.Add(punch);
+        await _context.SaveChangesAsync();
         _logger.LogInformation("Card punch via key {KeyId}: user {UserId} {Result}", key.Id, userId, punch.Result);
 
         return ServiceResult.Ok(new PunchResponse
@@ -443,28 +467,6 @@ public class ApiKeyService : IApiKeyService
             LastName = card.User.LastName,
             Entry = await TerminalNames.FillAsync(_context, result.Data!)
         });
-    }
-
-    /// <summary>
-    /// Saves the punch row. When the same client punch id raced in concurrently, the other
-    /// request's stored result is returned instead.
-    /// ponytail: the toggle itself is already saved then; terminals send their queue one at a time.
-    /// </summary>
-    private async Task<ServiceResult<PunchResponse>?> SavePunchAsync(TerminalPunch punch)
-    {
-        _context.TerminalPunches.Add(punch);
-        try
-        {
-            await _context.SaveChangesAsync();
-            return null;
-        }
-        catch (DbUpdateException ex) when (punch.ClientPunchId != null && DbErrors.IsUniqueViolation(ex))
-        {
-            _context.Entry(punch).State = EntityState.Detached;
-            var stored = await _context.TerminalPunches.AsNoTracking()
-                .FirstAsync(p => p.ApiKeyId == punch.ApiKeyId && p.ClientPunchId == punch.ClientPunchId);
-            return await ReplayAsync(stored);
-        }
     }
 
     /// <summary>Logs a refused punch of a known card (no client punch id: a rejected scan may be retried) and returns the error.</summary>
@@ -495,7 +497,7 @@ public class ApiKeyService : IApiKeyService
     /// <summary>The response of an accepted punch, with the entry as it is now.</summary>
     private async Task<ServiceResult<PunchResponse>> RespondAsync(TerminalPunch accepted, User user, bool repeated)
     {
-        _rls.ActAsUser(user.Id);
+        await _context.ActAsUserAsync(_rls, user.Id);
         var entry = await _context.TimeEntries.AsNoTracking().Include(e => e.Organization)
             .FirstOrDefaultAsync(e => e.Id == accepted.TimeEntryId);
         if (entry == null) return ServiceResult.NotFound<PunchResponse>("Time entry not found.");
@@ -510,12 +512,15 @@ public class ApiKeyService : IApiKeyService
         });
     }
 
-    /// <summary>The member's latest failure entry in the org that started within a day before the scan.</summary>
+    /// <summary>
+    /// The member's failure entry in the org that was still running at the time of the scan. A scan after its automatic
+    /// stop is the next arrival, not the forgotten departure.
+    /// </summary>
     private Task<TimeEntry?> FindFailureAsync(int userId, int orgId, DateTime atUtc)
     {
         var earliest = atUtc - FailureCloseWindow;
         return _context.TimeEntries.Include(e => e.Organization)
-            .Where(e => e.UserId == userId && e.OrganizationId == orgId && e.IsFailure && e.StartTime < atUtc && e.StartTime >= earliest)
+            .Where(e => e.UserId == userId && e.OrganizationId == orgId && e.IsFailure && e.StartTime < atUtc && e.EndTime > atUtc && e.StartTime >= earliest)
             .OrderByDescending(e => e.StartTime)
             .FirstOrDefaultAsync();
     }
