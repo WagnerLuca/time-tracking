@@ -1,7 +1,7 @@
 # Terminal device: implementation plan
 
-Status: 2026-12-23, second version, based on the hardware that is already there. The device is not
-built yet; the server side is ready (section 7). The server contract is [TERMINAL.md](TERMINAL.md).
+Status: 2026-12-23, based on the hardware that is already there. The server side is ready (section 7),
+the queue logic and its simulator exist in `firmware/terminal/` (phase 1); the device is not built yet. The server contract is [TERMINAL.md](TERMINAL.md).
 Check-in with NFC stickers and a phone is a separate idea: [NFC_TAGS_PLAN.md](NFC_TAGS_PLAN.md).
 
 How claims are marked: a link means the page was checked for this plan. **(estimate)** is a
@@ -17,7 +17,7 @@ Both live in the private `esp-projects` repository (`esphome/nfc-c3.yaml` on the
 ## 1. Recommendation in short
 
 - **Hardware:** an ESP32-S3 N16R8 board without camera, the 2.8" ILI9341/XPT2046 touch display and the
-  PN532 V3. New parts: a clock chip with battery and a buzzer, about 5 € (estimate).
+  PN532 V3, wired like in the two existing projects. Nothing to buy; a clock chip is optional (section 5.3).
 - **Firmware:** ESPHome, like both existing projects, plus **one own C++ component** for what
   ESPHome does not have: a scan queue that survives power cuts.
 - **Setup:** one YAML file and one secrets file per terminal, flashed over USB once, later updates
@@ -39,41 +39,61 @@ handful of terminals for your own use (no product certification), and a public G
 
 | Part | Choice | Have it? |
 |---|---|---|
-| Board | ESP32-S3 N16R8 (16 MB flash, 8 MB octal PSRAM), **no camera connected** | yes, if one of the existing boards can be spared |
+| Board | ESP32-S3 N16R8 (16 MB flash, 8 MB octal PSRAM), **no camera connected** | yes |
 | Display and touch | 2.8" SPI TFT, 320x240, ILI9341 with XPT2046 resistive touch | yes (proven) |
 | NFC | PN532 module V3, 13.56 MHz | yes (proven over I2C) |
-| Clock | DS3231 module with coin cell, 3.3 V, on the reader's I2C bus | buy, about 3 € (estimate) |
-| Sound | passive buzzer. The MAX98357A amplifier with speaker from the hub project also works | buy, about 1 € (estimate) |
-| Power | 5 V / 2 A USB supply | probably |
+| Clock | DS3231 module with coin cell, 3.3 V, on the reader's I2C bus | **no, version 1 runs without it** |
+| Sound | passive buzzer. The MAX98357A amplifier with speaker from the hub project also works | yes |
+| Power | 5 V / 2 A USB supply | yes |
 | Enclosure | printed in PETG or ABS, no metallic filament | print |
 
-The clock chip is not optional once scans are queued: without it the terminal has no time after a
-power cut until the network is back, and `scannedAt` would be a guess.
+Without a clock chip the terminal accepts no scans after a power cut until it has reached the network once
+(section 5.3). It can be added later on the same two wires as the reader.
 
-### 2.2 Pin plan
+### 2.2 Wiring
 
-For a camera-less N16R8 board. The reader keeps its proven pins; the scanner config notes that the same
-ones work on an S3.
+All pins stay as in the two existing projects: display and touch as on the hub board, the reader as on
+the scanner. They do not collide **once the camera ribbon is unplugged**, because the camera uses 4, 5 and 6 too.
+Only the buzzer is new.
 
-| Function | Bus | GPIO |
-|---|---|---|
-| PN532 and DS3231 | I2C, 100 kHz | SDA 5, SCL 6 |
-| Display ILI9341 | SPI, 40 MHz | SCK 12, MOSI 11, CS 10, DC 9, RST 14, backlight 21 |
-| Touch XPT2046 | same SPI | MISO 13, CS 7, IRQ 15 |
-| Buzzer | PWM | 4 |
-| USB: flashing, logs | | 19, 20 |
+| Module | Pin on the module | ESP32-S3 | Note |
+|---|---|---|---|
+| Display ILI9341 | VCC | 3V3 | |
+| | GND | GND | |
+| | CS | GPIO 20 | |
+| | RESET | EN / RST | resets together with the board |
+| | DC | GPIO 3 | |
+| | SDI (MOSI) | GPIO 38 | shared with touch |
+| | SCK | GPIO 39 | shared with touch |
+| | LED | GPIO 19 | backlight, dimmable |
+| | SDO (MISO) | not connected | |
+| Touch XPT2046 | T_CLK | GPIO 39 | same wire as SCK |
+| | T_DIN | GPIO 38 | same wire as SDI |
+| | T_DO | GPIO 40 | |
+| | T_CS | GPIO 0 | |
+| | T_IRQ | not connected | |
+| PN532 V3 | VCC | **3V3** | not 5 V |
+| | GND | GND | |
+| | SDA | GPIO 5 | |
+| | SCL | GPIO 6 | |
+| Buzzer, passive | + or S | GPIO 4 | bare buzzer: 100 Ω in series |
+| | − | GND | module with 3 pins: middle/VCC to 3V3 |
 
-- **Do not copy the hub's display pins** (39, 38, 40, 20, 3, 19, touch on 0). They were what the camera left
-  over: 0 and 3 are read at boot, and 19/20 are the USB port. They do prove that display and touch
-  work on one shared bus. If the hub board itself becomes the terminal, unplug the camera first,
-  because it occupies 5, 6 and most pins above.
-- **Keep off** 26–37 (flash and octal PSRAM) and 0, 3, 45, 46 (read at boot)
-  ([GPIO notes](https://docs.espressif.com/projects/esp-idf/en/v5.5.1/esp32s3/api-reference/peripherals/gpio.html)).
-- **PN532 on 3.3 V, not 5 V.** The module may pull SDA and SCL up to its supply, and the ESP32 only tolerates
-  3.3 V. Switches for I2C: 1 = ON, 2 = OFF. They are read at power-up only, so replug after changing.
-- **I2C first, SPI as fallback.** I2C is proven here and leaves the display bus alone. If the reader hangs or
-  slows the screen in phase 0, move it to its own SPI bus; ESPHome supports
-  [both](https://esphome.io/components/binary_sensor/pn532/).
+**Before switching on**
+
+- Camera ribbon unplugged, microSD slot empty (38, 39 and 40 are its pins).
+- PN532 switches for I2C: 1 = ON, 2 = OFF. They are read at power-up only, so replug after changing.
+- PN532 on 3.3 V: the module may pull SDA and SCL up to its supply, and the ESP32 only tolerates 3.3 V.
+- Flash and read logs over the **CH340 port** (UART0). The native USB port shares 19 and 20 with the display.
+- Do not touch the screen while pressing RESET: GPIO 0 is also the BOOT button.
+
+- **Amplifier wired for `voice-s3.yaml`:** there its SD pin sits on GPIO 40, which touch needs. Take that wire off.
+
+Microphone (41, 42, 2), the amplifier's other wires (47, 21, 14) and the LED strip (1) do not collide and may stay
+connected; this firmware ignores them. Free for later: 7–13, 15–18.
+
+**If the reader hangs or slows the screen** in phase 0, move it to its own SPI bus on free pins, for example
+SCK 12, MOSI 11, MISO 13, CS 10; ESPHome supports [both](https://esphome.io/components/binary_sensor/pn532/).
 
 ### 2.3 What the existing projects already taught
 
@@ -82,7 +102,8 @@ ones work on an S3.
 | Redrawing the full 150 KB frame flickers and pushed Wi-Fi ping from 2 ms to over 150 ms | Use LVGL, which redraws only what changed. No animations, clock once a minute |
 | Touch calibration of this panel: x 280–3860, y 340–3860 | Take over as start values |
 | One S3 board fails the Wi-Fi handshake at full transmit power and has a dead serial port | On that board set `output_power: 8.5dB` and log over native USB. Better use the other one |
-| USB port of the hub board is a CH340 on UART0 | There set `logger: hardware_uart: UART0` |
+| USB port of the hub board is a CH340 on UART0 | Set `logger: hardware_uart: UART0` |
+| ESPHome writes card numbers as `04-A2-3B-9C`, the server removes only colons and spaces | The firmware sends `04A23B9C`, otherwise a typed-in card would not match |
 | ESPHome restarts after 15 minutes without a Home Assistant client or without Wi-Fi | No `api:` block, `wifi: reboot_timeout: 0s`. A terminal must keep running offline |
 | The scanner's web page shows UIDs to everyone on the network | No `web_server:` on a terminal |
 
@@ -106,7 +127,7 @@ ESPHome builds on ESP-IDF and already covers most of the list:
 |---|---|
 | Display, touch, screens | `mipi_spi`, `xpt2046`, [`lvgl`](https://esphome.io/components/lvgl/) |
 | Reader | [`pn532_i2c`](https://esphome.io/components/binary_sensor/pn532/) |
-| Clock | [`ds3231` and `sntp`](https://esphome.io/components/time/), time zone by name such as `Europe/Berlin` |
+| Clock | [`sntp`](https://esphome.io/components/time/), later also `ds3231`, time zone by name such as `Europe/Berlin` |
 | HTTPS with checked certificates, own certificate authority | [`http_request`](https://esphome.io/components/http_request/) with `ca_certificate_path` |
 | Update over Wi-Fi with rollback, signed updates | `ota`, [`enable_ota_rollback`, `signed_ota_verification`](https://esphome.io/components/esp32/) |
 | Extra storage partition | [`partitions`](https://esphome.io/components/esp32/) |
@@ -117,129 +138,41 @@ C++ without ESPHome types, so it could move.
 
 ### 3.2 First prototype
 
-This merges both working configs and sends a live punch. It has **no queue** and is for phase 0 only.
-ESPHome 2026.12.2 accepts it (`esphome config`) and builds it for the ESP32-S3 (1.1 MB of 7.8 MB per app slot, a third of the internal RAM); it has not run on the board yet.
+[`firmware/terminal/phase0.yaml`](../firmware/terminal/phase0.yaml) merges both working configs and sends a live
+punch. It has **no queue** and is for phase 0 only. ESPHome 2026.12.2 builds it for the ESP32-S3 (1.1 MB of
+7.8 MB per app slot, a third of the internal RAM); it has not run on the board yet.
 
-```yaml
-esphome:
-  name: wl-terminal
-  friendly_name: WL Terminal
-  on_boot:
-    - ds3231.read_time: { id: rtc } # right time before the network is up
-
-esp32:
-  variant: esp32s3
-  flash_size: 16MB
-  framework: { type: esp-idf }
-
-psram: { mode: octal, speed: 80MHz }
-logger: { hardware_uart: USB_SERIAL_JTAG } # UART0 on boards with a CH340/CH343 port
-ota: [{ platform: esphome, password: !secret ota_password }]
-wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
-  reboot_timeout: 0s # default restarts after 15 min without Wi-Fi
-
-i2c: { sda: GPIO5, scl: GPIO6, frequency: 100kHz } # reader and clock chip
-spi: { clk_pin: GPIO12, mosi_pin: GPIO11, miso_pin: GPIO13 } # display and touch
-
-ds3231:
-time:
-  - platform: ds3231
-    id: rtc
-    timezone: Europe/Berlin
-    update_interval: never
-  - platform: sntp
-    timezone: Europe/Berlin
-    on_time_sync:
-      - ds3231.write_time: { id: rtc }
-
-http_request: { timeout: 4s, verify_ssl: true }
-
-pn532_i2c:
-  update_interval: 250ms
-  on_tag:
-    - lvgl.label.update: { id: msg, text: "Karte gelesen ..." }
-    - rtttl.play: "ok:d=16,o=6,b=200:c"
-    - http_request.post:
-        url: !secret terminal_url # + /api/v1/terminal/punch
-        request_headers: { X-Api-Key: !secret terminal_key }
-        json: { badgeId: !lambda "return x;" }
-        capture_response: true
-        max_response_buffer_size: 4kB
-        on_response:
-          - logger.log: { format: "%d %s", args: [response->status_code, body.c_str()] }
-          - lvgl.label.update:
-              id: msg
-              text: !lambda |-
-                std::string out = "Nicht gebucht";
-                if (response->status_code == 200)
-                  json::parse_json(body, [&](JsonObject o) -> bool {
-                    out = o["firstName"].as<std::string>() + ": " + o["action"].as<std::string>();
-                    return true;
-                  });
-                return out;
-        on_error: [lvgl.label.update: { id: msg, text: "Keine Verbindung" }]
-
-display:
-  - platform: mipi_spi
-    id: tft
-    model: ILI9341
-    cs_pin: GPIO10
-    dc_pin: GPIO9
-    reset_pin: GPIO14
-    data_rate: 40MHz
-    auto_clear_enabled: false
-    update_interval: never
-
-touchscreen:
-  - platform: xpt2046
-    id: touch
-    display: tft
-    cs_pin: GPIO7
-    interrupt_pin: GPIO15
-    calibration: { x_min: 280, x_max: 3860, y_min: 340, y_max: 3860 }
-
-output:
-  - { platform: ledc, id: backlight_pwm, pin: GPIO21 }
-  - { platform: ledc, id: buzzer, pin: GPIO4 }
-light: [{ platform: monochromatic, id: backlight, output: backlight_pwm, restore_mode: ALWAYS_ON }]
-rtttl: { output: buzzer }
-
-font: [{ file: "gfonts://Roboto", id: f_text, size: 24, bpp: 4, glyphsets: [GF_Latin_Core] }]
-lvgl:
-  rotation: 90 # here, not on the display
-  displays: [tft]
-  touchscreens: [touch]
-  default_font: f_text
-  pages:
-    - id: scan_page
-      widgets: [label: { id: msg, align: CENTER, text: "Karte vorhalten" }]
+```sh
+cd firmware/terminal
+cp secrets.example.yaml secrets.yaml    # Wi-Fi, server address, key
+esphome run phase0.yaml                 # USB cable in the CH340 port
 ```
 
-`secrets.yaml` holds the Wi-Fi data, `ota_password`, `terminal_url` (the full address of the punch
-endpoint) and `terminal_key`. For the board with the CH340 port change the `logger` line (section 2.3).
+Two things learned from building it: with LVGL the rotation belongs to `lvgl:`, not to the display as in the
+hub config, and a page must not be called `main`.
 
 ### 3.3 The own component
 
 ```
 firmware/terminal/
-  terminal.yaml              hardware, screens, wiring of events
-  terminal-eingang.yaml      one per device: name, substitutions, include
-  secrets.example.yaml
+  phase0.yaml                bench prototype                                  exists
+  secrets.example.yaml                                                        exists
+  Makefile                   `make test`: queue tests on a PC                 exists
   components/wl_terminal/
-    __init__.py              config options: url, key, partition, time source
-    punch_core.h/.cpp        queue rules, answer mapping, backoff (plain C++)
-    punch_store.h/.cpp       records in the NVS partition "punchq"
-    wl_terminal.h/.cpp       ESPHome glue, sender task, triggers
-  tests/                     punch_core on a PC
-  simulator/                 script that behaves like a terminal
+    punch_core.h/.cpp        queue rules, answer mapping, backoff (plain C++) exists
+    punch_store.h/.cpp       records in the NVS partition "punchq"            phase 2
+    wl_terminal.h/.cpp       ESPHome glue, sender task, triggers              phase 2
+    __init__.py              config options: url, key, partition, time source phase 2
+  tests/test_punch_core.cpp                                                   exists
+  simulator/                 the same core against a real server              exists
+  terminal.yaml              hardware, screens, wiring of events              phase 2
+  terminal-eingang.yaml      one per device: name, substitutions, include     phase 2
 ```
 
 | Piece | Job |
 |---|---|
 | `scan(uid)` action | called by `on_tag`: refuse phones (section 6.4), take the time, write the record to flash, then beep |
-| Store | one NVS record per scan: counter, UID, time, attempts. Never touched by ESPHome's own settings |
+| Store | one NVS record per scan: counter, UID, time. Written once, erased once. Never touched by ESPHome's own settings |
 | Sender | its own task: takes the oldest scan, posts it, applies table 3.4, deletes or keeps it |
 | `on_result` trigger | gives the YAML a finished outcome (name, action, time, message key) for the screen |
 | Sensors | waiting scans, age of the oldest, last contact, clock valid |
@@ -256,7 +189,7 @@ firmware/terminal/
 
 **Path of a scan**
 
-1. UID read. Refuse if the clock is invalid **and** the network is down.
+1. UID read. Refuse if the time is unknown (section 5.3) or the UID belongs to a phone.
 2. Write `{uid, time, counter}` to flash, then beep and show "Karte gelesen". Not yet "accepted".
 3. If nothing else waits, send at once and wait up to about 2 seconds for the answer.
 4. Show the answer for about 3 seconds, or "Gespeichert". The next card may interrupt any result screen.
@@ -309,7 +242,8 @@ The admin sees the reason in the punch log of the web app.
 
 - **Idle:** large clock, date, organization name, "Karte vorhalten", Wi-Fi state, and the number
   of waiting scans if there are any.
-- **No valid time:** "Uhrzeit fehlt – bitte die App benutzen". Scans still go through while online.
+- **No valid time:** "Uhrzeit fehlt – bitte die App benutzen". No scans until the time is known, normally a few
+  seconds after the network is up.
 
 Touch adds a language switch (DE/EN), a status page (long press: Wi-Fi, server, waiting scans, version)
 and waking the dimmed display. It should **not** offer start/stop buttons: the API only toggles, so a
@@ -400,13 +334,22 @@ server applies it by `scannedAt`.
 
 ### 5.3 Time
 
+Version 1 has no clock chip. The ESP32 keeps the time itself as long as it has power.
+
 | Situation | Behaviour |
 |---|---|
-| Online | NTP at start and regularly; write it to the clock chip |
+| Online | NTP at start and regularly |
 | NTP blocked | Read `timestamp` from `GET /health`, good to a few seconds |
-| Offline, clock chip valid | Queue normally |
-| Clock chip lost power, still offline | **Do not queue.** Show "please use the app". A guessed time is worse than none |
-| Clock jumps by more than 2 minutes on sync | Do not alter waiting scans; write a journal entry |
+| Network lost while running | Keep counting, queue normally |
+| **Power cut, network back as well** | Ready again a few seconds after Wi-Fi is up |
+| **Power cut, network still down** | **No scans.** Show "please use the app". A guessed time is worse than none. Scans already waiting are kept |
+| Clock set back by up to 2 minutes on sync | New scans keep the order of the waiting ones |
+| Clock jumps by more | Do not alter waiting scans; the server judges them |
+
+**When a clock chip is worth it:** a power cut usually takes the router down too, and it often needs a few
+minutes longer. Only if people have to clock in during that time, or if the network at the place is down for hours,
+add a DS3231 for about 3 € (estimate): VCC to 3V3, GND, SDA to GPIO 5, SCL to GPIO 6. In ESPHome it needs
+`ds3231.read_time` at boot and `ds3231.write_time` after each NTP sync.
 
 Drift is not a concern: even 20 ppm (estimate) is under 2 seconds a day, about 5 seconds over 72
 hours. The server allows 2 minutes ahead. Store UTC and use the time zone only for display.
@@ -517,22 +460,23 @@ Item 5 is small and removes the workaround in section 4.2. Do it together with p
 
 Times are working time for one person who knows ESPHome (estimates).
 
-**Phase 0 – Everything on one board (1–2 evenings).** Wire display, touch, reader, clock and buzzer
+**Phase 0 – Everything on one board (1–2 evenings).** Wire display, touch, reader and buzzer
 as in 2.2 and flash the prototype from 3.2.
-1. Display and touch alone, then add the reader, then clock and buzzer. One change at a time.
+1. Display and touch alone, then add the reader, then the buzzer. One change at a time.
 2. Point it at the test server with its own organization and key.
 - *Done when* 100 of 100 presentations of each of your card types read within 1 second at contact and
-  at 20 mm, while the screen changes and Wi-Fi sends; 24 hours of polling pass without a hang; the
-  clock is right after a night without power; one HTTPS punch appears in the punch log.
+  at 20 mm, while the screen changes and Wi-Fi sends; 24 hours of polling pass without a hang; one
+  HTTPS punch appears in the punch log.
 - *If reading fails:* more distance, ferrite, then the reader on SPI. *If it hangs:* restart the reader's
   power through a transistor on a free pin.
 
-**Phase 1 – Core logic and simulator (2–3 days).** No hardware needed, so it can run beside phase 0.
-- `punch_core` with tests on a PC: order, answers of table 3.4, backoff, time rules, full queue, install id.
-- A simulator script sends the same requests to a **separate** development server through a proxy that
-  drops answers, delays them, and returns 502 or a guest Wi-Fi page.
-- *Done when* every row of table 3.4 has a test and a random run of 1,000 scans with failures books
-  each scan exactly once, in order.
+**Phase 1 – Core logic and simulator. Built (2026-12-23).**
+- `make -C firmware/terminal test`: every row of table 3.4, order, live or queued, backoff, full queue, clock
+  corrections, install id, and 200 random runs of 1,000 scans with power cuts at any flash write.
+- [`simulator/simulate.py`](../firmware/terminal/simulator/simulate.py) sends the same core's requests to a real
+  development server while it loses requests and answers, lets retries overtake, answers with 502 and
+  guest Wi-Fi pages, and kills the terminal. Then it compares the booked entries with the scans. 12 terminals and
+  1,000 scans take about a minute. Overlapping retries need a server on PostgreSQL.
 
 **Phase 2 – Terminal online (2–3 days).** Component with store and sender, all screens in German and
 English, status page, start checks.
@@ -555,8 +499,8 @@ the same files, written guide.
 ### 8.2 Tests
 
 - **On a PC:** `punch_core`, compiled with an ordinary compiler.
-- **CI:** `esphome config` with the example secrets, plus the PC tests, only when `firmware/` changes. Pin the
-  ESPHome version; an upgrade is a deliberate change followed by phase 0's reading test.
+- **CI:** the PC tests run when `firmware/` changes (`firmware.yml`). From phase 2 on also `esphome config` with the
+  example secrets and a pinned ESPHome version; an upgrade is a deliberate change followed by phase 0's reading test.
 - **On the bench:** power cuts through a switchable USB port, router off, blocked NTP, wrong
   certificate, two cards at once, phone instead of card, metal behind the case.
 - **Server:** `frontend/tests/e2e/terminal.spec.ts` and the backend's terminal tests already cover enrolling,
@@ -575,15 +519,12 @@ the same files, written guide.
 
 ## 9. Decisions
 
-**Made (2026-12-23):** no 125 kHz cards; the existing PN532 V3 is used; the existing 2.8" touch display is used.
+**Made (2026-12-23):** no 125 kHz cards; the existing PN532 V3 and 2.8" touch display are used; all pins stay as in
+the existing projects; no clock chip in version 1; the firmware lives in this repo under `firmware/terminal/`.
 
 **Open:**
 
-1. **Which board becomes the terminal?** *Recommendation:* an S3 N16R8 without camera that has a working serial
-   port. Taking the hub board means giving up camera and voice there.
-2. **Is a copyable card acceptable?** *Recommendation:* yes for version 1. If you need proof of
+1. **Is a copyable card acceptable?** *Recommendation:* yes for version 1. If you need proof of
    presence, item 10 in section 7 moves up and new cards should be NTAG 424 DNA.
-3. **What Wi-Fi is at the mounting place?** *Recommendation:* a separate 2.4 GHz network with its
+2. **What Wi-Fi is at the mounting place?** *Recommendation:* a separate 2.4 GHz network with its
    own password, reaching only the server, DNS and NTP.
-4. **Where does the firmware live?** *Recommendation:* in this repo under `firmware/terminal/`, so
-   contract, simulator and firmware change together. `secrets.yaml` stays out of git.

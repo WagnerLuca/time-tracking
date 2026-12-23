@@ -1,0 +1,96 @@
+# Phase 0 bench prototype: display, touch, reader and buzzer on one board, live scans only (NO queue).
+# Plan, wiring and pass criteria: docs/TERMINAL_DEVICE_PLAN.md, sections 2.2 and 8.
+#
+# Board: ESP32-S3 N16R8 with the camera ribbon unplugged and the microSD slot empty.
+# Pins are those of the existing hub (display, touch) and scanner (PN532) projects.
+esphome:
+  name: wl-terminal
+  friendly_name: WL Terminal
+
+esp32:
+  variant: esp32s3
+  flash_size: 16MB
+  framework: { type: esp-idf }
+
+psram: { mode: octal, speed: 80MHz }
+logger: { hardware_uart: UART0 } # USB port is a CH340. The native USB port is unusable: display on 19/20
+ota: [{ platform: esphome, password: !secret ota_password }]
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  reboot_timeout: 0s # default restarts after 15 min without Wi-Fi
+
+i2c: { sda: GPIO5, scl: GPIO6, frequency: 100kHz } # PN532
+spi: { clk_pin: GPIO39, mosi_pin: GPIO38, miso_pin: GPIO40 } # display and touch
+
+time:
+  - platform: sntp
+    timezone: Europe/Berlin
+
+http_request: { timeout: 4s, verify_ssl: true }
+
+pn532_i2c:
+  update_interval: 250ms
+  on_tag:
+    - lvgl.label.update: { id: msg, text: "Karte gelesen ..." }
+    - rtttl.play: "ok:d=16,o=6,b=200:c"
+    - http_request.post:
+        url: !secret terminal_url
+        request_headers: { X-Api-Key: !secret terminal_key }
+        json:
+          # ESPHome writes 04-A2-3B-9C; the server knows the card as 04A23B9C
+          badgeId: !lambda |-
+            std::string uid = x;
+            uid.erase(std::remove(uid.begin(), uid.end(), '-'), uid.end());
+            return uid;
+        capture_response: true
+        max_response_buffer_size: 4kB
+        on_response:
+          - logger.log: { format: "HTTP %d in %u ms", args: [response->status_code, response->duration_ms] }
+          - lvgl.label.update:
+              id: msg
+              text: !lambda |-
+                std::string out = "Nicht gebucht";
+                if (response->status_code == 200)
+                  json::parse_json(body, [&](JsonObject o) -> bool {
+                    out = o["firstName"].as<std::string>() + ": " + o["action"].as<std::string>();
+                    return true;
+                  });
+                return out;
+        on_error: [lvgl.label.update: { id: msg, text: "Keine Verbindung" }]
+
+display:
+  - platform: mipi_spi
+    id: tft
+    model: ILI9341
+    cs_pin: GPIO20
+    dc_pin: { number: GPIO3, ignore_strapping_warning: true } # only selects the JTAG source
+    # RESET is wired to the board's EN/RST pin
+    data_rate: 40MHz
+    auto_clear_enabled: false
+    update_interval: never
+
+touchscreen:
+  - platform: xpt2046
+    id: touch
+    display: tft
+    cs_pin: { number: GPIO0, ignore_strapping_warning: true } # high at boot = normal boot
+    calibration: { x_min: 280, x_max: 3860, y_min: 340, y_max: 3860 }
+    on_touch:
+      - logger.log: { format: "Touch x=%d y=%d raw x=%d y=%d", args: [touch.x, touch.y, touch.x_raw, touch.y_raw] }
+
+output:
+  - { platform: ledc, id: backlight_pwm, pin: GPIO19 }
+  - { platform: ledc, id: buzzer, pin: GPIO4 }
+light: [{ platform: monochromatic, id: backlight, output: backlight_pwm, restore_mode: ALWAYS_ON }]
+rtttl: { output: buzzer }
+
+font: [{ file: "gfonts://Roboto", id: f_text, size: 24, bpp: 4, glyphsets: [GF_Latin_Core] }]
+lvgl:
+  rotation: 90 # here, not on the display: LVGL refuses a rotated display
+  displays: [tft]
+  touchscreens: [touch]
+  default_font: f_text
+  pages:
+    - id: scan_page # not "main", that clashes with C++
+      widgets: [label: { id: msg, align: CENTER, text: "Karte vorhalten" }]

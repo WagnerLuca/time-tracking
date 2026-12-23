@@ -28,7 +28,7 @@ Content-Type: application/json
 ```
 
 - **`badgeId`** is opaque to the server. It is normalised (trimmed, uppercased, `:` and spaces
-  removed — `04:a2 3b 9c` and `04A23B9C` are the same card) and only its SHA-256 and last four
+  removed — `04:a2 3b 9c` and `04A23B9C` are the same card; dashes are kept, so a reader that prints `04-A2-3B-9C` must strip them) and only its SHA-256 and last four
   characters are stored. Full card values are never returned or logged.
 - **`scannedAt`** is when the card was scanned. Send it **only for queued scans** (sent more than a
   few seconds after the scan, or behind others still waiting) and leave it out for live ones: a scan

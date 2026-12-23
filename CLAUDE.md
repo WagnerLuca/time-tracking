@@ -39,6 +39,11 @@ Full-stack multi-organization time tracking app. ASP.NET Core Web API backend (`
 - Build: `npm run build`; preview: `npm run preview`
 - **Regenerate API client**: `npm run generate-api` — requires the backend running on :7000; regenerates `src/lib/api/` from live Swagger.
 
+### Terminal firmware (`cd firmware/terminal`, plan: `docs/TERMINAL_DEVICE_PLAN.md`)
+- `make test` (g++, ~10 s; CI `firmware.yml`): the queue rules in `components/wl_terminal/punch_core.*` — plain C++17 without ESPHome/ESP-IDF; every server answer of `docs/TERMINAL.md` maps to a screen and keep/drop there, so a new or changed terminal error code needs a row in `refusal()` and in `every_answer()`.
+- `make build/core_host && python3 simulator/simulate.py --url http://localhost:7056`: the same core against a real local dev server with lost answers, overtaking retries and power cuts, then compares the booked entries (~1 min; creates its own accounts and orgs; `--no-overlap` for the in-memory database, which has no transactions).
+- `phase0.yaml`: ESPHome bench prototype (no queue); `secrets.yaml` is gitignored, built firmware contains the key — never publish it.
+
 ### Full launch
 - `start-app.bat` (Windows) opens backend + frontend in separate terminals.
 - `docker-compose up -d` runs backend (in-memory DB) + frontend behind Caddy (`deploy/Caddyfile.dev`, http://localhost:3000, routes `/api/*` to the backend like production) + Seq log server (:5341). The dev compose file has no Postgres; `docker-compose.production.yml` (+ `.env.example`) is the Postgres setup. `docker-compose.test.yml` layers on top of it for an internal test instance behind an existing host Caddy (`deploy/Caddyfile.test-host`, `.env.test.example`): bundled Caddy off, app on 127.0.0.1:7100/3100, Mailpit instead of SMTP, and `SeedDemoData` on — the seeder adds the demo org next to real data and skips while `mueller-software` or a demo user exists.
