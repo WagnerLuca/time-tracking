@@ -237,7 +237,7 @@ export const en: typeof de = {
 		assignFailed: 'Could not assign the card.',
 		loadFailed: 'Could not load the terminal data.',
 		punchesTitle: 'Punch protocol',
-		punchesIntro: 'The latest scans of all terminals, newest first. Rows are kept for 400 days.',
+		punchesIntro: 'The latest scans of all terminals, latest arrival first. Rejected scans show the reason. Rows are kept for 400 days.',
 		punchesEmpty: 'No scans yet.',
 		refresh: 'Refresh',
 		colTime: 'Time',
@@ -255,6 +255,10 @@ export const en: typeof de = {
 			UnknownCard: 'Unknown card',
 			Blocked: 'Blocked',
 			Rejected: 'Rejected'
+		},
+		reasons: {
+			periodClosed: 'The month is closed.',
+			twoFactorRequired: 'The member has not set up the required two-factor authentication.'
 		}
 	}
 };

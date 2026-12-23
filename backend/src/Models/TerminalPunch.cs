@@ -10,7 +10,7 @@ public enum PunchResult
     Repeated = 3,
     UnknownCard = 4,
     Blocked = 5,
-    /// <summary>The card was known but the punch was refused (timer elsewhere, out of order, invalid times).</summary>
+    /// <summary>The scan was refused; <see cref="TerminalPunch.Code"/> says why (timer elsewhere, out of order, scan time outside the offline window, …).</summary>
     Rejected = 6
 }
 
@@ -29,6 +29,8 @@ public class TerminalPunch
     public required string CardHash { get; set; }
     public required string CardHint { get; set; }
     public PunchResult Result { get; set; }
+    /// <summary>The error code the terminal got (<see cref="Services.ErrorCodes"/>) when the scan was rejected; null for older rows.</summary>
+    public string? Code { get; set; }
     /// <summary>When the card was scanned (the terminal's <c>scannedAt</c>, else the arrival time).</summary>
     public DateTime ScannedAt { get; set; }
     public DateTime ReceivedAt { get; set; }

@@ -1705,7 +1705,7 @@ export interface PersonalNotification {
     'isRead'?: boolean;
 }
 /**
- * Terminal is null once its API key has been deleted; Result is Started/Stopped/ClosedFailure/Repeated/Blocked/Rejected.
+ * Terminal is null once its API key has been deleted; Result is Started/Stopped/ClosedFailure/Repeated/Blocked/Rejected, Code the reason of a Rejected one.
  */
 export interface PersonalPunch {
     'organization'?: string | null;
@@ -1713,6 +1713,7 @@ export interface PersonalPunch {
     'terminal'?: string | null;
     'result'?: string | null;
     'cardHint'?: string | null;
+    'code'?: string | null;
 }
 export interface PersonalPushDevice {
     'pushService'?: string | null;
@@ -2170,6 +2171,10 @@ export interface TerminalPunchResponse {
      * Started, Stopped, ClosedFailure, Repeated, UnknownCard, Blocked or Rejected.
      */
     'result': string | null;
+    /**
+     * Why a Rejected scan was refused: the error code the terminal got (e.g. terminal.outOfOrder); null for scans refused before codes were stored.
+     */
+    'code'?: string | null;
     'terminalName'?: string | null;
     'cardHint': string | null;
     'cardLabel'?: string | null;

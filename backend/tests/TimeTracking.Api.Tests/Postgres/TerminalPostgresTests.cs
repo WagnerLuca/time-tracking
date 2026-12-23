@@ -65,7 +65,7 @@ public class TerminalPostgresTests
         entry.GetProperty("durationMinutes").GetDouble().Should().BeApproximately(120, 0.1);
 
         var protocol = await owner.GetFromJsonAsync<List<JsonElement>>($"/api/v1/organizations/{org.Slug}/terminal/punches");
-        protocol!.Select(p => p.GetProperty("result").GetString()).Should().Equal("UnknownCard", "Stopped", "Repeated", "Started");   // by scan time
+        protocol!.Select(p => p.GetProperty("result").GetString()).Should().Equal("Stopped", "Repeated", "Started", "UnknownCard");   // latest arrival first
     }
 
     private async Task<(HttpClient Terminal, int MemberId)> TerminalAsync(string prefix)

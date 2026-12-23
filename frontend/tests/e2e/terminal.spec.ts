@@ -54,6 +54,15 @@ test('terminal: unknown card is assigned from the list and then punches', async 
 		await page.getByRole('button', { name: 'Aktualisieren' }).click();
 		await expect(page.getByTestId('punch-log').locator('tr', { hasText: terminal }).first()).toBeVisible();
 
+		// A refused scan names its reason
+		const refused = await request.post(`${API}/terminal/punch`, {
+			headers: { 'X-Api-Key': key },
+			data: { badgeId: card, scannedAt: '2020-01-01T08:00:00Z' }
+		});
+		expect((await refused.json()).code).toBe('terminal.scannedAtOutOfRange');
+		await page.getByRole('button', { name: 'Aktualisieren' }).click();
+		await expect(page.getByTestId('punch-log').locator('tr', { hasText: terminal }).first()).toContainText('Offline-Fensters');
+
 		// Tom's history: the entry carries the terminal's name. After the rest of the suite the owner is
 		// near the per-user rate limit, so this checks as Tom; one retry lands in the next limiter window.
 		const day = await page.evaluate((iso: string) => {

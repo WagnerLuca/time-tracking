@@ -1,5 +1,6 @@
 import type { TerminalPunchResponse, TimeEntryResponse } from '$lib/api';
 import { t, type MessageKey } from '$lib/i18n';
+import { translateErrorCode } from './errorHandler';
 
 /** Small source badge of an entry ("Terminal Eingang", "Nachgetragen", …); null for plain app timers. */
 export function entrySourceBadge(entry: TimeEntryResponse): { label: string; title?: string } | null {
@@ -36,6 +37,18 @@ const resultKeys: Record<string, MessageKey> = {
 
 export function punchResultLabel(result: string | null | undefined): string {
 	return result && resultKeys[result] ? t(resultKeys[result]) : (result ?? '');
+}
+
+// Error texts that address the member or name a month the protocol does not store
+const reasonKeys: Record<string, MessageKey> = {
+	'period.closed': 'orgSettings.terminal.reasons.periodClosed',
+	'org.twoFactorRequired': 'orgSettings.terminal.reasons.twoFactorRequired'
+};
+
+/** Why a scan was refused, in the admin's language; the raw code when it has no text, null when none was stored. */
+export function punchReason(code: string | null | undefined): string | null {
+	if (!code) return null;
+	return reasonKeys[code] ? t(reasonKeys[code]) : (translateErrorCode(code) ?? code);
 }
 
 /** Badge class per punch result: accepted, harmless, refused. */

@@ -261,11 +261,12 @@ public class ApiKeyService : IApiKeyService
         if (to.HasValue) query = query.Where(p => p.ScannedAt < to.Value);
 
         var rows = await query
-            .OrderByDescending(p => p.ScannedAt).ThenByDescending(p => p.Id)
+            // By arrival: a scan refused for its time would otherwise sort where nobody looks
+            .OrderByDescending(p => p.ReceivedAt).ThenByDescending(p => p.Id)
             .Take(Math.Clamp(limit ?? 200, 1, 1000))
             .Select(p => new
             {
-                p.Id, p.ScannedAt, p.ReceivedAt, p.Result, p.CardHint, p.UserId, p.TimeEntryId,
+                p.Id, p.ScannedAt, p.ReceivedAt, p.Result, p.Code, p.CardHint, p.UserId, p.TimeEntryId,
                 TerminalName = p.ApiKey == null ? null : p.ApiKey.Name,
                 CardLabel = p.BadgeCard == null ? null : p.BadgeCard.Label,
                 MemberName = p.User == null ? null : p.User.FirstName + " " + p.User.LastName
@@ -278,6 +279,7 @@ public class ApiKeyService : IApiKeyService
             ScannedAt = p.ScannedAt,
             ReceivedAt = p.ReceivedAt,
             Result = p.Result.ToString(),
+            Code = p.Code,
             TerminalName = p.TerminalName,
             CardHint = p.CardHint,
             CardLabel = p.CardLabel,
@@ -331,9 +333,6 @@ public class ApiKeyService : IApiKeyService
         }
 
         DateTime? scannedAt = request.ScannedAt is { } raw ? ToUtc(raw) : null;
-        var offlineHours = key.Organization.TerminalOfflineHours;
-        if (scannedAt is { } s && (s < now.AddHours(-offlineHours) || s > now + MaxClockSkew))
-            return ServiceResult.BadRequest<PunchResponse>($"The scan time must lie between {offlineHours} hours ago and 2 minutes from now.");
         var at = scannedAt ?? now;
 
         var normalized = CardIds.Normalize(request.BadgeId);
@@ -356,6 +355,15 @@ public class ApiKeyService : IApiKeyService
         if (card != null && (!card.User.IsActive
             || !await _context.UserOrganizations.AnyAsync(uo => uo.OrganizationId == key.OrganizationId && uo.UserId == card.UserId)))
             card = null;
+
+        // Before the card is judged, so the answer does not tell whether the card is known; the protocol does
+        var offlineHours = key.Organization.TerminalOfflineHours;
+        if (at < now.AddHours(-offlineHours) || at > now + MaxClockSkew)
+        {
+            punch.BadgeCardId = card?.Id;
+            punch.UserId = card?.UserId;
+            return await RejectAsync(punch, ServiceResult.BadRequest<PunchResponse>($"The scan time must lie between {offlineHours} hours ago and 2 minutes from now."));
+        }
 
         if (card == null || card.IsBlocked)
         {
@@ -469,15 +477,16 @@ public class ApiKeyService : IApiKeyService
         });
     }
 
-    /// <summary>Logs a refused punch of a known card (no client punch id: a rejected scan may be retried) and returns the error.</summary>
+    /// <summary>Logs a refused punch with its reason (no client punch id: a rejected scan may be retried) and returns the error.</summary>
     private async Task<ServiceResult<PunchResponse>> RejectAsync(TerminalPunch punch, ServiceResult<PunchResponse> error)
     {
         punch.Result = PunchResult.Rejected;
+        punch.Code = error.Code;
         punch.TimeEntryId = null;
         punch.ClientPunchId = null;
         _context.TerminalPunches.Add(punch);
         await _context.SaveChangesAsync();
-        _logger.LogInformation("Card punch of user {UserId} rejected: {Reason}", punch.UserId, error.ErrorMessage);
+        _logger.LogInformation("Card punch of user {UserId} via key {KeyId} rejected: {Reason}", punch.UserId, punch.ApiKeyId, error.ErrorMessage);
         return error;
     }
 

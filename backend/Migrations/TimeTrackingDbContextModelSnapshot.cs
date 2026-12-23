@@ -1492,6 +1492,10 @@ namespace TimeTracking.Api.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<string>("Code")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<int>("OrganizationId")
                         .HasColumnType("integer");
 
@@ -1526,7 +1530,7 @@ namespace TimeTracking.Api.Migrations
 
                     b.HasIndex("ApiKeyId", "ReceivedAt");
 
-                    b.HasIndex("OrganizationId", "ScannedAt");
+                    b.HasIndex("OrganizationId", "ReceivedAt");
 
                     b.HasIndex("OrganizationId", "UserId", "ScannedAt");
 

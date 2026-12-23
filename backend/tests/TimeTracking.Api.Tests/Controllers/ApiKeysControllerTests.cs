@@ -225,9 +225,30 @@ public class ApiKeysControllerTests : IClassFixture<TimeTrackingApiFactory>
 
         // Still running, and the refusal is in the protocol
         (await s.Member.GetFromJsonAsync<JsonElement>("/api/v1/TimeTracking/current")).GetProperty("isRunning").GetBoolean().Should().BeTrue();
-        var results = (await s.Owner.GetFromJsonAsync<List<JsonElement>>($"/api/v1/organizations/{s.Slug}/terminal/punches"))!
-            .Select(p => p.GetProperty("result").GetString());
-        results.Should().Contain("Rejected");
+        // … with the reason, latest arrival first — also for a scan whose clock was days or years off
+        (await s.Owner.GetFromJsonAsync<List<JsonElement>>($"/api/v1/organizations/{s.Slug}/terminal/punches"))!
+            .Select(p => (p.GetProperty("result").GetString(), p.GetProperty("code").GetString(), p.GetProperty("memberName").GetString()))
+            .Should().Equal(
+                ("Rejected", "terminal.outOfOrder", "Mia Member"),
+                ("Started", null, "Mia Member"),
+                ("Rejected", "terminal.scannedAtOutOfRange", "Mia Member"),
+                ("Rejected", "terminal.scannedAtOutOfRange", "Mia Member"));
+
+        // The member's own export says why, too
+        (await s.Member.GetStringAsync("/api/v1/Auth/me/export")).Should().Contain("terminal.outOfOrder");
+    }
+
+    [Fact]
+    public async Task ScanOutsideTheWindow_DoesNotTellWhetherTheCardIsKnown_ButTheProtocolDoes()
+    {
+        var s = await SetupAsync("offline-oracle");
+        (await PunchAsync(s.Key, "RFID-1", DateTime.UtcNow.AddYears(-50))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var unknown = await PunchAsync(s.Key, "NOBODY-1", DateTime.UtcNow.AddYears(-50));
+        unknown.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await CodeAsync(unknown)).Should().Be("terminal.scannedAtOutOfRange");
+
+        (await s.Owner.GetFromJsonAsync<List<JsonElement>>($"/api/v1/organizations/{s.Slug}/terminal/punches"))!
+            .Select(p => p.GetProperty("memberName").GetString()).Should().Equal(null, "Mia Member");
     }
 
     [Fact]

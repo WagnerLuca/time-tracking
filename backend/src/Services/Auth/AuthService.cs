@@ -326,7 +326,7 @@ public class AuthService : IAuthService
             TerminalPunches = await _context.TerminalPunches.IgnoreQueryFilters().AsNoTracking()
                 .Where(p => p.UserId == userId)
                 .OrderBy(p => p.ScannedAt)
-                .Select(p => new PersonalPunch(p.Organization.Name, p.ScannedAt, p.ApiKey != null ? p.ApiKey.Name : null, p.Result.ToString(), p.CardHint))
+                .Select(p => new PersonalPunch(p.Organization.Name, p.ScannedAt, p.ApiKey != null ? p.ApiKey.Name : null, p.Result.ToString(), p.CardHint, p.Code))
                 .ToListAsync(),
             TimeEntries = await _context.TimeEntries.IgnoreQueryFilters().AsNoTracking()
                 .Where(t => t.UserId == userId)

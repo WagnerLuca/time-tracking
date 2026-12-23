@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { locale } from '$lib/stores/locale.svelte';
 import type { TimeEntryResponse } from '$lib/api';
-import { entrySourceBadge, isQueuedPunch, punchResultClass, punchResultLabel } from './terminal';
+import { entrySourceBadge, isQueuedPunch, punchResultClass, punchReason, punchResultLabel } from './terminal';
 
 const entry = (e: Partial<TimeEntryResponse>): TimeEntryResponse => ({ id: 1, source: 'App', ...e });
 
@@ -36,6 +36,13 @@ describe('punch protocol helpers', () => {
 		expect(punchResultLabel('Future')).toBe('Future');
 		expect(punchResultClass('Stopped')).toBe('badge-success');
 		expect(punchResultClass('Blocked')).toBe('badge-error');
+	});
+
+	it('explains refused scans', () => {
+		expect(punchReason('terminal.outOfOrder')).toBe('Dieser Scan ist älter als der letzte Stempel des Mitglieds.');
+		expect(punchReason('period.closed')).toBe('Der Monat ist abgeschlossen.');
+		expect(punchReason('some.newCode')).toBe('some.newCode');
+		expect(punchReason(null)).toBeNull();
 	});
 
 	it('flags scans that arrived more than a minute late as queued', () => {

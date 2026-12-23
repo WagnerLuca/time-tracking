@@ -30,11 +30,15 @@ Content-Type: application/json
 - **`badgeId`** is opaque to the server. It is normalised (trimmed, uppercased, `:` and spaces
   removed — `04:a2 3b 9c` and `04A23B9C` are the same card) and only its SHA-256 and last four
   characters are stored. Full card values are never returned or logged.
-- **`scannedAt`** is when the card was scanned. Send it for every scan you queued while offline
-  (you may always send it). Accepted from the organization's offline window (default 72 hours)
+- **`scannedAt`** is when the card was scanned. Send it **only for queued scans** (sent more than a
+  few seconds after the scan, or behind others still waiting) and leave it out for live ones: a scan
+  with `scannedAt` follows the queue rules below, so a terminal clock that runs slow could get a
+  normal scan refused as `terminal.outOfOrder`. Accepted from the organization's offline window (default 72 hours)
   ago up to 2 minutes ahead. Without it the arrival time counts.
-- **`clientPunchId`** is your id for this scan, unique per key (e.g. a counter persisted in
-  flash). It makes retries safe: a punch id the server has already accepted returns the stored
+- **`clientPunchId`** is your id for this scan, unique per key, e.g.
+  `<device>-<install id>-<counter>`. The counter lives in flash; the install id is random and created
+  whenever that storage is erased. Without it a reset counter reuses old ids, and the server
+  answers with the **old** result and books nothing. It makes retries safe: a punch id the server has already accepted returns the stored
   result and changes nothing.
 
 ## Response
@@ -61,15 +65,20 @@ Errors are RFC 7807 problem details with a stable `code`:
 | 400 | `terminal.scannedAtOutOfRange` | `scannedAt` older than the offline window (default 72 h) or more than 2 min ahead | drop the scan, check the clock (NTP) |
 | 400 | `terminal.cardRequired` | empty `badgeId` | drop |
 | 400 | `entry.*` | the resulting times are invalid (e.g. an entry longer than 24 h) | drop, show "please use the app" |
+| 400 | — | the request itself is invalid (e.g. `badgeId` too long, unreadable `scannedAt`) | drop |
 | 401 | `terminal.invalidKey` | key missing, wrong or revoked | stop sending, show "terminal not configured" |
 | 403 | `terminal.cardBlocked` | the card is blocked | show "card blocked" |
 | 403 | `org.twoFactorRequired` | the organization requires 2FA the member has not set up | show "please use the app" |
 | 404 | `terminal.unknownCard` | nobody holds this card (an admin can assign it now) | show "unknown card" |
+| 404 | `entry.notFound` | the entry behind this scan was changed or deleted in the meantime | drop, show "please use the app" |
 | 409 | `terminal.outOfOrder` | `scannedAt` is earlier than the member's last accepted punch | drop |
 | 409 | `terminal.timerElsewhere` | the member has a timer running in another organization (not revealed further) | show "please use the app" |
 | 409 | `entry.overlap` | a queued start would overlap an existing entry | drop |
-| 429 | `terminal.tooManyUnknown` | more unknown/blocked scans from this key in 10 minutes than the budget (default 20) | wait, see below |
-| 429 | — | more than 120 requests per minute from this key | back off |
+| 409 | `timer.alreadyRunning` | the member started a timer in the app at the same moment | drop, show "please use the app" |
+| 409 | `period.closed` | the scan falls into a month the organization has closed (`month` names it) | drop, show "month closed, contact your admin" |
+| 429 | `terminal.tooManyUnknown` | more unknown/blocked scans from this key in 10 minutes than the budget (default 20) | drop, show "unknown card, try later" |
+| 429 | — | more than 120 requests per minute from this key | keep the scan queued, back off |
+| any | `common.*` | an unexpected server error, sometimes sent as 400, 401, 404 or 409 | keep the scan queued, retry |
 | 5xx | — | server problem | keep the scan queued, retry |
 
 ## Rules
@@ -109,15 +118,20 @@ current window).
   still be running: the retry waits for it and returns its result.
 - **Idempotency**: only accepted punches (200) are remembered under their `clientPunchId`; a
   refused scan (4xx) may be sent again, but there is rarely a point.
-- **What to retry**: retry on network errors, `5xx` and `429` with exponential backoff (e.g. 1 s,
-  2 s, 4 s … capped at 5 min, with jitter), honouring `Retry-After` when present. Do **not** retry
-  other `4xx` — drop the scan and move on to the next one in the queue. Always reuse the same
-  `clientPunchId` when retrying.
+- **What to retry**: retry on network errors, `5xx`, a `429` without a code and every `common.*` code,
+  with exponential backoff (e.g. 1 s, 2 s, 4 s … capped at 5 min, with jitter). Do **not** retry other
+  `4xx` answers: drop the scan and move on to the next one. That includes `terminal.tooManyUnknown`;
+  waiting for it would hold up everybody queued behind. Always reuse the same `clientPunchId` when
+  retrying.
+  - **Drop a scan only when the app itself refused it**: problem JSON with a `code` from the table
+    (or the 400 without one). A proxy or a guest Wi-Fi page can answer 403 or 404 too; keep the scan then.
+  - After about 10 `common.*` answers to the same scan, set it aside so it cannot block the queue.
 - **Unknown-card budget**: after the budget (default 20) of unknown or blocked scans in 10 minutes, further unknown/blocked
   scans from that key get `429 terminal.tooManyUnknown` until older ones leave the 10-minute window.
   Known, active cards keep working throughout.
-- Every scan that reaches the card lookup is written to the punch protocol (admins see it in the
-  settings, kept for 400 days): result, terminal, card hint, member, scan and arrival time.
+- Every scan with a card is written to the punch protocol (admins see it in the settings, kept for
+  400 days): result, for refused scans the reason, terminal, card hint, member, scan and arrival time.
+  Not in it: `terminal.tooManyUnknown`, and requests refused before the card is looked at.
 
 ## Security notes
 
@@ -154,8 +168,8 @@ Minimal ESP32 / Arduino flow (pseudo code):
 void loop() {
   if (reader.cardPresent()) {
     String uid = reader.readUidHex();            // or a DESFire-derived value, see above
-    queue.push({uid, nowIsoUtc(), deviceId + "-" + String(++counter)});
-    persistCounter(counter);
+    queue.push({uid, nowIsoUtc(), deviceId + "-" + installId + "-" + String(++counter)});
+    persistCounter(counter);                      // scannedAt is sent only if the scan had to wait
     beep();
   }
   if (!queue.empty() && WiFi.isConnected() && millis() >= nextAttempt) {
@@ -164,7 +178,8 @@ void loop() {
     if (status == 200) {                          // includes "repeated": true
       display(response.firstName, response.action);
       queue.pop(); backoff = 1000;
-    } else if (status == 429 || status >= 500 || status < 0) {
+    } else if (status < 0 || status >= 500 || (status == 429 && !hasCode("terminal.tooManyUnknown"))
+               || isCommonCode(response) || !isProblemJson(response)) {
       nextAttempt = millis() + backoff + random(250);   // keep it queued
       backoff = min(backoff * 2, 300000);
     } else {                                      // other 4xx: show the code, drop the scan

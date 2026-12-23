@@ -823,10 +823,11 @@ public class TimeTrackingDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.CardHash).IsRequired().HasMaxLength(64);
             entity.Property(e => e.CardHint).IsRequired().HasMaxLength(8);
+            entity.Property(e => e.Code).HasMaxLength(100);
             entity.Property(e => e.ClientPunchId).HasMaxLength(64);
-            // Last accepted punch of a member (double scan, order check), protocol, unknown-scan budget
+            // Last accepted punch of a member (double scan, order check), protocol (by arrival), unknown-scan budget
             entity.HasIndex(e => new { e.OrganizationId, e.UserId, e.ScannedAt });
-            entity.HasIndex(e => new { e.OrganizationId, e.ScannedAt });
+            entity.HasIndex(e => new { e.OrganizationId, e.ReceivedAt });
             entity.HasIndex(e => new { e.ApiKeyId, e.ReceivedAt });
             entity.HasIndex(e => e.TimeEntryId);
             // Retention cleanup (400 days, RefreshTokenCleanupService)

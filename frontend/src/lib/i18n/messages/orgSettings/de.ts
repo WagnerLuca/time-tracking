@@ -236,7 +236,7 @@ export const de = {
 		assignFailed: 'Die Karte konnte nicht zugeordnet werden.',
 		loadFailed: 'Die Terminal-Daten konnten nicht geladen werden.',
 		punchesTitle: 'Stempelprotokoll',
-		punchesIntro: 'Die letzten Scans aller Terminals, neueste zuerst. Einträge werden 400 Tage aufbewahrt.',
+		punchesIntro: 'Die letzten Scans aller Terminals, zuletzt eingetroffene zuerst. Bei abgelehnten Scans steht der Grund dabei. Einträge werden 400 Tage aufbewahrt.',
 		punchesEmpty: 'Noch keine Scans.',
 		refresh: 'Aktualisieren',
 		colTime: 'Zeit',
@@ -254,6 +254,10 @@ export const de = {
 			UnknownCard: 'Unbekannte Karte',
 			Blocked: 'Gesperrt',
 			Rejected: 'Abgelehnt'
+		},
+		reasons: {
+			periodClosed: 'Der Monat ist abgeschlossen.',
+			twoFactorRequired: 'Dem Mitglied fehlt die vorgeschriebene Zwei-Faktor-Authentifizierung.'
 		}
 	}
 };

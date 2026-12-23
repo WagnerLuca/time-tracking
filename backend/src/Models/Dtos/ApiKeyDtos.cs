@@ -112,6 +112,8 @@ public record TerminalPunchResponse
     public DateTime ReceivedAt { get; init; }
     /// <summary>Started, Stopped, ClosedFailure, Repeated, UnknownCard, Blocked or Rejected.</summary>
     public required string Result { get; init; }
+    /// <summary>Why a Rejected scan was refused: the error code the terminal got (e.g. terminal.outOfOrder); null for scans refused before codes were stored.</summary>
+    public string? Code { get; init; }
     public string? TerminalName { get; init; }
     public required string CardHint { get; init; }
     public string? CardLabel { get; init; }

@@ -5,7 +5,7 @@
 	import { t } from '$lib/i18n';
 	import { extractErrorMessage } from '$lib/utils/errorHandler';
 	import { formatDateTime, formatTimeAgo } from '$lib/utils/formatters';
-	import { isQueuedPunch, punchResultClass, punchResultLabel } from '$lib/utils/terminal';
+	import { isQueuedPunch, punchReason, punchResultClass, punchResultLabel } from '$lib/utils/terminal';
 
 	let { orgSlug }: { orgSlug: string } = $props();
 
@@ -67,7 +67,7 @@
 									<td>{p.terminalName ?? t('orgSettings.terminal.deletedTerminal')}</td>
 									<td><code>…{p.cardHint}</code>{#if p.cardLabel}<span class="text-xs text-base-content/70"> {p.cardLabel}</span>{/if}</td>
 									<td>{p.memberName ?? '—'}</td>
-									<td><span class="badge badge-sm {punchResultClass(p.result)}">{punchResultLabel(p.result)}</span></td>
+									<td><span class="badge badge-sm {punchResultClass(p.result)}">{punchResultLabel(p.result)}</span>{#if p.code}<span class="block text-xs text-base-content/70 mt-0.5">{punchReason(p.code)}</span>{/if}</td>
 								</tr>
 							{/each}
 						</tbody>
