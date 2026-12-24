@@ -155,18 +155,22 @@ hub config, and a page must not be called `main`.
 
 ```
 firmware/terminal/
-  phase0.yaml                bench prototype                                  exists
-  secrets.example.yaml                                                        exists
-  Makefile                   `make test`: queue tests on a PC                 exists
+  terminal-eingang.yaml      one per device: name, address, key
+  terminal.yaml              hardware: pins and drivers
+  ui.yaml                    screens, sounds, backlight; shared with the emulator
+  secrets.example.yaml
   components/wl_terminal/
-    punch_core.h/.cpp        queue rules, answer mapping, backoff (plain C++) exists
-    punch_store.h/.cpp       records in the NVS partition "punchq"            phase 2
-    wl_terminal.h/.cpp       ESPHome glue, sender task, triggers              phase 2
-    __init__.py              config options: url, key, partition, time source phase 2
-  tests/test_punch_core.cpp                                                   exists
-  simulator/                 the same core against a real server              exists
-  terminal.yaml              hardware, screens, wiring of events              phase 2
-  terminal-eingang.yaml      one per device: name, substitutions, include     phase 2
+    punch_core.h/.cpp        queue rules, answer mapping, backoff (plain C++)
+    punch_text.h/.cpp        every text on the display, German and English (plain C++)
+    punch_store.h/.cpp       records in the NVS partition "punchq"
+    http_sender.h/.cpp       HTTPS in a task of its own
+    wl_terminal.h/.cpp       ESPHome glue: start checks, results, status page
+    __init__.py              config options: server, api_key, device, ca_certificate_path
+  components/wl_emulator/    replaces display, touch, reader and buzzer in the emulator
+  emulator/                  the firmware in QEMU with a browser panel (README.md there)
+  tests/, Makefile           `make test`: core and texts on a PC
+  simulator/                 the core against a real server
+  phase0.yaml                bench prototype
 ```
 
 | Piece | Job |
@@ -240,12 +244,12 @@ The admin sees the reason in the punch log of the web app.
 
 ### 3.5 Other screens and touch
 
-- **Idle:** large clock, date, organization name, "Karte vorhalten", Wi-Fi state, and the number
+- **Idle:** large clock, date, "Karte vorhalten", Wi-Fi state, and the number
   of waiting scans if there are any.
 - **No valid time:** "Uhrzeit fehlt – bitte die App benutzen". No scans until the time is known, normally a few
   seconds after the network is up.
 
-Touch adds a language switch (DE/EN), a status page (long press: Wi-Fi, server, waiting scans, version)
+Touch adds a language switch (DE/EN), a status page ("i" button: network, server, key, waiting scans, version, and the latest refused scans)
 and waking the dimmed display. It should **not** offer start/stop buttons: the API only toggles, so a
 button could promise something the server does not do. There is no on-screen typing in version 1.
 
@@ -478,10 +482,13 @@ as in 2.2 and flash the prototype from 3.2.
   guest Wi-Fi pages, and kills the terminal. Then it compares the booked entries with the scans. 12 terminals and
   1,000 scans take about a minute. Overlapping retries need a server on PostgreSQL.
 
-**Phase 2 – Terminal online (2–3 days).** Component with store and sender, all screens in German and
-English, status page, start checks.
-- *Done when* every row of table 3.4 appears correctly and the result is visible within 1.5 seconds
-  in 95 % of scans on normal Wi-Fi (target).
+**Phase 2 – Terminal online. Built, checked in the emulator only (2026-12-23).** Component with store and
+sender, all screens in German and English, status page, start checks.
+- The [emulator](../firmware/terminal/emulator/README.md) runs the firmware in Espressif's QEMU.
+  `emulator/check.py` shows every row of table 3.4 in both languages and covers slow, lost, 502 and guest Wi-Fi
+  answers, a pulled cable, a power cut and a refused key. 15 power cuts at random moments lost no confirmed scan.
+- *Still open, needs the board:* the result is visible within 1.5 seconds in 95 % of scans on normal Wi-Fi
+  (target); HTTPS with a real certificate; touch calibration and direction; the reader fault message.
 
 **Phase 3 – Offline (1–2 days, mostly testing).**
 - *Done when* cutting power 100 times at random moments loses no scan that had beeped and books none
@@ -499,7 +506,7 @@ the same files, written guide.
 ### 8.2 Tests
 
 - **On a PC:** `punch_core`, compiled with an ordinary compiler.
-- **CI:** the PC tests run when `firmware/` changes (`firmware.yml`). From phase 2 on also `esphome config` with the
+- **CI:** the PC tests run when `firmware/` changes (`firmware.yml`). It also runs `esphome config` with the
   example secrets and a pinned ESPHome version; an upgrade is a deliberate change followed by phase 0's reading test.
 - **On the bench:** power cuts through a switchable USB port, router off, blocked NTP, wrong
   certificate, two cards at once, phone instead of card, metal behind the case.

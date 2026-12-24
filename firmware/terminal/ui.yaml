@@ -1,0 +1,164 @@
+# Everything a person sees, hears and touches. Shared by terminal.yaml (real hardware) and
+# emulator/emulator.yaml, so what the emulator shows is what the device draws.
+# The including file provides: tft (display), touch (touchscreen), backlight_pwm and buzzer (outputs),
+# and calls script card_read with every card.
+substitutions:
+  c_bg: "0x141B17"
+  c_card: "0x24302A"
+  c_text: "0xF2F5F3"
+  c_muted: "0xA9B8AF"
+  c_accent: "0x8FBFA0"
+
+json:
+
+time:
+  - platform: sntp
+    id: clock_time
+    timezone: Europe/Berlin
+
+wl_terminal:
+  id: terminal
+  server: ${server}
+  api_key: ${api_key}
+  device: ${device}
+  on_change: [script.execute: refresh]
+  on_show:
+    - lambda: |-
+        static const uint32_t COLOURS[] = {0x166534, 0x1D4ED8, 0x3F4B45, 0x9A4A07, 0xA61B1B}; // Tone
+        lv_obj_set_style_bg_color(id(result_panel), lv_color_hex(COLOURS[tone]), 0);
+        const auto set = [](lv_obj_t *label, const std::string &text) {
+          lv_label_set_text(label, text.c_str());
+          lv_obj_set_hidden(label, text.empty()); // hidden ones take no room
+        };
+        set(id(result_headline), headline);
+        set(id(result_time), big);
+        set(id(result_detail), detail);
+        // A finger that is just dismissing the last message must not dismiss this one too
+        for (lv_indev_t *i = lv_indev_get_next(nullptr); i != nullptr; i = lv_indev_get_next(i))
+          lv_indev_wait_release(i);
+    - lvgl.page.show: result_page
+    - script.execute: wake
+    - script.execute: { id: back_to_idle, seconds: !lambda "return tone >= 3 ? 5 : 4;" }
+    - if:
+        condition: { lambda: "return !sound.empty();" }
+        then: [rtttl.stop, rtttl.play: !lambda "return sound;"] # the answer may come during the card's beep
+
+script:
+  - id: card_read
+    parameters: { uid: string }
+    then: [lambda: "id(terminal)->scan(uid);"]
+
+  - id: refresh # every second and on every change
+    then:
+      - lambda: |-
+          using namespace wl_terminal;
+          auto &t = *id(terminal);
+          const auto set = [](lv_obj_t *label, const std::string &text) {
+            if (text != lv_label_get_text(label)) // unchanged texts must not redraw the screen
+              lv_label_set_text(label, text.c_str());
+          };
+          const Problem problem = t.problem();
+          set(id(idle_clock), t.clock_text());
+          set(id(idle_date), t.date_text());
+          set(id(idle_hint), t.hint_text());
+          set(id(idle_waiting), t.waiting_text());
+          lv_obj_set_style_bg_color(id(idle_dot), lv_color_hex(problem == Problem::NONE ? ${c_accent} : 0xF59E0B), 0);
+          const bool ready = t.hint_text() == t.label(Label::HOLD_CARD);
+          lv_obj_set_style_bg_color(id(idle_strip), lv_color_hex(ready ? ${c_accent} : 0xF59E0B), 0);
+          set(id(language_text), t.label(Label::OTHER_LANGUAGE));
+          set(id(status_title), t.label(Label::STATUS));
+          set(id(status_rows), t.status_text());
+          set(id(status_back), t.label(Label::BACK));
+          set(id(status_refused), t.label(Label::REFUSED));
+          set(id(refused_title), t.label(Label::REFUSED));
+          set(id(refused_back), t.label(Label::BACK));
+
+  - id: back_to_idle
+    mode: restart
+    parameters: { seconds: int }
+    then:
+      - delay: !lambda "return seconds * 1000;"
+      - lvgl.page.show: idle_page
+
+  - id: wake
+    mode: restart
+    then:
+      - light.turn_on: { id: backlight, brightness: 100%, transition_length: 0s }
+      - delay: 60s
+      - light.turn_on: { id: backlight, brightness: 30%, transition_length: 1s }
+
+light:
+  - { platform: monochromatic, id: backlight, output: backlight_pwm, restore_mode: ALWAYS_ON, internal: true }
+
+rtttl: { output: buzzer }
+
+font:
+  - { file: "gfonts://Roboto", id: f_small, size: 16, bpp: 4, glyphsets: [GF_Latin_Core], ignore_missing_glyphs: true }
+  - file: "gfonts://Roboto" # also draws names: every letter that printable_name() lets through
+    id: f_text
+    size: 22
+    bpp: 4
+    ignore_missing_glyphs: true
+    glyphsets: [GF_Latin_Core]
+    glyphs: "ĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľŁłŃńŅņŇňŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſȘșȚț"
+  - { file: "gfonts://Roboto@500", id: f_head, size: 30, bpp: 4, glyphsets: [GF_Latin_Core], ignore_missing_glyphs: true }
+  - { file: "gfonts://Roboto@500", id: f_clock, size: 80, bpp: 4, glyphs: "0123456789:-" }
+
+lvgl:
+  rotation: 90 # here, not on the display: LVGL refuses a rotated display
+  displays: [tft]
+  touchscreens: [touch]
+  default_font: f_text
+  on_boot: [script.execute: wake]
+  theme:
+    button: { bg_color: "${c_card}", bg_opa: COVER, border_width: 0, shadow_width: 0, radius: 10, text_color: "${c_text}" }
+  pages:
+    - id: idle_page
+      bg_color: ${c_bg}
+      widgets:
+        - obj: { id: idle_dot, x: 14, y: 26, width: 10, height: 10, radius: 5, border_width: 0, clickable: false }
+        - label: { id: idle_waiting, x: 32, y: 12, width: 158, height: 40, text_font: f_small, text_color: "${c_muted}", long_mode: WRAP, text: "" }
+        - button:
+            { id: language_button, x: 196, y: 8, width: 56, height: 48, on_click: [lambda: "id(terminal)->toggle_language();", script.execute: wake], widgets: [label: { id: language_text, align: CENTER, text: "EN" }] }
+        - button:
+            { id: info_button, x: 260, y: 8, width: 52, height: 48, on_click: [lvgl.page.show: status_page, script.execute: wake, script.execute: { id: back_to_idle, seconds: 60 }], widgets: [label: { align: CENTER, text: "i" }] }
+        - label: { id: idle_clock, align: TOP_MID, y: 60, text_font: f_clock, text_color: "${c_text}", text: "--:--" }
+        - label: { id: idle_date, align: TOP_MID, y: 150, text_color: "${c_muted}", text: "" }
+        - obj:
+            { id: idle_strip, align: BOTTOM_MID, y: -8, width: 304, height: 48, radius: 10, border_width: 0, pad_all: 0, clickable: false, scrollable: false, widgets: [label: { id: idle_hint, align: CENTER, text_color: 0x141B17, text: "" }] }
+
+    - id: result_page
+      widgets:
+        - obj:
+            id: result_panel
+            width: 100%
+            height: 100%
+            radius: 0
+            border_width: 0
+            pad_all: 8
+            scrollable: false
+            bg_opa: COVER
+            layout: { type: FLEX, flex_flow: COLUMN, flex_align_main: CENTER, flex_align_cross: CENTER, flex_align_track: CENTER }
+            on_click: [script.stop: back_to_idle, lvgl.page.show: idle_page]
+            widgets:
+              - label: { id: result_headline, width: 100%, text_align: CENTER, text_font: f_head, text_color: 0xFFFFFF, text: "" }
+              - label: { id: result_time, text_font: f_clock, text_color: 0xFFFFFF, text: "" }
+              - label: { id: result_detail, width: 100%, text_align: CENTER, text_color: 0xFFFFFF, text: "" }
+
+    - id: status_page
+      bg_color: ${c_bg}
+      widgets:
+        - label: { id: status_title, x: 12, y: 6, text_color: "${c_accent}", text: "" }
+        - label: { id: status_rows, x: 12, y: 34, width: 300, text_font: f_small, text_color: "${c_text}", text: "" }
+        - button:
+            { x: 8, y: 188, width: 148, height: 46, on_click: [lvgl.page.show: idle_page], widgets: [label: { id: status_back, align: CENTER, text: "" }] }
+        - button:
+            { x: 164, y: 188, width: 148, height: 46, on_click: [lambda: "lv_label_set_text(id(refused_rows), id(terminal)->refused_text().c_str());", lvgl.page.show: refused_page], widgets: [label: { id: status_refused, align: CENTER, text: "" }] }
+
+    - id: refused_page
+      bg_color: ${c_bg}
+      widgets:
+        - label: { id: refused_title, x: 12, y: 6, text_color: "${c_accent}", text: "" }
+        - label: { id: refused_rows, x: 12, y: 34, width: 300, text_font: f_small, text_color: "${c_text}", text: "" }
+        - button:
+            { x: 8, y: 188, width: 304, height: 46, on_click: [lvgl.page.show: status_page], widgets: [label: { id: refused_back, align: CENTER, text: "" }] }

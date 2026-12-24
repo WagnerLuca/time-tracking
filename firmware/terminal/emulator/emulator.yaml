@@ -1,0 +1,38 @@
+# The terminal's firmware for Espressif's QEMU (emulator/run.py builds and starts it).
+# Same component, screens and flash layout as terminal.yaml; only the drivers of parts QEMU lacks differ.
+packages:
+  ui: !include ../ui.yaml
+
+substitutions:
+  device: emulator
+  server: "http://10.0.2.2:7110" # QEMU's name for this computer: run.py, which passes requests on
+  api_key: "emulator" # run.py puts the real key in, so this firmware holds no secret
+
+external_components:
+  - source: { type: local, path: ../components }
+
+esphome:
+  name: wl-terminal-emulator
+  project: { name: wagnerluca.wl-terminal, version: "0.2.0" }
+
+esp32:
+  variant: esp32s3
+  flash_size: 16MB
+  framework: { type: esp-idf }
+
+psram: { mode: octal, speed: 80MHz }
+logger: { hardware_uart: UART0 }
+ethernet: { type: OPENETH } # instead of Wi-Fi
+
+wl_terminal: { allow_http: true }
+
+wl_emulator:
+  on_card: [script.execute: { id: card_read, uid: !lambda "return x;" }]
+
+display:
+  - { platform: wl_emulator, id: tft, dimensions: { width: 240, height: 320 }, auto_clear_enabled: false, update_interval: never }
+touchscreen:
+  - { platform: wl_emulator, id: touch, display: tft }
+output:
+  - { platform: wl_emulator, id: backlight_pwm, type: backlight }
+  - { platform: wl_emulator, id: buzzer, type: buzzer }

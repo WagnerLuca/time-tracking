@@ -17,3 +17,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: make -C firmware/terminal test
+
+  # Checks the configurations against the pinned ESPHome. Nothing is built: a firmware contains the secrets.
+  config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.13' }
+      - run: |
+          version=$(sed -n 's/^ESPHOME_VERSION=//p' firmware/terminal/emulator/setup.sh)
+          pip install --quiet "esphome==$version"
+          cd firmware/terminal
+          cp secrets.example.yaml secrets.yaml
+          for file in terminal-eingang.yaml emulator/emulator.yaml phase0.yaml; do
+            echo "== $file"
+            esphome config "$file" > config.log 2>&1 || { cat config.log; exit 1; }
+          done

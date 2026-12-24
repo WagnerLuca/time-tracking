@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WL Terminal – emulator</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f4f6f4, #121513); --card: light-dark(#fff, #1d221f); --line: light-dark(#d5dcd7, #38413b);
+    --muted: light-dark(#55625a, #a3b0a8); --accent: light-dark(#49725c, #8fbfa0); }
+  * { box-sizing: border-box }
+  body { margin: 0 auto; max-width: 1180px; padding: 20px; background: var(--bg); font: 15px/1.45 system-ui, sans-serif }
+  h1 { font-size: 20px; margin: 0 0 2px } h2 { font-size: 14px; margin: 0 0 8px }
+  p { margin: 0 0 8px; color: var(--muted) }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 16px }
+  @media (min-width: 980px) { main { grid-template-columns: 680px minmax(0, 1fr) } }
+  .case { background: #23292a; border-radius: 22px; padding: 20px; max-width: 680px }
+  .screen { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #000; border-radius: 4px; overflow: hidden; touch-action: none; cursor: crosshair; user-select: none }
+  .screen img { width: 100%; height: 100%; display: block; image-rendering: pixelated; pointer-events: none }
+  .screen .off { position: absolute; inset: 0; background: #000; pointer-events: none }
+  .area { position: absolute; border: 2px dashed #ff4fd8; border-radius: 6px; pointer-events: none }
+  .finger { position: absolute; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: #ffffff66; border: 2px solid #fff; pointer-events: none }
+  .side { display: grid; gap: 14px; align-content: start }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+  button, select, input[type=text] { font: inherit; min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: inherit }
+  button { cursor: pointer } button:hover { border-color: var(--accent) }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+  label { display: inline-flex; gap: 6px; align-items: center; min-height: 32px } label.wide { display: grid; gap: 4px; flex: 1 1 200px }
+  select { width: 100% }
+  .below { margin-top: 12px; justify-content: space-between }
+  ul { margin: 4px 0 0; padding-left: 18px }
+  pre { margin: 0; height: 260px; overflow: auto; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
+  pre .network { color: var(--accent) } pre .emulator { font-weight: 700 }
+  #lost { color: light-dark(#a61b1b, #ff9c9c) }
+</style>
+<h1>WL Terminal – emulator</h1>
+<p>The real firmware on an emulated ESP32-S3. Bookings go to <span id="backend"></span>. <span id="lost" role="status"></span></p>
+<main>
+  <div>
+    <div class="case"><div class="screen" id="screen">
+      <img id="picture" alt="The terminal's display" draggable="false"><div class="off" id="dark"></div><div id="areas"></div>
+    </div></div>
+    <div class="row below">
+      <label><input type="checkbox" id="show" checked> Show where touch works</label>
+      <label><input type="checkbox" id="sound"> Buzzer on</label>
+      <span id="position" style="color: var(--muted)">Point at the screen for coordinates</span>
+    </div>
+    <section style="margin-top: 14px"><h2>Touch areas on this screen</h2><ul id="list"></ul></section>
+  </div>
+  <div class="side">
+    <section><h2>Hold up a card</h2><div class="row" id="cards"></div>
+      <form class="row" id="own" style="margin-top: 8px"><input type="text" id="uid" aria-label="Own card number" placeholder="04-A2-3B-9C" size="16"><button>Hold up</button></form>
+    </section>
+    <section><h2>Board</h2><div class="row">
+      <button id="power"></button><button id="cable"></button></div></section>
+    <section><h2>Between terminal and server</h2><div class="row">
+      <label class="wide">Network fault<select id="fault">
+        <option value="none">None</option><option value="down">Server does not answer</option>
+        <option value="lostAnswer">Booked, but the answer gets lost</option><option value="slow">Slow (4 s)</option>
+        <option value="badGateway">Proxy answers 502</option><option value="guestWifi">Guest Wi-Fi login page</option></select></label>
+      <label class="wide">Answer to every card<select id="canned">
+        <option value="">From the real server</option>
+        <optgroup label="Made up, nothing is booked"><option value="started">Clocked in</option><option value="stopped">Clocked out</option>
+        <option value="closedFailure">Earlier entry closed</option><option value="repeated">Already recorded</option>
+        <option value="unknownCard">Unknown card</option><option value="tooManyUnknown">Too many unknown cards</option>
+        <option value="cardBlocked">Card blocked</option><option value="twoFactorRequired">Two-factor login missing</option>
+        <option value="timerElsewhere">Timer in another organisation</option><option value="periodClosed">Month closed</option>
+        <option value="outOfOrder">Not booked (order)</option><option value="invalidKey">Key refused (until power off)</option>
+        <option value="serverError">Unexpected server error</option></optgroup></select></label></div></section>
+    <section><h2>Log</h2><pre id="log" tabindex="0"></pre></section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id), state = {}
+const send = body => fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+const EXTRA = [['04-FF-00-11-22-33-44', 'Unknown card'], ['08-3A-91-5C', 'Phone']]
+
+function draw(changes) {
+  Object.assign(state, changes)
+  if ('frame' in changes && state.frame) $('picture').src = '/screen.png?' + state.frame
+  if ('backlight' in changes || 'power' in changes) $('dark').style.opacity = state.power ? 0.75 * (1 - state.backlight) : 1
+  if ('backend' in changes) $('backend').textContent = state.backend
+  if ('power' in changes) $('power').textContent = state.power ? 'Cut the power' : 'Power on'
+  if ('cable' in changes) $('cable').textContent = state.cable ? 'Pull the network cable' : 'Plug in the network cable'
+  for (const id of ['fault', 'canned']) if (id in changes) $(id).value = state[id]
+  if ('cards' in changes) $('cards').replaceChildren(...[...state.cards.map(c => [c.uid, c.name]), ...EXTRA].map(([uid, name]) => {
+    const b = document.createElement('button'); b.textContent = name; b.title = uid; b.onclick = () => send({ do: 'card', uid }); return b }))
+  if ('areas' in changes) drawAreas()
+}
+function drawAreas() {
+  $('areas').replaceChildren(...($('show').checked ? state.areas : []).map(([x1, y1, x2, y2]) => {
+    const d = document.createElement('div'); d.className = 'area'
+    d.style.cssText = `left:${x1 / 3.2}%;top:${y1 / 2.4}%;width:${(x2 - x1 + 1) / 3.2}%;height:${(y2 - y1 + 1) / 2.4}%`; return d }))
+  $('list').replaceChildren(...(state.areas.length ? state.areas : [null]).map(a => {
+    const li = document.createElement('li')
+    li.textContent = a ? `“${a[4]}” – ${a[2] - a[0] + 1} × ${a[3] - a[1] + 1} px at ${a[0]}, ${a[1]}` : 'none'; return li }))
+}
+$('show').onchange = drawAreas
+
+const screen = $('screen'); let finger = null, lastMove = 0
+const at = e => { const r = screen.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * 320), Math.floor((e.clientY - r.top) / r.height * 240)] }
+const touch = e => { const [x, y] = at(e); finger.style.left = x / 3.2 + '%'; finger.style.top = y / 2.4 + '%'; send({ do: 'touch', x, y }) }
+screen.onpointerdown = e => { screen.setPointerCapture(e.pointerId); finger = document.createElement('div'); finger.className = 'finger'; screen.append(finger); touch(e) }
+screen.onpointermove = e => { $('position').textContent = 'x ' + at(e)[0] + ', y ' + at(e)[1]; if (finger && e.timeStamp - lastMove > 40) { lastMove = e.timeStamp; touch(e) } }
+screen.onpointerup = screen.onpointercancel = () => { if (finger) { finger.remove(); finger = null; send({ do: 'release' }) } }
+
+$('power').onclick = () => send({ do: 'power', on: !state.power })
+$('cable').onclick = () => send({ do: 'cable', on: !state.cable })
+for (const id of ['fault', 'canned']) $(id).onchange = e => send({ do: id, value: e.target.value })
+$('own').onsubmit = e => { e.preventDefault(); send({ do: 'card', uid: $('uid').value }) }
+
+let audio, tone, gain
+$('sound').onchange = e => { if (e.target.checked && !audio) { audio = new AudioContext(); tone = audio.createOscillator(); tone.type = 'square'; gain = audio.createGain(); gain.gain.value = 0; tone.connect(gain).connect(audio.destination); tone.start() } }
+
+const events = new EventSource('/events')
+events.onopen = () => { $('log').textContent = ''; $('lost').textContent = '' }
+events.onerror = () => { $('lost').textContent = 'Connection to the emulator lost.' }
+events.addEventListener('state', e => draw(JSON.parse(e.data)))
+events.addEventListener('sound', e => { const [hertz, level] = JSON.parse(e.data); if (audio) { if (hertz) tone.frequency.value = hertz; gain.gain.value = $('sound').checked && level ? 0.05 : 0 } })
+events.addEventListener('log', e => {
+  const { at, source, text } = JSON.parse(e.data), log = $('log'), end = log.scrollTop + log.clientHeight > log.scrollHeight - 20
+  const line = document.createElement('div'); line.className = source; line.textContent = `${at} ${text}`; log.append(line)
+  if (log.childElementCount > 400) log.firstChild.remove(); if (end) log.scrollTop = log.scrollHeight })
+</script>
+</html>

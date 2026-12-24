@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 
-namespace wl_terminal {
+namespace punch {
 
 namespace {
 
@@ -97,9 +97,12 @@ PunchQueue::PunchQueue(PunchStore &store, Config config, std::function<uint32_t(
     : store_(store), config_(std::move(config)), random_(std::move(random)) {}
 
 bool PunchQueue::begin() {
-  std::vector<Scan> scans;
   uint32_t reserved = 0;
   this->ready_ = false;
+  Scans &scans = this->scans_;
+  scans.clear();
+  scans.reserve(this->config_.capacity);
+  this->first_ = 0;
   this->install_id_.clear();
   if (!this->store_.load(this->install_id_, reserved, scans))
     return false;
@@ -113,7 +116,6 @@ bool PunchQueue::begin() {
     this->install_id_ = buf;
   }
   std::sort(scans.begin(), scans.end(), [](const Scan &a, const Scan &b) { return a.seq < b.seq; });
-  this->scans_.assign(scans.begin(), scans.end());
   this->next_seq_ = std::max<uint32_t>(reserved, 1);
   if (!scans.empty())
     this->next_seq_ = std::max(this->next_seq_, scans.back().seq + 1);
@@ -134,7 +136,7 @@ ScanResult PunchQueue::scan(const std::string &uid, int64_t now_ms, bool clock_v
     return ScanResult::NO_CLOCK;
   if (!this->ready_)
     return ScanResult::STORAGE_ERROR;
-  if (this->scans_.size() >= this->config_.capacity)
+  if (this->waiting() >= this->config_.capacity)
     return ScanResult::FULL;
 
   if (this->next_seq_ >= this->reserved_seq_) {
@@ -145,7 +147,7 @@ ScanResult PunchQueue::scan(const std::string &uid, int64_t now_ms, bool clock_v
 
   Scan scan{this->next_seq_, card, now_ms};
   // The clock was set back a little: keep the order, the server refuses scans that go back in time
-  if (!this->scans_.empty()) {
+  if (this->waiting() != 0) {
     const int64_t last = this->scans_.back().at_ms;
     if (now_ms < last && last - now_ms <= CLOCK_STEP_MS)
       scan.at_ms = last;
@@ -156,14 +158,18 @@ ScanResult PunchQueue::scan(const std::string &uid, int64_t now_ms, bool clock_v
     this->store_.erase(scan.seq);
     return ScanResult::STORAGE_ERROR;
   }
-  if (this->scans_.empty())
+  if (this->waiting() == 0)
     this->attempted_ = false;
+  if (this->scans_.size() == this->scans_.capacity()) {  // make room in place
+    this->scans_.erase(this->scans_.begin(), this->scans_.begin() + static_cast<ptrdiff_t>(this->first_));
+    this->first_ = 0;
+  }
   this->scans_.push_back(scan);
   return ScanResult::QUEUED;
 }
 
 int64_t PunchQueue::wait_ms(int64_t mono_ms) const {
-  if (this->scans_.empty() || this->out_ || this->stopped_)
+  if (this->waiting() == 0 || this->out_ || this->stopped_)
     return -1;
   return std::max<int64_t>(0, this->next_try_ms_ - mono_ms);
 }
@@ -171,7 +177,7 @@ int64_t PunchQueue::wait_ms(int64_t mono_ms) const {
 std::optional<Request> PunchQueue::next(int64_t mono_ms, int64_t now_ms) {
   if (this->wait_ms(mono_ms) != 0)
     return std::nullopt;
-  const Scan &scan = this->scans_.front();
+  const Scan &scan = this->scans_[this->first_];
   const int64_t age = now_ms - scan.at_ms;
   const bool live = !this->attempted_ && age >= 0 && age <= this->config_.live_ms;
 
@@ -189,7 +195,7 @@ std::optional<Request> PunchQueue::next(int64_t mono_ms, int64_t now_ms) {
 }
 
 Outcome PunchQueue::answered(const Answer &answer, int64_t mono_ms) {
-  if (!this->out_ || this->scans_.empty())
+  if (!this->out_ || this->waiting() == 0)
     return {};
   this->out_ = false;
 
@@ -235,23 +241,30 @@ Outcome PunchQueue::keep_(Screen screen, int64_t mono_ms) {
   wait -= static_cast<int64_t>(this->random_() % 1000) * (wait / 4) / 1000;
   this->next_try_ms_ = mono_ms + wait;
   Outcome outcome;
-  outcome.seq = this->scans_.front().seq;
+  outcome.seq = this->scans_[this->first_].seq;
   outcome.screen = screen;
   return outcome;
 }
 
+void PunchQueue::drop_first_() {
+  if (++this->first_ == this->scans_.size()) {
+    this->scans_.clear();
+    this->first_ = 0;
+  }
+}
+
 Outcome PunchQueue::settle_(Screen screen, const std::string &refusal) {
-  const Scan scan = this->scans_.front();
+  const Scan scan = this->scans_[this->first_];
   if (!refusal.empty())
     this->store_.journal(scan, refusal);
   // If erasing fails, the scan comes back after a restart; the server knows its punch id then
   this->store_.erase(scan.seq);
-  this->scans_.pop_front();
+  this->drop_first_();
   this->failures_ = 0;
   this->app_errors_ = 0;
   this->attempted_ = false;
   // The next one waits its turn only if there is a backlog; a card held up now is sent at once
-  this->next_try_ms_ = this->scans_.empty() ? 0 : this->last_sent_ms_ + this->config_.min_gap_ms;
+  this->next_try_ms_ = this->waiting() == 0 ? 0 : this->last_sent_ms_ + this->config_.min_gap_ms;
   Outcome outcome;
   outcome.seq = scan.seq;
   outcome.screen = screen;
@@ -259,4 +272,4 @@ Outcome PunchQueue::settle_(Screen screen, const std::string &refusal) {
   return outcome;
 }
 
-}  // namespace wl_terminal
+}  // namespace punch

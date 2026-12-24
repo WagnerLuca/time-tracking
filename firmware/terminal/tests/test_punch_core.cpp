@@ -7,7 +7,7 @@
 
 #include "../components/wl_terminal/punch_core.h"
 
-using namespace wl_terminal;
+using namespace punch;
 
 static int failures = 0;
 #define CHECK(condition) \
@@ -112,6 +112,30 @@ static void what_a_scan_may_answer() {
   PunchQueue queue(broken, {}, zero);
   CHECK(!queue.begin());
   CHECK(queue.scan("04A23B9C", T0, true) == ScanResult::STORAGE_ERROR);
+}
+
+/// The queue lives in one block of memory: a full one must keep working while scans come and go.
+static void full_queue_makes_room_in_place() {
+  Config small;
+  small.capacity = 3;
+  Bench b(small);
+  int64_t mono = 1000;
+  uint32_t expected = 1;
+  for (int i = 0; i < 50; i++) {
+    while (b.queue.scan("04A23B9C", T0 + i, true) == ScanResult::QUEUED) {
+    }
+    CHECK(b.queue.waiting() == 3 && b.flash.scans.size() == 3);
+    for (int sent = 0; sent < 1 + i % 3; sent++) {
+      mono += 5000;
+      const auto request = b.queue.next(mono, T0 + mono);
+      CHECK(request && request->seq == expected++);
+      Answer ok;
+      ok.status = 200;
+      ok.action = "Started";
+      CHECK(b.queue.answered(ok, mono).settled);
+    }
+    CHECK(b.queue.waiting() == static_cast<size_t>(2 - i % 3));
+  }
 }
 
 static void live_or_queued() {
@@ -393,6 +417,7 @@ static void random_days(uint32_t seed) {
 int main() {
   card_numbers();
   what_a_scan_may_answer();
+  full_queue_makes_room_in_place();
   live_or_queued();
   restart_with_a_sent_scan();
   clock_corrections();

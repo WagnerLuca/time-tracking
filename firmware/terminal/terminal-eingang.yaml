@@ -1,0 +1,8 @@
+# One file like this per terminal. Build and flash: esphome run terminal-eingang.yaml
+packages:
+  terminal: !include terminal.yaml
+
+substitutions:
+  device: eingang # letters, digits, - and _; starts every punch id
+  server: !secret terminal_server
+  api_key: !secret terminal_key_eingang # one key per device

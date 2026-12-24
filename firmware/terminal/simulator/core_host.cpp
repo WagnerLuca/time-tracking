@@ -16,7 +16,7 @@
 #include "../components/wl_terminal/punch_core.h"
 
 namespace fs = std::filesystem;
-using namespace wl_terminal;
+using namespace punch;
 
 class DirStore : public PunchStore {
  public:

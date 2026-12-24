@@ -1,0 +1,107 @@
+// The terminal on the device: takes scans, keeps them in flash, sends them and says what to show.
+// Rules: punch_core. Texts: punch_text. Screens and hardware: ../../ui.yaml, ../../terminal.yaml.
+#pragma once
+
+#ifdef USE_ESP32
+
+#include <memory>
+#include <string>
+
+#include "esphome/components/time/real_time_clock.h"
+#include "esphome/core/automation.h"
+#include "esphome/core/component.h"
+#include "esphome/core/preferences.h"
+
+#include "http_sender.h"
+#include "punch_core.h"
+#include "punch_store.h"
+#include "punch_text.h"
+
+namespace esphome::wl_terminal {
+
+using namespace ::punch;
+
+class WlTerminal : public Component {
+ public:
+  void set_server(const char *origin) { this->origin_ = origin; }
+  void set_api_key(const char *api_key) { this->api_key_ = api_key; }
+  void set_ca_certificate(const char *pem) { this->ca_certificate_ = pem; }
+  void set_device(const char *device) { this->device_ = device; }
+  void set_time(time::RealTimeClock *time) { this->time_ = time; }
+
+  void setup() override;
+  void loop() override;
+  void dump_config() override;
+  float get_setup_priority() const override { return setup_priority::DATA; }
+
+  /// A card was held up. Answers through on_show.
+  void scan(const std::string &uid);
+  /// Set by the YAML when the reader stops answering.
+  void set_reader_failed(bool failed);
+  void toggle_language();
+
+  Lang lang() const { return this->lang_; }
+  Problem problem() const;
+  size_t waiting() const { return this->queue_ ? this->queue_->waiting() : 0; }
+  // Finished texts for the screens
+  std::string label(Label label) const { return ::punch::label(label, this->lang_); }
+  std::string clock_text() const;
+  std::string date_text() const;
+  std::string hint_text() const;     // "Karte vorhalten" or what is wrong
+  std::string waiting_text() const;  // empty when nothing waits
+  std::string status_text() const;
+  std::string refused_text();
+
+  Trigger<int, std::string, std::string, std::string, std::string> *get_show_trigger() { return &this->show_trigger_; }
+  Trigger<> *get_change_trigger() { return &this->change_trigger_; }
+
+ protected:
+  enum Job { HEALTH, KEY_CHECK, PUNCH };
+  enum class Check : uint8_t { UNKNOWN, OK, FAILED };
+
+  void show_(const View &view);
+  bool clock_valid_() const;
+  void send_next_();
+  void handle_(const HttpReply &reply);
+  void handle_health_(const HttpReply &reply);
+  void handle_punch_(const HttpReply &reply);
+  void set_server_state_(Check state);
+  std::string local_time_(int64_t epoch_ms) const;
+
+  const char *origin_{nullptr};
+  const char *api_key_{nullptr};
+  const char *ca_certificate_{nullptr};
+  const char *device_{nullptr};
+  time::RealTimeClock *time_{nullptr};
+
+  std::unique_ptr<NvsPunchStore> store_;
+  std::unique_ptr<PunchQueue> queue_;
+  HttpSender http_;
+  ESPPreferenceObject lang_pref_;
+  Lang lang_{Lang::DE};
+
+  bool storage_ok_{false};
+  bool reader_failed_{false};
+  bool online_{false};
+  int64_t online_since_ms_{0};
+  Check server_{Check::UNKNOWN};
+  Check key_{Check::UNKNOWN};
+  int64_t next_health_ms_{0};
+  int64_t next_key_check_ms_{0};
+  int64_t last_contact_ms_{0};  // UTC
+
+  std::string sent_uid_;
+  // The scan whose answer the person is waiting for
+  uint32_t shown_seq_{0};
+  int64_t shown_since_ms_{0};
+  int64_t shown_at_utc_ms_{0};
+  bool shown_saved_{false};
+
+  int64_t last_change_check_ms_{0};
+  Trigger<int, std::string, std::string, std::string, std::string> show_trigger_;
+  Trigger<> change_trigger_;
+};
+
+}  // namespace esphome::wl_terminal
+
+#endif
