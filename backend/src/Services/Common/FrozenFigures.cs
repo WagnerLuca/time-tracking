@@ -21,7 +21,9 @@ namespace TimeTracking.Api.Services;
 /// Writes: <see cref="FreezeAsync"/> on closing (<c>ClosedPeriodService</c>) and for an admin's change inside a closed month
 /// (<see cref="RefreezeAsync"/>, run by <c>TimeTrackingDbContext.SaveChangesAsync</c> in the same transaction for exactly the
 /// member-months the closed-period guard let through); <see cref="UnfreezeAsync"/> on reopening; <see cref="FreezeUnfrozenAsync"/>
-/// at startup for months closed before this existed. Nothing else changes the rows.
+/// at startup for months closed before this existed. Freezing a month also moves the running balance (nothing else) of the
+/// member's later closed months, so a correction reaches them and today (<see cref="ContinueLaterMonthsAsync"/>). Nothing
+/// else changes the rows.
 /// </para>
 /// </summary>
 public static class FrozenFigures
@@ -126,6 +128,91 @@ public static class FrozenFigures
         if (months.Count == 0) return;
         var (frozenMonths, frozenDays) = await ComputeAsync(db, org, months.Distinct().Order().ToList(), userIds, ct);
         await WriteAsync(db, org.Id, months, userIds, frozenMonths, frozenDays, ct);
+        await ContinueLaterMonthsAsync(db, org, months.Min(), userIds, ct);
+    }
+
+    /// <summary>
+    /// Moves the running balance of the closed months after <paramref name="month"/> (just frozen) so that each continues from
+    /// the balance before it: a correction in June reaches a closed July and, through it, today. Only the running sums move
+    /// (<see cref="FrozenDay.OvertimeDelta"/>/<see cref="FrozenDay.CumulativeOvertime"/> and the month-end ones); a month's own
+    /// figures — target, worked, overtime, absences — stay as closed.
+    /// </summary>
+    private static async Task ContinueLaterMonthsAsync(TimeTrackingDbContext db, Organization org, DateOnly month,
+        IReadOnlyCollection<int>? userIds, CancellationToken ct)
+    {
+        var ids = userIds?.Distinct().ToList();
+        // A month frozen before the member's balance started has no running sum to move
+        var later = await db.FrozenMonths.AsNoTracking()
+            .Where(f => f.OrganizationId == org.Id && f.Month > month && f.FirstDay != null && (ids == null || ids.Contains(f.UserId)))
+            .Select(f => new { f.UserId, f.Month, f.OvertimeDelta, f.OvertimeHours })
+            .ToListAsync(ct);
+        // In order: each month continues from the one before it, which may just have moved
+        foreach (var group in later.GroupBy(f => f.Month).OrderBy(g => g.Key))
+        {
+            var members = group.Select(f => f.UserId).ToList();
+            var previous = group.Key.AddMonths(-1);
+            var before = await db.FrozenMonths.AsNoTracking()
+                .Where(f => f.OrganizationId == org.Id && f.Month == previous && members.Contains(f.UserId))
+                .ToDictionaryAsync(f => f.UserId, f => f.OvertimeDelta, ct);
+            // An open month in between is computed (initial overtime 0: only the sum)
+            var open = members.Where(id => !before.ContainsKey(id)).ToDictionary(id => id, _ => 0.0);
+            if (open.Count > 0)
+            {
+                var lastDay = group.Key.AddDays(-1);
+                foreach (var (userId, totals) in await DailyReportAggregator.TotalsAsync(db, org, open, lastDay, lastDay, failureCounts: false))
+                    before[userId] = totals.Balance;
+            }
+            var shifts = group.Select(f => (f.UserId, Hours: before[f.UserId] - (f.OvertimeDelta - f.OvertimeHours)))
+                .Where(s => Math.Abs(s.Hours) > 1e-9)
+                .ToDictionary(s => s.UserId, s => s.Hours);
+            if (shifts.Count > 0) await ShiftBalanceAsync(db, org.Id, group.Key, shifts, ct);
+        }
+    }
+
+    /// <summary>Adds the members' hours to the running sums of their closed <paramref name="month"/>.</summary>
+    private static async Task ShiftBalanceAsync(TimeTrackingDbContext db, int orgId, DateOnly month, Dictionary<int, double> shifts,
+        CancellationToken ct)
+    {
+        var users = shifts.Keys.ToArray();
+        var end = month.AddMonths(1);
+        if (!db.Database.IsNpgsql())
+        {
+            var months = await db.FrozenMonths.Where(f => f.OrganizationId == orgId && f.Month == month && users.Contains(f.UserId)).ToListAsync(ct);
+            var days = await db.FrozenDays.Where(f => f.OrganizationId == orgId && f.Date >= month && f.Date < end
+                                                      && f.OvertimeDelta != null && users.Contains(f.UserId)).ToListAsync(ct);
+            foreach (var f in months) (f.OvertimeDelta, f.Balance) = (f.OvertimeDelta + shifts[f.UserId], f.Balance + shifts[f.UserId]);
+            foreach (var f in days)
+                (f.OvertimeDelta, f.CumulativeOvertime) = (f.OvertimeDelta + shifts[f.UserId], f.CumulativeOvertime + shifts[f.UserId]);
+            await SaveFrozenAsync(db, ct);
+            return;
+        }
+
+        var hours = users.Select(id => shifts[id]).ToArray();
+        await db.Database.ExecuteSqlAsync($"""
+            UPDATE "FrozenDays" d SET "OvertimeDelta" = d."OvertimeDelta" + s."Hours", "CumulativeOvertime" = d."CumulativeOvertime" + s."Hours"
+            FROM unnest({users}, {hours}) AS s("UserId", "Hours")
+            WHERE d."OrganizationId" = {orgId} AND d."UserId" = s."UserId" AND d."Date" >= {month} AND d."Date" < {end}
+              AND d."OvertimeDelta" IS NOT NULL
+            """, ct);
+        await db.Database.ExecuteSqlAsync($"""
+            UPDATE "FrozenMonths" m SET "OvertimeDelta" = m."OvertimeDelta" + s."Hours", "Balance" = m."Balance" + s."Hours"
+            FROM unnest({users}, {hours}) AS s("UserId", "Hours")
+            WHERE m."OrganizationId" = {orgId} AND m."UserId" = s."UserId" AND m."Month" = {month}
+            """, ct);
+    }
+
+    /// <summary>InMemory: saves the tracked frozen rows without the hooks and lets go of them.</summary>
+    private static async Task SaveFrozenAsync(TimeTrackingDbContext db, CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveWithoutHooksAsync(ct);
+        }
+        finally
+        {
+            foreach (var e in db.ChangeTracker.Entries().Where(e => e.Entity is FrozenMonth or FrozenDay).ToList())
+                e.State = EntityState.Detached;
+        }
     }
 
     /// <summary>Re-freezes the member-months an admin changed inside closed months (with a reason) in this save.</summary>
@@ -291,15 +378,7 @@ public static class FrozenFigures
                 .Where(f => monthList.Contains(ClosedPeriods.MonthOf(f.Date))));
             db.FrozenMonths.AddRange(newMonths);
             db.FrozenDays.AddRange(newDays);
-            try
-            {
-                await db.SaveWithoutHooksAsync(ct);
-            }
-            finally
-            {
-                foreach (var e in db.ChangeTracker.Entries().Where(e => e.Entity is FrozenMonth or FrozenDay).ToList())
-                    e.State = EntityState.Detached;
-            }
+            await SaveFrozenAsync(db, ct);
             return;
         }
 

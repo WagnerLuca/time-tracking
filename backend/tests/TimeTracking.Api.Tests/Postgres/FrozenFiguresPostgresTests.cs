@@ -110,6 +110,58 @@ public class FrozenFiguresPostgresTests
     }
 
     [Fact]
+    public async Task CorrectionInAClosedMonth_MovesTheBalanceOfTheNextClosedMonth_AndToday_UnderRls()
+    {
+        var (owner, member, slug, orgId, memberId, _) = await SetupAsync("pg-frozen-chain");
+        var earlier = LastMonth.AddMonths(-1);
+        var day = Enumerable.Range(1, 7).Select(earlier.AddDays).First(d => d.DayOfWeek == DayOfWeek.Tuesday);
+        var manual = await member.PostAsJsonAsync("/api/v1/TimeTracking/manual",
+            new { startTime = Utc(day, 6), endTime = Utc(day, 10), organizationId = orgId });
+        manual.StatusCode.Should().Be(HttpStatusCode.Created, await manual.Content.ReadAsStringAsync());
+        var entryId = (await manual.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("entry").GetProperty("id").GetInt32();
+        (await owner.PostAsJsonAsync($"/api/v1/organizations/{slug}/closed-periods", new { from = earlier, to = LastMonth })).EnsureSuccessStatusCode();
+        async Task<double> BalanceAsync() => (await owner.GetFromJsonAsync<JsonElement>($"/api/v1/organizations/{slug}/members/{memberId}/balance"))
+            .GetProperty("cumulativeOvertimeHours").GetDouble();
+        async Task<List<Models.FrozenMonth>> MonthsAsync()
+        {
+            await using var db = Superuser();
+            return await db.FrozenMonths.AsNoTracking().Where(m => m.OrganizationId == orgId).OrderBy(m => m.UserId).ThenBy(m => m.Month).ToListAsync();
+        }
+        async Task<List<Models.FrozenDay>> DaysAsync()
+        {
+            await using var db = Superuser();
+            return await db.FrozenDays.AsNoTracking().Where(d => d.OrganizationId == orgId && d.UserId == memberId && d.Date >= LastMonth)
+                .OrderBy(d => d.Date).ToListAsync();
+        }
+        var (balance, months, days) = (await BalanceAsync(), await MonthsAsync(), await DaysAsync());
+
+        var correction = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/organizations/{slug}/members/{memberId}/entries/{entryId}")
+        {
+            Content = JsonContent.Create(new { endTime = Utc(day, 12) })
+        };
+        correction.Headers.Add("X-Change-Reason", "Nachtrag");
+        (await owner.SendAsync(correction)).EnsureSuccessStatusCode();
+
+        (await BalanceAsync()).Should().BeApproximately(balance + 2, 0.011);
+        var (monthsAfter, daysAfter) = (await MonthsAsync(), await DaysAsync());
+        foreach (var (m, old) in monthsAfter.Zip(months))
+        {
+            // Both months' balances of the member moved, nobody else's
+            var hours = m.UserId == memberId ? 2 : 0;
+            m.OvertimeDelta.Should().BeApproximately(old.OvertimeDelta + hours, 1e-9);
+            m.Balance.Should().BeApproximately(old.Balance + hours, 1e-9);
+            m.WorkedHours.Should().BeApproximately(old.WorkedHours + (m.Month == earlier ? hours : 0), 1e-9);
+        }
+        daysAfter.Should().HaveCount(LastDay.Day);
+        foreach (var (d, old) in daysAfter.Zip(days))
+        {
+            d.OvertimeDelta.Should().BeApproximately(old.OvertimeDelta!.Value + 2, 1e-9);
+            d.CumulativeOvertime.Should().BeApproximately(old.CumulativeOvertime + 2, 1e-9);
+            d.Overtime.Should().Be(old.Overtime);
+        }
+    }
+
+    [Fact]
     public async Task Accountant_ClosesAMonth_RowsAreWritten_AndInvisibleToAnotherOrganization()
     {
         var (owner, member, slug, orgId, memberId, _) = await SetupAsync("pg-frozen-acct", adminsSeeHours: false);

@@ -128,6 +128,13 @@ public sealed class BalanceHarness(WebApplicationFactory<Program> factory)
             Math.Abs(c.OvertimeDelta - (row!.OvertimeDelta ?? 0)).Should().BeLessThanOrEqualTo(Exact,
                 $"{what}: stored {c.OvertimeDelta:R}, recomputed {row.OvertimeDelta:R}");
         }
+        // Two closed months in a row: the second one's balance continues from the first one's
+        var frozen = await db.FrozenMonths.IgnoreQueryFilters().AsNoTracking().Where(f => orgIds.Contains(f.OrganizationId)).ToListAsync();
+        var byMonth = frozen.ToDictionary(f => (f.OrganizationId, f.UserId, f.Month));
+        foreach (var f in frozen.Where(f => f.FirstDay != null))
+            if (byMonth.TryGetValue((f.OrganizationId, f.UserId, f.Month.AddMonths(-1)), out var previous))
+                Math.Abs(f.OvertimeDelta - f.OvertimeHours - previous.OvertimeDelta).Should().BeLessThanOrEqualTo(Exact,
+                    $"closed month {f.Month:yyyy-MM} of org {f.OrganizationId} user {f.UserId} continues from the one before — {because}");
         // InMemory has no unique index: never two rows for one member and month
         valid.GroupBy(c => (c.OrganizationId, c.UserId, c.Month)).Should().OnlyContain(g => g.Count() == 1, because);
         return valid.Count;

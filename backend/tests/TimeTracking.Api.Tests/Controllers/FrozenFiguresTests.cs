@@ -445,6 +445,83 @@ public class FrozenFiguresTests : IClassFixture<TimeTrackingApiFactory>
         (await FiguresAsync(o, o.Month)).Should().BeEquivalentTo(frozen);
     }
 
+    // ── The running balance across several closed months ──
+
+    /// <summary>Corrects the setup's 4 h entry to 6 h as the owner (with a reason: its month may be closed).</summary>
+    private static async Task CorrectByTwoHoursAsync(Org o) =>
+        await OkAsync(await o.Owner.SendAsync(WithReason(HttpMethod.Put,
+            $"/api/v1/organizations/{o.Slug}/members/{o.MemberId}/entries/{o.EntryId}", new { endTime = Utc(o.D.Worked, 12) }, "Korrektur")));
+
+    /// <summary>The month's own figures did not move, only its balance (by <paramref name="hours"/>).</summary>
+    private static void ShouldOnlyMoveItsBalance(JsonElement row, JsonElement before, double hours)
+    {
+        foreach (var figure in new[] { "targetHours", "workedHours", "overtimeHours" })
+            row.GetProperty(figure).GetDouble().Should().BeApproximately(before.GetProperty(figure).GetDouble(), 0.001, figure);
+        row.GetProperty("overtimeBalance").GetDouble().Should().BeApproximately(before.GetProperty("overtimeBalance").GetDouble() + hours, 0.011);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CorrectionInAClosedMonth_ReachesLaterClosedMonthsAndToday(bool openMonthBetween)
+    {
+        // The corrected month and last month are closed, optionally with an open month between them
+        var o = await SetupAsync(openMonthBetween ? "ff-chain-gap" : "ff-chain", openMonthBetween ? ThisMonth.AddMonths(-3) : TwoMonthsAgo);
+        await CloseAsync(o, o.Month);
+        await CloseAsync(o, LastMonth);
+        var later = await SummaryRowAsync(o, LastMonth);
+        var balance = await BalanceAsync(o);
+
+        await CorrectByTwoHoursAsync(o);
+
+        (await BalanceAsync(o)).Should().BeApproximately(balance + 2, 0.011);
+        ShouldOnlyMoveItsBalance(await SummaryRowAsync(o, LastMonth), later, 2);
+        // The closed month's days continue from the day before it
+        var columns = new[] { "Date", "Overtime", "CumulativeOvertime" };
+        double[] Values(string line) => line.Split(',').Skip(1).Select(v => double.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+        var previous = LastMonth.AddMonths(-1);
+        var end = Values(Line(await DailyAsync(o, previous, columns), LastMonth.AddDays(-1)))[1];
+        var first = Values(Line(await DailyAsync(o, LastMonth, columns), LastMonth));
+        first[1].Should().BeApproximately(end + first[0], 0.011);
+    }
+
+    [Fact]
+    public async Task ReopenedMonth_CorrectedAndClosedAgain_ReachesLaterClosedMonthsAndToday()
+    {
+        var o = await SetupAsync("ff-chain-reopen", TwoMonthsAgo);
+        await CloseAsync(o, TwoMonthsAgo);
+        await CloseAsync(o, LastMonth);
+        var later = await SummaryRowAsync(o, LastMonth);
+        var balance = await BalanceAsync(o);
+
+        await ReopenAsync(o, TwoMonthsAgo);
+        await CorrectByTwoHoursAsync(o);
+        await CloseAsync(o, TwoMonthsAgo);
+
+        (await BalanceAsync(o)).Should().BeApproximately(balance + 2, 0.011);
+        ShouldOnlyMoveItsBalance(await SummaryRowAsync(o, LastMonth), later, 2);
+    }
+
+    [Fact]
+    public async Task AdminChangeWithoutNewHours_ReFreezesTheMonth_AndLaterBalancesFollow()
+    {
+        var o = await SetupAsync("ff-refreeze-text", TwoMonthsAgo);
+        await CloseAsync(o, TwoMonthsAgo);
+        // Changes nothing yet (the month is closed); reading stores last month's checkpoint
+        (await o.Owner.PostAsJsonAsync($"/api/v1/organizations/{o.Slug}/holidays", new { date = Key(o.D.Missing), name = "Später" }))
+            .EnsureSuccessStatusCode();
+        var closed = await SummaryRowAsync(o, TwoMonthsAgo);
+        var balance = await BalanceAsync(o);
+
+        // A new description is no balance input, but the month is frozen anew from today's data — with the holiday
+        await OkAsync(await o.Owner.SendAsync(WithReason(HttpMethod.Put,
+            $"/api/v1/organizations/{o.Slug}/members/{o.MemberId}/entries/{o.EntryId}", new { description = "Inventur" }, "Text")));
+
+        (await SummaryRowAsync(o, TwoMonthsAgo)).GetProperty("overtimeBalance").GetDouble().Should()
+            .BeApproximately(closed.GetProperty("overtimeBalance").GetDouble() + 8, 0.011);
+        (await BalanceAsync(o)).Should().BeApproximately(balance + 8, 0.011);
+    }
+
     [Fact]
     public async Task OpenMonthAfterAClosedOne_ContinuesFromTheFrozenBalance()
     {

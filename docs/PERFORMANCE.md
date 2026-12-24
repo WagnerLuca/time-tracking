@@ -96,7 +96,8 @@ first tracked day to the month's last day, **without** the initial overtime. RLS
 7. **Closed months (#81)**: frozen month-ends (`FrozenMonths.OvertimeDelta`) are always-valid starts; `LoadAsync` takes the
    later of the latest valid checkpoint and the latest frozen month, so invalidation never makes a closed month be recomputed.
    Closing/reopening bumps the org version from that month (also against a write racing the close). A checkpoint of a
-   closed month equals its frozen delta.
+   closed month equals its frozen delta. Freezing a month (also an admin's change inside it) moves the running sums of the
+   member's later closed months so that each continues from the one before it, and bumps the version from that month.
 8. **Pre-warm**: `BalanceCheckpointWarmupService` computes every org's checkpoints once per org-local month (on the 2nd,
    `Organization.BalanceWarmedMonth`), so the first read after a deploy or a month change is not a cold one.
 

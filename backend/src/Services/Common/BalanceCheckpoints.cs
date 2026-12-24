@@ -405,7 +405,7 @@ internal sealed class BalanceInvalidation
                 case ClosedPeriod period:
                     // Closing freezes the month, reopening unfreezes it (FrozenFigures): later months continue from the frozen
                     // figures, so their checkpoints are recomputed (also against a write racing the close)
-                    if (e.State is EntityState.Added or EntityState.Deleted)
+                    if (e.State is EntityState.Added or EntityState.Deleted || Changed(e, nameof(ClosedPeriod.FrozenAt)))
                         orgDays.Add((period.OrganizationId, period.Month));
                     break;
             }
@@ -441,6 +441,20 @@ internal sealed class BalanceInvalidation
             if (EndedMonth(clocks[org], day) is { } month)
                 result._orgs[org] = result._orgs.TryGetValue(org, out var m) && m < month ? m : month;
         return result._members.Count == 0 && result._orgs.Count == 0 ? null : result;
+    }
+
+    /// <summary>
+    /// <paramref name="balance"/> plus the closed member-months this save freezes anew (<see cref="FrozenFigures.RefreezeAsync"/>):
+    /// their month-end sums may move, and with them every later checkpoint — whatever the change itself was.
+    /// </summary>
+    public static BalanceInvalidation? WithRefrozen(BalanceInvalidation? balance,
+        IReadOnlyCollection<(int OrgId, int UserId, DateOnly Month)> refrozen)
+    {
+        if (refrozen.Count == 0) return balance;
+        balance ??= new BalanceInvalidation();
+        foreach (var (org, user, month) in refrozen)
+            balance._members[(org, user)] = balance._members.TryGetValue((org, user), out var m) && m < month ? m : month;
+        return balance;
     }
 
     /// <summary>

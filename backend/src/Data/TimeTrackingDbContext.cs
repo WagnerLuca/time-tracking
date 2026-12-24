@@ -82,28 +82,36 @@ public class TimeTrackingDbContext : DbContext
         // Overtime balance checkpoints: every save (system work too) that changes a balance input of an ended month bumps
         // the version in the same transaction (see BalanceInvalidation)
         var balance = await Services.BalanceInvalidation.CollectAsync(this, cancellationToken);
+        // Closed months (issue #57): throws for members, lets admins through with a reason. Before the bumps: a refused save
+        // must leave none behind in the context
+        var admin = _rls is { IsSystem: false }
+            ? await Services.ClosedPeriods.GuardAsync(this, _rls.AuthenticatedUserId, _rls.ChangeReason, cancellationToken)
+            : null;
+        // Issue #81: an admin's change inside closed months updates that member's frozen figures in the same save. They are
+        // computed anew from today's data, so every later balance moves with them, even when the change itself is no balance
+        // input (a description, a timer that is still running)
+        var refreeze = admin?.Months ?? [];
+        balance = Services.BalanceInvalidation.WithRefrozen(balance, refreeze);
         int saved;
-        _refreeze = null;
         if (balance == null)
         {
-            saved = await SaveWithHistoryAsync(acceptAllChangesOnSuccess, cancellationToken);
-            await RefreezeAsync(cancellationToken);
+            saved = await SaveWithHistoryAsync(acceptAllChangesOnSuccess, admin?.Entries, cancellationToken);
         }
         else if (!Database.IsRelational())
         {
-            // After the closed-period guard: a refused save must leave no bump behind in the context
-            saved = await SaveWithHistoryAsync(acceptAllChangesOnSuccess, cancellationToken, balance.ApplyTrackedAsync);
-            await RefreezeAsync(cancellationToken);
+            await balance.ApplyTrackedAsync(this, cancellationToken);
+            saved = await SaveWithHistoryAsync(acceptAllChangesOnSuccess, admin?.Entries, cancellationToken);
+            await Services.FrozenFigures.RefreezeAsync(this, refreeze, cancellationToken);
         }
         else
         {
             await using var transaction = Database.CurrentTransaction == null
                 ? await Database.BeginTransactionAsync(cancellationToken)
                 : null;
-            saved = await SaveWithHistoryAsync(acceptAllChangesOnSuccess, cancellationToken);
+            saved = await SaveWithHistoryAsync(acceptAllChangesOnSuccess, admin?.Entries, cancellationToken);
             await balance.ApplySqlAsync(this, cancellationToken);
             // After the bumps: the re-frozen month continues from checkpoints that are still valid
-            await RefreezeAsync(cancellationToken);
+            await Services.FrozenFigures.RefreezeAsync(this, refreeze, cancellationToken);
             if (transaction != null) await transaction.CommitAsync(cancellationToken);
         }
         if (notifications.Count > 0) _push!.Enqueue(notifications.Select(Services.PushTexts.From));
@@ -116,37 +124,17 @@ public class TimeTrackingDbContext : DbContext
         return saved;
     }
 
-    /// <summary>Closed member-months an admin changed in the current save (from the closed-period guard).</summary>
-    private IReadOnlyCollection<(int OrgId, int UserId, DateOnly Month)>? _refreeze;
-
-    /// <summary>Issue #81: an admin's change inside a closed month updates that member's frozen figures, in the same save.</summary>
-    private async Task RefreezeAsync(CancellationToken cancellationToken)
-    {
-        if (_refreeze is not { Count: > 0 } touched) return;
-        _refreeze = null;
-        await Services.FrozenFigures.RefreezeAsync(this, touched, cancellationToken);
-    }
-
     /// <summary>A plain save without any hook — only for derived data that is not a balance input (balance checkpoints).</summary>
     internal Task<int> SaveWithoutHooksAsync(CancellationToken cancellationToken) =>
         base.SaveChangesAsync(true, cancellationToken);
 
-    /// <param name="afterGuard">Staged changes that belong to the save but must only be made once the closed-period guard
-    /// let it through (the InMemory balance bumps).</param>
-    private async Task<int> SaveWithHistoryAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken,
-        Func<TimeTrackingDbContext, CancellationToken, Task>? afterGuard = null)
+    /// <param name="closed">The entries an admin changes inside closed months (flagged in the history).</param>
+    private async Task<int> SaveWithHistoryAsync(bool acceptAllChangesOnSuccess, IReadOnlySet<TimeEntry>? closed,
+        CancellationToken cancellationToken)
     {
         if (_rls is not { IsSystem: false })
-        {
-            if (afterGuard != null) await afterGuard(this, cancellationToken);
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-        }
 
-        // Closed months (issue #57): throws for members, lets admins through with a reason
-        var admin = await Services.ClosedPeriods.GuardAsync(this, _rls.AuthenticatedUserId, _rls.ChangeReason, cancellationToken);
-        _refreeze = admin?.Months;
-        var closed = admin?.Entries;
-        if (afterGuard != null) await afterGuard(this, cancellationToken);
         var pending = TimeEntryHistory.Capture(this, EntryChangeKindOverride);
         if (pending.Count == 0) return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
 
