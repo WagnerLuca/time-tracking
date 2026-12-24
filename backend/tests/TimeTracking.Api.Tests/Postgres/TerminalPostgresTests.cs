@@ -108,6 +108,34 @@ public class TerminalPostgresTests
     }
 
     [Fact]
+    public async Task CardSetup_ManyCardsAtOnce_GetDifferentNumbers()
+    {
+        var org = await TestHelpers.OrgWithMemberAsync(_factory, "pg-setup", new { }, "pg.test");
+        var key = await (await org.Owner.PostAsJsonAsync($"/api/v1/organizations/{org.Slug}/api-keys", new { name = "Tor" })).Content.ReadFromJsonAsync<JsonElement>();
+        var url = $"/api/v1/organizations/{org.Slug}/api-keys/{key.GetProperty("id").GetInt32()}/card-setup";
+        var terminal = _factory.CreateClient();
+        terminal.DefaultRequestHeaders.Add("X-Api-Key", key.GetProperty("key").GetString());
+        (await org.Owner.PostAsync(url, null)).EnsureSuccessStatusCode();
+        (await terminal.GetFromJsonAsync<JsonElement>("/api/v1/terminal/state")).GetProperty("cardSetup").GetBoolean().Should().BeTrue();
+
+        var numbers = await Task.WhenAll(Enumerable.Range(0, 8).Select(async i =>
+        {
+            var response = await terminal.PostAsJsonAsync("/api/v1/terminal/card-setup", new { badgeId = $"BEEF0{i % 4}" });
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("number").GetInt32();
+        }));
+        numbers.Distinct().Should().BeEquivalentTo([1, 2, 3, 4], "each card was held up twice at the same moment");
+
+        var setup = await org.Owner.GetFromJsonAsync<JsonElement>(url);
+        setup.GetProperty("terminalReady").GetBoolean().Should().BeTrue();
+        var card = setup.GetProperty("cards")[0];
+        (await org.Owner.PostAsJsonAsync($"/api/v1/organizations/{org.Slug}/members/{org.MemberId}/cards", new { fromPunchId = card.GetProperty("punchId").GetInt64() }))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+        (await org.Owner.GetFromJsonAsync<JsonElement>(url)).GetProperty("cards")[0].GetProperty("userId").GetInt32().Should().Be(org.MemberId);
+        (await org.Owner.DeleteAsync(url)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await terminal.PostAsJsonAsync("/api/v1/terminal/card-setup", new { badgeId = "BEEF09" })).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
     public async Task APunchThatCannotBeRemembered_TogglesNothing_AndTheRetryDoes()
     {
         var (terminal, memberId) = await TerminalAsync("pg-term-crash");

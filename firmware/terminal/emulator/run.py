@@ -281,19 +281,19 @@ class Backend:
         self.panel, self.url, self.key = panel, args.backend.rstrip("/"), args.key
         parts = urllib.parse.urlsplit(self.url)
         self.host, self.port, self.https = parts.hostname, parts.port, parts.scheme == "https"
+        self.args, self.key_id = args, None
         if not self.key:
             self.enrol(args)
 
     def enrol(self, args):
         """Creates a key and gives the demo organization's members cards."""
-        self.token = ""
-        email, _, password = args.login.partition(":")
-        self.token = self.call("Auth/login", "POST", {"email": email, "password": password})["accessToken"]
+        self.log_in()
         org = f"organizations/{args.org}"
         for key in self.call(f"{org}/api-keys"):
             if key["name"] == "Emulator":
                 self.call(f"{org}/api-keys/{key['id']}", "DELETE")
-        self.key = self.call(f"{org}/api-keys", "POST", {"name": "Emulator"})["key"]
+        created = self.call(f"{org}/api-keys", "POST", {"name": "Emulator"})
+        self.key, self.key_id = created["key"], created["id"]
         cards = []
         members = sorted(self.call(org)["members"], key=lambda m: m["id"])[:4]
         for i, member in enumerate(members):
@@ -305,6 +305,22 @@ class Backend:
             self.call(f"{org}/members/{members[0]['id']}/cards/{card['id']}", "PUT", {"isBlocked": True})
         cards.append({"uid": blocked, "name": "Blocked card"})
         self.panel.set(cards=cards)
+
+    def log_in(self):
+        self.token = ""
+        email, _, password = self.args.login.partition(":")
+        self.token = self.call("Auth/login", "POST", {"email": email, "password": password})["accessToken"]
+
+    def card_setup(self, on):
+        """What an admin does in the app: Organisation, Terminal, "Karten anlernen"."""
+        path = f"organizations/{self.args.org}/api-keys/{self.key_id}/card-setup"
+        try:
+            self.call(path, "POST" if on else "DELETE")
+        except urllib.error.HTTPError as e:
+            if e.code != 401:
+                raise
+            self.log_in()  # the login of the start has expired
+            self.call(path, "POST" if on else "DELETE")
 
     def card(self, org, member, uid, label):
         try:
@@ -345,7 +361,7 @@ def network_handler(panel, backend):
         def handle_request(self):
             body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
             fault, punch = panel.state["fault"], self.path.endswith("/terminal/punch")
-            real_scan = punch and b"clientPunchId" in body  # not the start check of the key
+            self.quiet = self.path.endswith("/terminal/state")  # asked every five seconds
             if fault == "down":
                 return self.drop("no answer")
             if fault == "badGateway":
@@ -355,7 +371,7 @@ def network_handler(panel, backend):
             if fault == "slow":
                 time.sleep(4)
             canned = panel.state["canned"]
-            if canned and punch and (real_scan or canned == "invalidKey"):
+            if canned and (punch or (canned == "invalidKey" and self.path.startswith("/api/"))):
                 status, code = CANNED[canned]
                 if status == 200:
                     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -365,13 +381,13 @@ def network_handler(panel, backend):
                 return self.answer(status, "application/problem+json",
                                    json.dumps({"status": status, "code": code, "detail": "from the emulator"}).encode())
             headers = {"Content-Type": "application/json"}
-            if punch:
+            if self.path.startswith("/api/"):
                 headers["X-Api-Key"] = backend.key
             try:
                 status, kind, data = backend.forward(self.command, self.path, body, headers)
             except OSError as e:
                 return self.drop(f"backend: {e}")
-            if fault == "lostAnswer" and real_scan:
+            if fault == "lostAnswer" and punch:
                 return self.drop(f"answer {status} lost on the way")
             self.answer(status, kind, data)
 
@@ -387,7 +403,8 @@ def network_handler(panel, backend):
             if "json" in kind:
                 parsed = json.loads(data)
                 text = " " + str(parsed.get("code") or parsed.get("action") or parsed.get("status") or "")
-            panel.write("network", f"{self.command} {self.path}: {status}{text}")
+            if not (self.quiet and status == 200):
+                panel.write("network", f"{self.command} {self.path}: {status}{text}")
             self.send_response(status)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(data)))
@@ -397,7 +414,7 @@ def network_handler(panel, backend):
     return Handler
 
 
-def panel_handler(panel, device):
+def panel_handler(panel, device, backend):
     class Handler(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -471,6 +488,12 @@ def panel_handler(panel, device):
                 panel.set(cable=bool(body["on"]))
                 device.ask("set_link", name="net", up=bool(body["on"]))
                 panel.write("emulator", "Network cable " + ("plugged in" if body["on"] else "pulled"))
+            elif do == "setup" and backend.key_id:
+                try:
+                    backend.card_setup(bool(body["on"]))
+                    panel.write("emulator", "Admin: card setup " + ("started" if body["on"] else "finished"))
+                except OSError as e:
+                    panel.write("emulator", f"Card setup: {e}")
             elif do == "fault" and body["value"] in FAULTS:
                 panel.set(fault=body["value"])
             elif do == "canned" and (not body["value"] or body["value"] in CANNED):
@@ -538,7 +561,7 @@ def main():
     device.flash_firmware()
     network = Server(("127.0.0.1", DEVICE_PROXY_PORT), network_handler(panel, backend))
     threading.Thread(target=network.serve_forever, daemon=True).start()
-    browser = Server((args.listen, args.port), panel_handler(panel, device))
+    browser = Server((args.listen, args.port), panel_handler(panel, device, backend))
     device.on()
     threading.Thread(target=device.film, daemon=True).start()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit())

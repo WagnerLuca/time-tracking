@@ -160,7 +160,8 @@ public class ApiKeyService : IApiKeyService
         if (request.FromPunchId is long punchId)
         {
             var scan = await _context.TerminalPunches.AsNoTracking()
-                .FirstOrDefaultAsync(p => p.Id == punchId && p.OrganizationId == orgId && p.Result == PunchResult.UnknownCard);
+                .FirstOrDefaultAsync(p => p.Id == punchId && p.OrganizationId == orgId
+                    && (p.Result == PunchResult.UnknownCard || p.Result == PunchResult.CardSetup));
             if (scan == null) return ServiceResult.NotFound<BadgeCardResponse>("Scan not found.");
             (hash, hint) = (scan.CardHash, scan.CardHint);
         }
@@ -225,10 +226,12 @@ public class ApiKeyService : IApiKeyService
         var org = await _context.FindOrgBySlugAsync(slug);
         if (org == null) return ServiceResult.NotFound<List<UnknownCardResponse>>("Organization not found");
 
-        // ponytail: grouped in memory; bounded by the unknown-scan budget (20 per key and 10 minutes)
+        // ponytail: grouped in memory; bounded by the unknown-scan budget and by one row per card and setup.
+        // Cards from a setup that nobody assigned yet belong here too.
         var since = DateTime.UtcNow.AddDays(-7);
         var scans = await _context.TerminalPunches.AsNoTracking()
-            .Where(p => p.OrganizationId == org.Id && p.Result == PunchResult.UnknownCard && p.ReceivedAt >= since
+            .Where(p => p.OrganizationId == org.Id && p.ReceivedAt >= since
+                        && (p.Result == PunchResult.UnknownCard || p.Result == PunchResult.CardSetup)
                         && !_context.BadgeCards.Any(c => c.OrganizationId == p.OrganizationId && c.CardHash == p.CardHash))
             .Select(p => new { p.Id, p.CardHash, p.CardHint, p.ScannedAt, TerminalName = p.ApiKey == null ? null : p.ApiKey.Name })
             .ToListAsync();
@@ -308,20 +311,15 @@ public class ApiKeyService : IApiKeyService
 
     private async Task<ServiceResult<PunchResponse>> PunchInTransactionAsync(string? apiKey, PunchRequest request)
     {
-        if (string.IsNullOrWhiteSpace(apiKey))
-            return ServiceResult.Unauthorized<PunchResponse>("Missing API key.");
-
-        var keyHash = Hash(apiKey.Trim());
-        var key = await _context.ApiKeys.Include(k => k.Organization).FirstOrDefaultAsync(k => k.KeyHash == keyHash);
+        var key = await FindKeyAsync(_context, apiKey);
         if (key == null)
-            return ServiceResult.Unauthorized<PunchResponse>("Invalid API key.");
+            return ServiceResult.Unauthorized<PunchResponse>(string.IsNullOrWhiteSpace(apiKey) ? "Missing API key." : "Invalid API key.");
 
-        // One scan per terminal at a time: a retry that overtakes its slow first attempt waits here and then finds its result
-        if (_context.Database.IsRelational())
-            await _context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({PunchLock}, {key.Id})");
+        // A retry that overtakes its slow first attempt waits here and then finds its result
+        await LockTerminalAsync(_context, key.Id);
 
         var now = DateTime.UtcNow;
-        key.LastUsedAt = now;
+        key.LastUsedAt = key.LastSeenAt = now;
 
         // Idempotent offline replays: a punch id this key already sent returns the stored result
         var clientPunchId = string.IsNullOrWhiteSpace(request.ClientPunchId) ? null : request.ClientPunchId.Trim();
@@ -355,6 +353,14 @@ public class ApiKeyService : IApiKeyService
         if (card != null && (!card.User.IsActive
             || !await _context.UserOrganizations.AnyAsync(uo => uo.OrganizationId == key.OrganizationId && uo.UserId == card.UserId)))
             card = null;
+
+        // Queued scans were taken before the terminal showed the setup screen, and the person was told they are saved
+        if (scannedAt == null && key.IsSettingUpCards(now))
+        {
+            punch.BadgeCardId = card?.Id;
+            punch.UserId = card?.UserId;
+            return await RejectAsync(punch, ServiceResult.Conflict<PunchResponse>("This terminal is setting up cards. Nothing was booked."));
+        }
 
         // Before the card is judged, so the answer does not tell whether the card is known; the protocol does
         var offlineHours = key.Organization.TerminalOfflineHours;
@@ -554,6 +560,21 @@ public class ApiKeyService : IApiKeyService
     //  Helpers
     // ────────────────────────────────────────────────────
 
+    /// <summary>The key a terminal sent, with its organization; null when missing or revoked.</summary>
+    internal static async Task<ApiKey?> FindKeyAsync(TimeTrackingDbContext context, string? apiKey)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey)) return null;
+        var hash = Hash(apiKey.Trim());
+        return await context.ApiKeys.Include(k => k.Organization).FirstOrDefaultAsync(k => k.KeyHash == hash);
+    }
+
+    /// <summary>One scan per terminal at a time, until the transaction ends.</summary>
+    internal static async Task LockTerminalAsync(TimeTrackingDbContext context, int keyId)
+    {
+        if (context.Database.IsRelational())
+            await context.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({PunchLock}, {keyId})");
+    }
+
     private Task<int?> FindMemberOrgAsync(string slug, int memberId) =>
         _context.UserOrganizations.AsNoTracking()
             .Where(uo => uo.UserId == memberId && uo.Organization.Slug == slug)
@@ -578,7 +599,10 @@ public class ApiKeyService : IApiKeyService
         Name = k.Name,
         KeyPrefix = k.KeyPrefix,
         CreatedAt = k.CreatedAt,
-        LastUsedAt = k.LastUsedAt
+        LastUsedAt = k.LastUsedAt,
+        LastSeenAt = k.LastSeenAt,
+        IsOnline = k.LastSeenAt >= DateTime.UtcNow - CardSetupService.OnlineWindow,
+        CardSetupActive = k.IsSettingUpCards(DateTime.UtcNow)
     };
 
     private static BadgeCardResponse MapCard(BadgeCard c) => new()

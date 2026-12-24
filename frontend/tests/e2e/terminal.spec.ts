@@ -103,3 +103,56 @@ test('terminal: rules are organization settings edited in the terminal section',
 	// Back to the default for other specs
 	expect((await request.put(`${API}/Organizations/mueller-software/settings`, { headers, data: { terminalDoubleScanSeconds: 60 } })).ok()).toBeTruthy();
 });
+
+/** Card setup: the owner switches a terminal, two new cards appear with their numbers, one is assigned; nothing is booked. */
+test('terminal: card setup lists new cards with the number the terminal shows', async ({ page, request }) => {
+	const stamp = Date.now();
+	const name = `E2E Anlernen ${stamp}`;
+	const token = await apiToken(request, 'max.mueller@example.com');
+	const headers = { Authorization: `Bearer ${token}` };
+	const keys = `${API}/organizations/mueller-software/api-keys`;
+	const { id, key } = await (await request.post(keys, { headers, data: { name } })).json();
+	const terminal = { 'X-Api-Key': key };
+	const state = async () => (await (await request.get(`${API}/terminal/state`, { headers: terminal })).json()).cardSetup;
+	const scan = (n: number) =>
+		request.post(`${API}/terminal/card-setup`, { headers: terminal, data: { badgeId: `${stamp.toString(16)}0${n}` } });
+
+	try {
+		await login(page, 'max.mueller@example.com');
+		await page.goto('/organizations/mueller-software/terminal');
+		const row = page.getByTestId('terminal-row').filter({ hasText: name });
+		await expect(row.getByRole('button', { name: 'Karten anlernen' })).toBeDisabled();
+		expect(await state()).toBe(false); // the terminal reports in
+		await page.reload();
+		await row.getByRole('button', { name: 'Karten anlernen' }).click();
+
+		const setup = page.getByTestId('card-setup');
+		await expect(setup).toContainText('Das Terminal schaltet gleich um');
+		expect(await state()).toBe(true);
+		await expect(setup).toContainText('Bereit.');
+		expect((await (await scan(1)).json()).number).toBe(1);
+		expect((await (await scan(2)).json()).number).toBe(2);
+
+		const first = setup.getByRole('listitem').filter({ hasText: 'Karte 1' });
+		await first.getByRole('combobox').selectOption({ label: 'Tom Weber' });
+		await expect(setup.getByRole('listitem')).toHaveCount(2);
+		await first.getByRole('button', { name: 'Zuordnen' }).click();
+		await expect(first).toContainText('zugeordnet');
+		await expect(first).toContainText('Tom Weber');
+
+		// Still there after a reload; finishing hands the terminal back
+		await page.reload();
+		await expect(setup.getByRole('listitem')).toHaveCount(2);
+		await page.setViewportSize({ width: 360, height: 800 });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+		await page.screenshot({ path: 'test-results/card-setup-360.png', fullPage: true });
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.screenshot({ path: 'test-results/card-setup-1280.png', fullPage: true });
+		await setup.getByRole('button', { name: 'Fertig' }).click();
+		await expect(setup).toHaveCount(0);
+		expect(await state()).toBe(false);
+		await expect(page.getByTestId('unknown-cards').locator('li', { hasText: `${stamp.toString(16)}02`.slice(-4).toUpperCase() })).toHaveCount(1);
+	} finally {
+		await request.delete(`${keys}/${id}`, { headers });
+	}
+});

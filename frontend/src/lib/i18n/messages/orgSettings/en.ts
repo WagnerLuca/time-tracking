@@ -182,7 +182,7 @@ export const en: typeof de = {
 	},
 	apiKeys: {
 		title: 'Terminal API keys',
-		intro: "For devices such as an RFID scanner: a terminal uses the key to start or stop a member's timer by their card. Assign cards on the member's page or below under “Unknown cards”. A key can do nothing else. The key's name is the terminal name in the protocol and on entries.",
+		intro: "For devices such as an RFID scanner: a terminal uses the key to start or stop a member's timer by their card. Assign new cards with “Set up cards”, single ones also on the member's page or below under “Unknown cards”. A key can do nothing else. The key's name is the terminal name in the protocol and on entries.",
 		header: 'Header',
 		endpoint: 'Endpoint',
 		field: 'Field',
@@ -207,6 +207,29 @@ export const en: typeof de = {
 		rename: 'Rename',
 		renamed: 'Terminal renamed.',
 		renameFailed: 'Could not rename the terminal.'
+	},
+	cardSetup: {
+		start: 'Set up cards',
+		open: 'Open card setup',
+		online: 'online',
+		offline: 'offline',
+		lastSeen: 'last online {time}',
+		needsOnline: 'The terminal is not connected right now.',
+		title: 'Set up cards at “{terminal}”',
+		waiting: 'The terminal is about to switch…',
+		ready: 'Ready. Hold the cards to the terminal one after another.',
+		ended: 'Finished. The terminal clocks people in and out again.',
+		hint: 'While this is on, this terminal books no time. Without a new card it ends by itself at {time}.',
+		empty: 'No card yet. Every new card appears here with the number the terminal shows.',
+		cardNumber: 'Card {number}',
+		taken: 'Already assigned',
+		assigned: 'assigned',
+		assign: 'Assign',
+		finish: 'Finish',
+		restart: 'Start again',
+		finished: 'Finished. The terminal books normally again.',
+		startFailed: 'Could not start the card setup.',
+		finishFailed: 'Could not finish the card setup.'
 	},
 	terminal: {
 		rulesTitle: 'Terminal rules',
@@ -254,7 +277,8 @@ export const en: typeof de = {
 			Repeated: 'Scanned twice',
 			UnknownCard: 'Unknown card',
 			Blocked: 'Blocked',
-			Rejected: 'Rejected'
+			Rejected: 'Rejected',
+			CardSetup: 'Added in card setup'
 		},
 		reasons: {
 			periodClosed: 'The month is closed.',

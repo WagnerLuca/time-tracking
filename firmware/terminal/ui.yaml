@@ -48,8 +48,18 @@ script:
     parameters: { uid: string }
     then: [lambda: "id(terminal)->scan(uid);"]
 
+  - id: home # the clock, or the setup screen while an admin sets up cards
+    then:
+      - if:
+          condition: { lambda: "return id(terminal)->card_setup();" }
+          then: [lvgl.page.show: setup_page]
+          else: [lvgl.page.show: idle_page]
+
   - id: refresh # every second and on every change
     then:
+      - if:
+          condition: { lambda: "return id(terminal)->card_setup() ? id(idle_page)->is_showing() : id(setup_page)->is_showing();" }
+          then: [script.execute: home, script.execute: wake]
       - lambda: |-
           using namespace wl_terminal;
           auto &t = *id(terminal);
@@ -65,6 +75,9 @@ script:
           lv_obj_set_style_bg_color(id(idle_dot), lv_color_hex(problem == Problem::NONE ? ${c_accent} : 0xF59E0B), 0);
           const bool ready = t.hint_text() == t.label(Label::HOLD_CARD);
           lv_obj_set_style_bg_color(id(idle_strip), lv_color_hex(ready ? ${c_accent} : 0xF59E0B), 0);
+          set(id(setup_title), t.label(Label::SETUP_TITLE));
+          set(id(setup_card), t.label(Label::HOLD_CARD));
+          set(id(setup_hint), t.label(Label::SETUP_HINT));
           set(id(language_text), t.label(Label::OTHER_LANGUAGE));
           set(id(status_title), t.label(Label::STATUS));
           set(id(status_rows), t.status_text());
@@ -78,7 +91,7 @@ script:
     parameters: { seconds: int }
     then:
       - delay: !lambda "return seconds * 1000;"
-      - lvgl.page.show: idle_page
+      - script.execute: home
 
   - id: wake
     mode: restart
@@ -127,6 +140,13 @@ lvgl:
         - obj:
             { id: idle_strip, align: BOTTOM_MID, y: -8, width: 304, height: 48, radius: 10, border_width: 0, pad_all: 0, clickable: false, scrollable: false, widgets: [label: { id: idle_hint, align: CENTER, text_color: 0x141B17, text: "" }] }
 
+    - id: setup_page
+      bg_color: 0x1E3A5F
+      widgets:
+        - label: { id: setup_title, align: TOP_MID, y: 34, text_color: 0xBFD7F2, text: "" }
+        - label: { id: setup_card, align: CENTER, width: 300, text_align: CENTER, text_font: f_head, text_color: 0xFFFFFF, text: "" }
+        - label: { id: setup_hint, align: BOTTOM_MID, y: -30, width: 300, text_align: CENTER, text_font: f_small, text_color: 0xBFD7F2, text: "" }
+
     - id: result_page
       widgets:
         - obj:
@@ -139,7 +159,7 @@ lvgl:
             scrollable: false
             bg_opa: COVER
             layout: { type: FLEX, flex_flow: COLUMN, flex_align_main: CENTER, flex_align_cross: CENTER, flex_align_track: CENTER }
-            on_click: [script.stop: back_to_idle, lvgl.page.show: idle_page]
+            on_click: [script.stop: back_to_idle, script.execute: home]
             widgets:
               - label: { id: result_headline, width: 100%, text_align: CENTER, text_font: f_head, text_color: 0xFFFFFF, text: "" }
               - label: { id: result_time, text_font: f_clock, text_color: 0xFFFFFF, text: "" }
@@ -151,7 +171,7 @@ lvgl:
         - label: { id: status_title, x: 12, y: 6, text_color: "${c_accent}", text: "" }
         - label: { id: status_rows, x: 12, y: 34, width: 300, text_font: f_small, text_color: "${c_text}", text: "" }
         - button:
-            { x: 8, y: 188, width: 148, height: 46, on_click: [lvgl.page.show: idle_page], widgets: [label: { id: status_back, align: CENTER, text: "" }] }
+            { x: 8, y: 188, width: 148, height: 46, on_click: [script.execute: home], widgets: [label: { id: status_back, align: CENTER, text: "" }] }
         - button:
             { x: 164, y: 188, width: 148, height: 46, on_click: [lambda: "lv_label_set_text(id(refused_rows), id(terminal)->refused_text().c_str());", lvgl.page.show: refused_page], widgets: [label: { id: status_refused, align: CENTER, text: "" }] }
 

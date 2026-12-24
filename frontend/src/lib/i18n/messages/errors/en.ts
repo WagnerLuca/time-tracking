@@ -201,6 +201,8 @@ export const en: typeof de = {
 	},
 	terminal: {
 		invalidKey: 'The API key is missing or invalid.',
+		cardSetup: 'The terminal was setting up cards. Nothing was booked.',
+		setupEnded: 'This terminal is not setting up cards.',
 		unknownCard: 'Unknown card.',
 		cardBlocked: 'This card is blocked.',
 		tooManyUnknown: 'Too many unknown cards were scanned. Try again later.',

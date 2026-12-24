@@ -71,7 +71,7 @@ class Terminal:
 
     def ready(self):
         """After power on: time known and key accepted, in either order."""
-        missing = {r"Synchronized time", r"HTTP 400 in"}
+        missing = {r"Synchronized time", r"Key accepted"}
         end = time.monotonic() + 60
         while missing and time.monotonic() < end:
             line = self.log("|".join(missing), 60).group(0)
@@ -181,7 +181,7 @@ def main():
             sounds = t.sounds
             t.act("card", uid=card)
             t.shows(texts[language])
-            assert t.sounds > sounds, "no beep"
+            t.until(lambda: t.sounds > sounds, "a beep")
             t.picture(f"{'de' if language == 0 else 'en'}-{canned}")
             t.idle()
         t.act("canned", value="")
@@ -204,6 +204,46 @@ def main():
     t.shows("Abgelehnt")
     t.tap("Zurück")
     t.shows("EN")
+
+    print("Card setup: numbers instead of bookings")
+    new = [f"04-FD-{random.randbytes(5).hex('-')}" for _ in range(4)]
+    t.act("setup", on=False)
+    t.log("card setup finished")
+    t.forget_log()
+    t.act("setup", on=True)
+    t.act("card", uid=new[0])  # at once: the terminal may not know yet
+    t.shows("Karte erfasst")
+    t.picture("setup-number")
+    t.tap("Karte erfasst")
+    t.until(lambda: t.areas() == [], "the setup screen")
+    t.picture("setup")
+    t.forget_log()
+    for uid, text in ((new[1], "Karte erfasst"), (new[1], "Karte erfasst"), ("04-E3-A0-00-00-00-01", "Bereits vergeben"),
+                      ("08-3A-91-5C", "Bitte die Karte benutzen")):
+        t.act("card", uid=uid)
+        t.shows(text)
+        t.tap(text)
+        t.until(lambda: t.areas() == [], "the setup screen")
+    while not t.lines.empty():
+        line = t.lines.get()
+        assert "/terminal/punch" not in line, f"tried to book during card setup: {line}"
+    t.act("setup", on=False)
+    t.act("card", uid=new[2])  # at once again: must not book either
+    t.shows("Anlernen beendet")
+    t.picture("setup-ended")
+    t.idle()
+    t.act("setup", on=True)
+    t.log("Card setup on")
+    t.until(lambda: t.areas() == [], "the setup screen")
+    t.act("fault", value="down")
+    t.act("card", uid=new[3])
+    t.shows("Keine Verbindung", 20)
+    t.picture("setup-offline")
+    t.log("Card setup off", 20)
+    t.idle()
+    t.act("setup", on=False)
+    t.act("fault", value="none")
+    t.log(r"GET /health: 200", 70)
 
     print("Finger still down from the last message when the next card comes")
     t.act("canned", value="started")

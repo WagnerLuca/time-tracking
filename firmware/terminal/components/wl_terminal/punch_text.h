@@ -32,7 +32,15 @@ struct Person {
 enum class Problem { NONE, STORAGE, WRONG_KEY, NO_NETWORK, NO_CLOCK, NO_SERVER, READER };
 
 /// Fixed labels.
-enum class Label { HOLD_CARD, BACK, REFUSED, NONE_REFUSED, OTHER_LANGUAGE, STATUS };
+enum class Label { HOLD_CARD, BACK, REFUSED, NONE_REFUSED, OTHER_LANGUAGE, STATUS, SETUP_TITLE, SETUP_HINT };
+
+/// What became of a card held up in card setup mode.
+enum class SetupResult {
+  NUMBERED,  // new: the number is in the admin's list
+  ASSIGNED,  // belongs to somebody already
+  ENDED,     // the admin has finished meanwhile
+  FAILED,    // no usable answer
+};
 
 /// A card was read and is safe in flash; the answer is still on its way.
 extern const char *const SOUND_READ;
@@ -43,6 +51,8 @@ View outcome_view(const Outcome &outcome, const std::string &action, const Perso
 View refused_scan_view(ScanResult result, Lang lang);
 /// Scans are not taken while the terminal is in this state.
 View problem_view(Problem problem, Lang lang);
+/// A card held up in card setup mode. `number` only counts for NUMBERED.
+View setup_view(SetupResult result, int number, Lang lang);
 /// One line for the idle screen, empty for NONE.
 std::string problem_line(Problem problem, Lang lang);
 /// "3 Buchungen warten"; empty for 0.

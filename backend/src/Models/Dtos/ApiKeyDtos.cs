@@ -10,6 +10,60 @@ public record ApiKeyResponse
     public required string KeyPrefix { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime? LastUsedAt { get; init; }
+    /// <summary>Last contact of the terminal, scan or not.</summary>
+    public DateTime? LastSeenAt { get; init; }
+    /// <summary>The terminal was in contact within the last 90 seconds. Only terminals that ask for their state are ever online for long.</summary>
+    public bool IsOnline { get; init; }
+    public bool CardSetupActive { get; init; }
+}
+
+/// <summary>Card setup mode of a terminal, with the cards of its latest setup (also after it ended).</summary>
+public record CardSetupResponse
+{
+    public bool Active { get; init; }
+    public DateTime? StartedAt { get; init; }
+    /// <summary>When it ends by itself (10 minutes after the last new card), or ended.</summary>
+    public DateTime? EndsAt { get; init; }
+    /// <summary>The terminal has heard of the mode and shows it.</summary>
+    public bool TerminalReady { get; init; }
+    /// <summary>Newest first.</summary>
+    public required List<SetupCardResponse> Cards { get; init; }
+}
+
+/// <summary>A card held up in card setup mode.</summary>
+public record SetupCardResponse
+{
+    /// <summary>Pass it as <c>fromPunchId</c> to assign the card.</summary>
+    public long PunchId { get; init; }
+    /// <summary>The number the terminal showed; null for a card that already belonged to somebody.</summary>
+    public int? Number { get; init; }
+    public required string CardHint { get; init; }
+    public DateTime ScannedAt { get; init; }
+    /// <summary>Who holds the card now; null while it is not assigned.</summary>
+    public int? UserId { get; init; }
+    public string? MemberName { get; init; }
+}
+
+/// <summary>What a terminal should be doing.</summary>
+public record TerminalStateResponse
+{
+    /// <summary>Show the card setup screen and send cards to <c>terminal/card-setup</c>.</summary>
+    public bool CardSetup { get; init; }
+}
+
+/// <summary>A card held up at a terminal in card setup mode.</summary>
+public record SetupScanRequest
+{
+    [Required, MaxLength(100)]
+    public required string BadgeId { get; init; }
+}
+
+/// <summary>What the terminal shows for a card held up in card setup mode.</summary>
+public record SetupScanResponse
+{
+    /// <summary>The card's number in the admin's list; null when it already belonged to somebody.</summary>
+    public int? Number { get; init; }
+    public bool AlreadyAssigned { get; init; }
 }
 
 /// <summary>Returned once when a key is created — the only time the plaintext key is visible.</summary>
@@ -75,7 +129,7 @@ public record BadgeCardResponse
     public DateTime? LastUsedAt { get; init; }
 }
 
-/// <summary>Add a card to a member: typed in (<see cref="CardId"/>) or adopted from an unknown scan (<see cref="FromPunchId"/>).</summary>
+/// <summary>Add a card to a member: typed in (<see cref="CardId"/>) or adopted from an unknown or card setup scan (<see cref="FromPunchId"/>).</summary>
 public record AddBadgeCardRequest
 {
     [MaxLength(100)]
@@ -110,7 +164,7 @@ public record TerminalPunchResponse
     public long Id { get; init; }
     public DateTime ScannedAt { get; init; }
     public DateTime ReceivedAt { get; init; }
-    /// <summary>Started, Stopped, ClosedFailure, Repeated, UnknownCard, Blocked or Rejected.</summary>
+    /// <summary>Started, Stopped, ClosedFailure, Repeated, UnknownCard, Blocked, Rejected or CardSetup.</summary>
     public required string Result { get; init; }
     /// <summary>Why a Rejected scan was refused: the error code the terminal got (e.g. terminal.outOfOrder); null for scans refused before codes were stored.</summary>
     public string? Code { get; init; }

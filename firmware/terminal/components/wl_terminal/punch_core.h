@@ -83,6 +83,7 @@ enum class Screen {
   NOT_BOOKED,
   READ_ERROR,
   NOT_CONFIGURED,
+  CARD_SETUP,  // the terminal was switched to card setup a moment ago
   SAVED,
 };
 
@@ -122,6 +123,8 @@ struct Config {
 
 /// "04-A2-3B-9C", "04:a2 3b:9c" → "04A23B9C"; empty when it is not a card number.
 std::string normalize_uid(const std::string &uid);
+/// Whether a card can be used at all: QUEUED with its number in `card`, or READ_ERROR or PHONE.
+ScanResult check_card(const std::string &uid, std::string &card);
 /// ISO 8601 in UTC with milliseconds.
 std::string iso_utc(int64_t epoch_ms);
 

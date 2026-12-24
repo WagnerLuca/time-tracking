@@ -186,7 +186,7 @@ export interface AccountingSummaryResponse {
     'members': Array<AccountingMemberSummary> | null;
 }
 /**
- * Add a card to a member: typed in (TimeTracking.Api.Models.Dtos.AddBadgeCardRequest.CardId) or adopted from an unknown scan (TimeTracking.Api.Models.Dtos.AddBadgeCardRequest.FromPunchId).
+ * Add a card to a member: typed in (TimeTracking.Api.Models.Dtos.AddBadgeCardRequest.CardId) or adopted from an unknown or card setup scan (TimeTracking.Api.Models.Dtos.AddBadgeCardRequest.FromPunchId).
  */
 export interface AddBadgeCardRequest {
     'cardId'?: string | null;
@@ -226,6 +226,15 @@ export interface ApiKeyResponse {
     'keyPrefix': string | null;
     'createdAt'?: string;
     'lastUsedAt'?: string | null;
+    /**
+     * Last contact of the terminal, scan or not.
+     */
+    'lastSeenAt'?: string | null;
+    /**
+     * The terminal was in contact within the last 90 seconds. Only terminals that ask for their state are ever online for long.
+     */
+    'isOnline'?: boolean;
+    'cardSetupActive'?: boolean;
 }
 /**
  * An appointment as the caller may see it: TimeTracking.Api.Models.Dtos.AppointmentResponse.Note is null when the note is hidden (`AppointmentNotes`), TimeTracking.Api.Models.Dtos.AppointmentResponse.StartTime/TimeTracking.Api.Models.Dtos.AppointmentResponse.EndTime (\"HH:mm\") null = all day.
@@ -288,6 +297,25 @@ export interface BalanceResponse {
      * Uncorrected failure entries (not counted in any figure above).
      */
     'failureEntryCount'?: number;
+}
+/**
+ * Card setup mode of a terminal, with the cards of its latest setup (also after it ended).
+ */
+export interface CardSetupResponse {
+    'active'?: boolean;
+    'startedAt'?: string | null;
+    /**
+     * When it ends by itself (10 minutes after the last new card), or ended.
+     */
+    'endsAt'?: string | null;
+    /**
+     * The terminal has heard of the mode and shows it.
+     */
+    'terminalReady'?: boolean;
+    /**
+     * Newest first.
+     */
+    'cards': Array<SetupCardResponse> | null;
 }
 /**
  * Request payload for changing the current user\'s password.
@@ -622,6 +650,15 @@ export interface CreatedApiKeyResponse {
     'keyPrefix': string | null;
     'createdAt'?: string;
     'lastUsedAt'?: string | null;
+    /**
+     * Last contact of the terminal, scan or not.
+     */
+    'lastSeenAt'?: string | null;
+    /**
+     * The terminal was in contact within the last 90 seconds. Only terminals that ask for their state are ever online for long.
+     */
+    'isOnline'?: boolean;
+    'cardSetupActive'?: boolean;
     'key': string | null;
 }
 /**
@@ -2076,6 +2113,42 @@ export interface SetVacationDaysRequest {
     'days'?: number;
 }
 /**
+ * A card held up in card setup mode.
+ */
+export interface SetupCardResponse {
+    /**
+     * Pass it as `fromPunchId` to assign the card.
+     */
+    'punchId'?: number;
+    /**
+     * The number the terminal showed; null for a card that already belonged to somebody.
+     */
+    'number'?: number | null;
+    'cardHint': string | null;
+    'scannedAt'?: string;
+    /**
+     * Who holds the card now; null while it is not assigned.
+     */
+    'userId'?: number | null;
+    'memberName'?: string | null;
+}
+/**
+ * A card held up at a terminal in card setup mode.
+ */
+export interface SetupScanRequest {
+    'badgeId': string;
+}
+/**
+ * What the terminal shows for a card held up in card setup mode.
+ */
+export interface SetupScanResponse {
+    /**
+     * The card\'s number in the admin\'s list; null when it already belonged to somebody.
+     */
+    'number'?: number | null;
+    'alreadyAssigned'?: boolean;
+}
+/**
  * Request payload to start (clock in) a new time entry.
  */
 export interface StartTimeEntryRequest {
@@ -2168,7 +2241,7 @@ export interface TerminalPunchResponse {
     'scannedAt'?: string;
     'receivedAt'?: string;
     /**
-     * Started, Stopped, ClosedFailure, Repeated, UnknownCard, Blocked or Rejected.
+     * Started, Stopped, ClosedFailure, Repeated, UnknownCard, Blocked, Rejected or CardSetup.
      */
     'result': string | null;
     /**
@@ -2181,6 +2254,15 @@ export interface TerminalPunchResponse {
     'userId'?: number | null;
     'memberName'?: string | null;
     'timeEntryId'?: number | null;
+}
+/**
+ * What a terminal should be doing.
+ */
+export interface TerminalStateResponse {
+    /**
+     * Show the card setup screen and send cards to `terminal/card-setup`.
+     */
+    'cardSetup'?: boolean;
 }
 /**
  * One recorded change of a time entry.
@@ -4358,6 +4440,132 @@ export const ApiKeysApiAxiosParamCreator = function (configuration?: Configurati
         },
         /**
          * 
+         * @summary Finish card setup (admins only): the terminal books again. Cards without a member stay under the unknown cards.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugApiKeysKeyIdCardSetupDelete: async (slug: string, keyId: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'slug' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugApiKeysKeyIdCardSetupDelete', 'slug', slug)
+            // verify required parameter 'keyId' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugApiKeysKeyIdCardSetupDelete', 'keyId', keyId)
+            const localVarPath = `/api/v1/organizations/{slug}/api-keys/{keyId}/card-setup`
+                .replace(`{${"slug"}}`, encodeURIComponent(String(slug)))
+                .replace(`{${"keyId"}}`, encodeURIComponent(String(keyId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Card setup mode of a terminal and the cards held up in its latest setup (admins only).
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugApiKeysKeyIdCardSetupGet: async (slug: string, keyId: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'slug' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugApiKeysKeyIdCardSetupGet', 'slug', slug)
+            // verify required parameter 'keyId' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugApiKeysKeyIdCardSetupGet', 'keyId', keyId)
+            const localVarPath = `/api/v1/organizations/{slug}/api-keys/{keyId}/card-setup`
+                .replace(`{${"slug"}}`, encodeURIComponent(String(slug)))
+                .replace(`{${"keyId"}}`, encodeURIComponent(String(keyId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Switch a terminal to card setup (admins only): cards held up are listed instead of booked, until it is finished or no new card came for 10 minutes. While it is on, this only extends it.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugApiKeysKeyIdCardSetupPost: async (slug: string, keyId: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'slug' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugApiKeysKeyIdCardSetupPost', 'slug', slug)
+            // verify required parameter 'keyId' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugApiKeysKeyIdCardSetupPost', 'keyId', keyId)
+            const localVarPath = `/api/v1/organizations/{slug}/api-keys/{keyId}/card-setup`
+                .replace(`{${"slug"}}`, encodeURIComponent(String(slug)))
+                .replace(`{${"keyId"}}`, encodeURIComponent(String(keyId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Revoke (delete) an API key (admins only). Its punch protocol rows stay.
          * @param {string} slug 
          * @param {number} keyId 
@@ -4767,6 +4975,48 @@ export const ApiKeysApiAxiosParamCreator = function (configuration?: Configurati
         },
         /**
          * 
+         * @summary A card held up in card setup mode (`X-Api-Key` header). Never books; 409 when the mode is off.
+         * @param {string} [xApiKey] 
+         * @param {SetupScanRequest} [setupScanRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1TerminalCardSetupPost: async (xApiKey?: string, setupScanRequest?: SetupScanRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/api/v1/terminal/card-setup`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            if (xApiKey != null) {
+                localVarHeaderParameter['X-Api-Key'] = String(xApiKey);
+            }
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(setupScanRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key` header (no user login) and toggles the card owner\'s timer: stops it if running, otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the double-scan, offline queue and idempotency rules.
          * @param {string} [xApiKey] 
          * @param {PunchRequest} [punchRequest] 
@@ -4807,6 +5057,44 @@ export const ApiKeysApiAxiosParamCreator = function (configuration?: Configurati
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * 
+         * @summary What the terminal should be doing (`X-Api-Key` header); terminals ask every few seconds.
+         * @param {string} [xApiKey] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1TerminalStateGet: async (xApiKey?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/api/v1/terminal/state`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            if (xApiKey != null) {
+                localVarHeaderParameter['X-Api-Key'] = String(xApiKey);
+            }
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -4827,6 +5115,48 @@ export const ApiKeysApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OrganizationsSlugApiKeysGet(slug, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ApiKeysApi.apiV1OrganizationsSlugApiKeysGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Finish card setup (admins only): the terminal books again. Cards without a member stay under the unknown cards.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1OrganizationsSlugApiKeysKeyIdCardSetupDelete(slug: string, keyId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OrganizationsSlugApiKeysKeyIdCardSetupDelete(slug, keyId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ApiKeysApi.apiV1OrganizationsSlugApiKeysKeyIdCardSetupDelete']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Card setup mode of a terminal and the cards held up in its latest setup (admins only).
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1OrganizationsSlugApiKeysKeyIdCardSetupGet(slug: string, keyId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CardSetupResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OrganizationsSlugApiKeysKeyIdCardSetupGet(slug, keyId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ApiKeysApi.apiV1OrganizationsSlugApiKeysKeyIdCardSetupGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Switch a terminal to card setup (admins only): cards held up are listed instead of booked, until it is finished or no new card came for 10 minutes. While it is on, this only extends it.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1OrganizationsSlugApiKeysKeyIdCardSetupPost(slug: string, keyId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<CardSetupResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OrganizationsSlugApiKeysKeyIdCardSetupPost(slug, keyId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ApiKeysApi.apiV1OrganizationsSlugApiKeysKeyIdCardSetupPost']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -4963,6 +5293,20 @@ export const ApiKeysApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary A card held up in card setup mode (`X-Api-Key` header). Never books; 409 when the mode is off.
+         * @param {string} [xApiKey] 
+         * @param {SetupScanRequest} [setupScanRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1TerminalCardSetupPost(xApiKey?: string, setupScanRequest?: SetupScanRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<SetupScanResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1TerminalCardSetupPost(xApiKey, setupScanRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ApiKeysApi.apiV1TerminalCardSetupPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key` header (no user login) and toggles the card owner\'s timer: stops it if running, otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the double-scan, offline queue and idempotency rules.
          * @param {string} [xApiKey] 
          * @param {PunchRequest} [punchRequest] 
@@ -4973,6 +5317,19 @@ export const ApiKeysApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1TerminalPunchPost(xApiKey, punchRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ApiKeysApi.apiV1TerminalPunchPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary What the terminal should be doing (`X-Api-Key` header); terminals ask every few seconds.
+         * @param {string} [xApiKey] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1TerminalStateGet(xApiKey?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<TerminalStateResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1TerminalStateGet(xApiKey, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ApiKeysApi.apiV1TerminalStateGet']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
@@ -4993,6 +5350,39 @@ export const ApiKeysApiFactory = function (configuration?: Configuration, basePa
          */
         apiV1OrganizationsSlugApiKeysGet(slug: string, options?: RawAxiosRequestConfig): AxiosPromise<Array<ApiKeyResponse>> {
             return localVarFp.apiV1OrganizationsSlugApiKeysGet(slug, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Finish card setup (admins only): the terminal books again. Cards without a member stay under the unknown cards.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugApiKeysKeyIdCardSetupDelete(slug: string, keyId: number, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.apiV1OrganizationsSlugApiKeysKeyIdCardSetupDelete(slug, keyId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Card setup mode of a terminal and the cards held up in its latest setup (admins only).
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugApiKeysKeyIdCardSetupGet(slug: string, keyId: number, options?: RawAxiosRequestConfig): AxiosPromise<CardSetupResponse> {
+            return localVarFp.apiV1OrganizationsSlugApiKeysKeyIdCardSetupGet(slug, keyId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Switch a terminal to card setup (admins only): cards held up are listed instead of booked, until it is finished or no new card came for 10 minutes. While it is on, this only extends it.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugApiKeysKeyIdCardSetupPost(slug: string, keyId: number, options?: RawAxiosRequestConfig): AxiosPromise<CardSetupResponse> {
+            return localVarFp.apiV1OrganizationsSlugApiKeysKeyIdCardSetupPost(slug, keyId, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -5101,6 +5491,17 @@ export const ApiKeysApiFactory = function (configuration?: Configuration, basePa
         },
         /**
          * 
+         * @summary A card held up in card setup mode (`X-Api-Key` header). Never books; 409 when the mode is off.
+         * @param {string} [xApiKey] 
+         * @param {SetupScanRequest} [setupScanRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1TerminalCardSetupPost(xApiKey?: string, setupScanRequest?: SetupScanRequest, options?: RawAxiosRequestConfig): AxiosPromise<SetupScanResponse> {
+            return localVarFp.apiV1TerminalCardSetupPost(xApiKey, setupScanRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key` header (no user login) and toggles the card owner\'s timer: stops it if running, otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the double-scan, offline queue and idempotency rules.
          * @param {string} [xApiKey] 
          * @param {PunchRequest} [punchRequest] 
@@ -5109,6 +5510,16 @@ export const ApiKeysApiFactory = function (configuration?: Configuration, basePa
          */
         apiV1TerminalPunchPost(xApiKey?: string, punchRequest?: PunchRequest, options?: RawAxiosRequestConfig): AxiosPromise<PunchResponse> {
             return localVarFp.apiV1TerminalPunchPost(xApiKey, punchRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary What the terminal should be doing (`X-Api-Key` header); terminals ask every few seconds.
+         * @param {string} [xApiKey] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1TerminalStateGet(xApiKey?: string, options?: RawAxiosRequestConfig): AxiosPromise<TerminalStateResponse> {
+            return localVarFp.apiV1TerminalStateGet(xApiKey, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -5126,6 +5537,42 @@ export class ApiKeysApi extends BaseAPI {
      */
     public apiV1OrganizationsSlugApiKeysGet(slug: string, options?: RawAxiosRequestConfig) {
         return ApiKeysApiFp(this.configuration).apiV1OrganizationsSlugApiKeysGet(slug, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Finish card setup (admins only): the terminal books again. Cards without a member stay under the unknown cards.
+     * @param {string} slug 
+     * @param {number} keyId 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1OrganizationsSlugApiKeysKeyIdCardSetupDelete(slug: string, keyId: number, options?: RawAxiosRequestConfig) {
+        return ApiKeysApiFp(this.configuration).apiV1OrganizationsSlugApiKeysKeyIdCardSetupDelete(slug, keyId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Card setup mode of a terminal and the cards held up in its latest setup (admins only).
+     * @param {string} slug 
+     * @param {number} keyId 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1OrganizationsSlugApiKeysKeyIdCardSetupGet(slug: string, keyId: number, options?: RawAxiosRequestConfig) {
+        return ApiKeysApiFp(this.configuration).apiV1OrganizationsSlugApiKeysKeyIdCardSetupGet(slug, keyId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Switch a terminal to card setup (admins only): cards held up are listed instead of booked, until it is finished or no new card came for 10 minutes. While it is on, this only extends it.
+     * @param {string} slug 
+     * @param {number} keyId 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1OrganizationsSlugApiKeysKeyIdCardSetupPost(slug: string, keyId: number, options?: RawAxiosRequestConfig) {
+        return ApiKeysApiFp(this.configuration).apiV1OrganizationsSlugApiKeysKeyIdCardSetupPost(slug, keyId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -5244,6 +5691,18 @@ export class ApiKeysApi extends BaseAPI {
 
     /**
      * 
+     * @summary A card held up in card setup mode (`X-Api-Key` header). Never books; 409 when the mode is off.
+     * @param {string} [xApiKey] 
+     * @param {SetupScanRequest} [setupScanRequest] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1TerminalCardSetupPost(xApiKey?: string, setupScanRequest?: SetupScanRequest, options?: RawAxiosRequestConfig) {
+        return ApiKeysApiFp(this.configuration).apiV1TerminalCardSetupPost(xApiKey, setupScanRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
      * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key` header (no user login) and toggles the card owner\'s timer: stops it if running, otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the double-scan, offline queue and idempotency rules.
      * @param {string} [xApiKey] 
      * @param {PunchRequest} [punchRequest] 
@@ -5252,6 +5711,17 @@ export class ApiKeysApi extends BaseAPI {
      */
     public apiV1TerminalPunchPost(xApiKey?: string, punchRequest?: PunchRequest, options?: RawAxiosRequestConfig) {
         return ApiKeysApiFp(this.configuration).apiV1TerminalPunchPost(xApiKey, punchRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary What the terminal should be doing (`X-Api-Key` header); terminals ask every few seconds.
+     * @param {string} [xApiKey] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1TerminalStateGet(xApiKey?: string, options?: RawAxiosRequestConfig) {
+        return ApiKeysApiFp(this.configuration).apiV1TerminalStateGet(xApiKey, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

@@ -29,6 +29,7 @@ docs/AuthApi.md
 docs/AuthResponse.md
 docs/BadgeCardResponse.md
 docs/BalanceResponse.md
+docs/CardSetupResponse.md
 docs/ChangePasswordRequest.md
 docs/ChangeWorkScheduleRequest.md
 docs/CloseMonthsRequest.md
@@ -161,6 +162,9 @@ docs/SetInitialOvertimeRequest.md
 docs/SetMemberVacationYearRequest.md
 docs/SetPersonnelNumberRequest.md
 docs/SetVacationDaysRequest.md
+docs/SetupCardResponse.md
+docs/SetupScanRequest.md
+docs/SetupScanResponse.md
 docs/StartTimeEntryRequest.md
 docs/StopTimeEntryRequest.md
 docs/SubGroupAction.md
@@ -168,6 +172,7 @@ docs/TeamGroupResponse.md
 docs/TeamMemberResponse.md
 docs/TeamOverviewResponse.md
 docs/TerminalPunchResponse.md
+docs/TerminalStateResponse.md
 docs/TimeEntryChangeResponse.md
 docs/TimeEntryFieldChangeResponse.md
 docs/TimeEntryResponse.md

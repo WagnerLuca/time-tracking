@@ -113,9 +113,12 @@ bool HttpSender::attempt_(const HttpJob &job, HttpReply &reply) {
   esp_http_client_set_method(this->client_, post ? HTTP_METHOD_POST : HTTP_METHOD_GET);
   if (post) {
     esp_http_client_set_header(this->client_, "Content-Type", "application/json");
-    esp_http_client_set_header(this->client_, "X-Api-Key", this->api_key_);
   } else {
     esp_http_client_delete_header(this->client_, "Content-Type");
+  }
+  if (job.path.rfind("/api/", 0) == 0) {
+    esp_http_client_set_header(this->client_, "X-Api-Key", this->api_key_);
+  } else {
     esp_http_client_delete_header(this->client_, "X-Api-Key");
   }
 

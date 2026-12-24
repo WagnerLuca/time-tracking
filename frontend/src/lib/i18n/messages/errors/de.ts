@@ -206,6 +206,8 @@ export const de = {
 	},
 	terminal: {
 		invalidKey: 'Der API-Schlüssel fehlt oder ist ungültig.',
+		cardSetup: 'Am Terminal wurden gerade Karten angelernt. Es wurde nichts gebucht.',
+		setupEnded: 'Dieses Terminal lernt gerade keine Karten an.',
 		unknownCard: 'Unbekannte Karte.',
 		cardBlocked: 'Diese Karte ist gesperrt.',
 		tooManyUnknown: 'Zu viele unbekannte Karten gescannt. Bitte später erneut versuchen.',

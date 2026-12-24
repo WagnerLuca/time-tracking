@@ -50,6 +50,9 @@
     <section><h2>Hold up a card</h2><div class="row" id="cards"></div>
       <form class="row" id="own" style="margin-top: 8px"><input type="text" id="uid" aria-label="Own card number" placeholder="04-A2-3B-9C" size="16"><button>Hold up</button></form>
     </section>
+    <section><h2>As an admin in the app</h2><div class="row">
+      <button id="setup-on">Start card setup</button><button id="setup-off">Finish card setup</button></div>
+      <p style="margin: 8px 0 0">The same as Organisation → Terminal → “Karten anlernen”, where the cards are listed and assigned.</p></section>
     <section><h2>Board</h2><div class="row">
       <button id="power"></button><button id="cable"></button></div></section>
     <section><h2>Between terminal and server</h2><div class="row">
@@ -104,6 +107,8 @@ screen.onpointermove = e => { $('position').textContent = 'x ' + at(e)[0] + ', y
 screen.onpointerup = screen.onpointercancel = () => { if (finger) { finger.remove(); finger = null; send({ do: 'release' }) } }
 
 $('power').onclick = () => send({ do: 'power', on: !state.power })
+$('setup-on').onclick = () => send({ do: 'setup', on: true })
+$('setup-off').onclick = () => send({ do: 'setup', on: false })
 $('cable').onclick = () => send({ do: 'cable', on: !state.cable })
 for (const id of ['fault', 'canned']) $(id).onchange = e => send({ do: id, value: e.target.value })
 $('own').onsubmit = e => { e.preventDefault(); send({ do: 'card', uid: $('uid').value }) }

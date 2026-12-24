@@ -11,6 +11,7 @@ holds that card. This page is the contract for building one.
    plaintext key is shown once; it can be renamed or revoked later.
 2. **Cards**: either type the card ID on the member's page (*Terminal-Karten*), or simply scan
    an unknown card at the terminal and assign it under *Unbekannte Karten* in the settings.
+   For many cards at once use **card setup** (*Karten anlernen*), see below.
    A member can hold several cards; a lost card can be blocked or removed.
 
 ## Request
@@ -72,6 +73,7 @@ Errors are RFC 7807 problem details with a stable `code`:
 | 404 | `terminal.unknownCard` | nobody holds this card (an admin can assign it now) | show "unknown card" |
 | 404 | `entry.notFound` | the entry behind this scan was changed or deleted in the meantime | drop, show "please use the app" |
 | 409 | `terminal.outOfOrder` | `scannedAt` is earlier than the member's last accepted punch | drop |
+| 409 | `terminal.cardSetup` | an admin has switched this terminal to card setup; only for scans without `scannedAt` | book nothing, switch to card setup and send the card there |
 | 409 | `terminal.timerElsewhere` | the member has a timer running in another organization (not revealed further) | show "please use the app" |
 | 409 | `entry.overlap` | a queued start would overlap an existing entry | drop |
 | 409 | `timer.alreadyRunning` | the member started a timer in the app at the same moment | drop, show "please use the app" |
@@ -133,6 +135,31 @@ current window).
   400 days): result, for refused scans the reason, terminal, card hint, member, scan and arrival time.
   Not in it: `terminal.tooManyUnknown`, and requests refused before the card is looked at.
 
+## Card setup
+
+An admin starts it per terminal (Organisation → Terminal → *Karten anlernen*). Until it is finished, cards held up at
+this terminal are listed for the admin instead of booked. It ends by itself 10 minutes after the last **new** card.
+
+```
+GET /api/v1/terminal/state            → 200 { "cardSetup": true }
+X-Api-Key: tt_...
+
+POST /api/v1/terminal/card-setup      → 200 { "number": 3, "alreadyAssigned": false }
+X-Api-Key: tt_...
+{ "badgeId": "04:A2:3B:9C" }
+```
+
+- Ask for the **state** every 5 seconds or so (it counts towards the 120 requests per minute). The answer also tells that
+  the key is valid, and the app shows the terminal as online while it asks. Only an online terminal can be
+  switched to card setup in the app.
+- While `cardSetup` is true, show that nothing is booked, and send cards to `terminal/card-setup` only, **never queued**.
+  Show the `number`: the admin sees the same one next to the card. The same card keeps its number, so a repeated
+  request is harmless. For a card that belongs to somebody `alreadyAssigned` is true; whose it is stays with the admin.
+- `409 terminal.setupEnded`: the admin has finished meanwhile. Nothing was recorded; go back to normal.
+- Without a connection leave card setup and queue scans as usual.
+- Scans queued before (with `scannedAt`) are still accepted at `terminal/punch` and booked.
+- A terminal that does not know card setup keeps working: it is never switched, because it never shows as online for long.
+
 ## Security notes
 
 - **Plain card UIDs are not secrets.** The UID of a MIFARE Classic / Ultralight / NTAG card (and of
@@ -148,8 +175,8 @@ current window).
   devices. Keep it out of firmware images and source control (provision it into NVS/secure storage
   during setup), enable flash encryption / secure boot where the platform offers it, and use HTTPS
   with certificate validation. If a device is lost or stolen, revoke its key in the settings —
-  the protocol keeps its rows. A key can do nothing but punch cards of its own organization; it is
-  not a user login.
+  the protocol keeps its rows. A key can do nothing but punch cards of its own organization and,
+  while an admin runs card setup, add cards to the admin's list; it is not a user login.
 
 ## Examples
 

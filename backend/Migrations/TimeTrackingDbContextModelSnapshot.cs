@@ -136,6 +136,12 @@ namespace TimeTracking.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("CardSetupEndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("CardSetupStartedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -151,6 +157,9 @@ namespace TimeTracking.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("LastUsedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1507,6 +1516,9 @@ namespace TimeTracking.Api.Migrations
 
                     b.Property<DateTime>("ScannedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("SetupNumber")
+                        .HasColumnType("integer");
 
                     b.Property<int?>("TimeEntryId")
                         .HasColumnType("integer");

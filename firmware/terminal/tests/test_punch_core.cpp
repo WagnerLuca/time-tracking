@@ -208,6 +208,7 @@ static void every_answer() {
       {problem(409, "terminal.timerElsewhere"), Screen::USE_APP, true},
       {problem(409, "period.closed"), Screen::MONTH_CLOSED, true},
       {problem(409, "terminal.outOfOrder"), Screen::NOT_BOOKED, true},
+      {problem(409, "terminal.cardSetup"), Screen::CARD_SETUP, true},
       {problem(409, "entry.overlap"), Screen::NOT_BOOKED, true},
       {problem(409, "timer.alreadyRunning"), Screen::NOT_BOOKED, true},
       {problem(404, "entry.notFound"), Screen::NOT_BOOKED, true},

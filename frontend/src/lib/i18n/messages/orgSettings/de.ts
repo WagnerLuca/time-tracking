@@ -181,7 +181,7 @@ export const de = {
 	},
 	apiKeys: {
 		title: 'Terminal-API-Schlüssel',
-		intro: 'Für Geräte wie einen RFID-Scanner: Ein Terminal startet oder stoppt damit den Timer eines Mitglieds anhand seiner Karte. Karten werden auf der Seite des Mitglieds oder unten unter „Unbekannte Karten“ zugeordnet. Mehr kann ein Schlüssel nicht. Der Name des Schlüssels ist der Terminal-Name im Protokoll und an den Einträgen.',
+		intro: 'Für Geräte wie einen RFID-Scanner: Ein Terminal startet oder stoppt damit den Timer eines Mitglieds anhand seiner Karte. Neue Karten ordnest du mit „Karten anlernen“ zu, einzelne auch auf der Seite des Mitglieds oder unten unter „Unbekannte Karten“. Mehr kann ein Schlüssel nicht. Der Name des Schlüssels ist der Terminal-Name im Protokoll und an den Einträgen.',
 		header: 'Header',
 		endpoint: 'Endpunkt',
 		field: 'Feld',
@@ -206,6 +206,29 @@ export const de = {
 		rename: 'Umbenennen',
 		renamed: 'Terminal umbenannt.',
 		renameFailed: 'Das Terminal konnte nicht umbenannt werden.'
+	},
+	cardSetup: {
+		start: 'Karten anlernen',
+		open: 'Anlernen öffnen',
+		online: 'online',
+		offline: 'offline',
+		lastSeen: 'zuletzt online {time}',
+		needsOnline: 'Das Terminal ist gerade nicht verbunden.',
+		title: 'Karten anlernen an „{terminal}“',
+		waiting: 'Das Terminal schaltet gleich um…',
+		ready: 'Bereit. Jetzt die Karten nacheinander ans Terminal halten.',
+		ended: 'Beendet. Am Terminal wird wieder normal gestempelt.',
+		hint: 'Solange das läuft, bucht dieses Terminal keine Zeiten. Ohne neue Karte endet es von selbst um {time}.',
+		empty: 'Noch keine Karte. Jede neue Karte erscheint hier mit der Nummer, die das Terminal anzeigt.',
+		cardNumber: 'Karte {number}',
+		taken: 'Schon vergeben',
+		assigned: 'zugeordnet',
+		assign: 'Zuordnen',
+		finish: 'Fertig',
+		restart: 'Noch einmal starten',
+		finished: 'Fertig. Das Terminal stempelt wieder normal.',
+		startFailed: 'Das Anlernen konnte nicht gestartet werden.',
+		finishFailed: 'Das Anlernen konnte nicht beendet werden.'
 	},
 	terminal: {
 		rulesTitle: 'Terminal-Regeln',
@@ -253,7 +276,8 @@ export const de = {
 			Repeated: 'Doppelt gescannt',
 			UnknownCard: 'Unbekannte Karte',
 			Blocked: 'Gesperrt',
-			Rejected: 'Abgelehnt'
+			Rejected: 'Abgelehnt',
+			CardSetup: 'Beim Anlernen erfasst'
 		},
 		reasons: {
 			periodClosed: 'Der Monat ist abgeschlossen.',

@@ -274,15 +274,13 @@ need an own solution. That becomes worthwhile when others set up terminals: then
 | 2 | Copy `terminal-eingang.yaml` for the new device, put the key into `secrets.yaml` under its own name |
 | 3 | `esphome run terminal-eingang.yaml` with USB connected. Later the same command works over Wi-Fi |
 | 4 | The start screen checks Wi-Fi, time, certificate, server and key in this order and names the step that failed |
-| 5 | Set the unknown-card limit to 200 while enrolling, because the default allows 20 scans per 10 minutes |
-| 6 | Hold a new card to the terminal. In the app, reload the page and assign it under "Unbekannte Karten". One card at a time, since only the last four characters are shown |
-| 7 | Set the limit back |
-| 8 | Test: scan an assigned card, wait longer than the double-scan window, scan again. This creates a **real** time entry, so delete it afterwards |
-| 9 | Unplug the router, scan, plug it in, and check that the scan arrives |
+| 5 | In the app: "Karten anlernen" next to the terminal. Hold the new cards up one after another; each gets a number, on the display and in the list |
+| 6 | Assign each number to its member, then "Fertig" |
+| 7 | Test: scan an assigned card, wait longer than the double-scan window, scan again. This creates a **real** time entry, so delete it afterwards |
+| 8 | Unplug the router, scan, plug it in, and check that the scan arrives |
 
-**Checking server and key (step 4):** `GET /health` answers without login. For the key, send a punch
-with `badgeId` set to `":"`. A wrong key gives 401 and a valid one gives 400 `terminal.cardRequired`,
-with nothing booked. It is a workaround; a config endpoint is better (section 7, item 5).
+**Checking server and key (step 4):** `GET /health` answers without login, `GET /api/v1/terminal/state` with the key.
+A wrong key gives 401.
 
 ### 4.3 Lost, broken or replaced terminal
 
@@ -449,14 +447,13 @@ using only their UID keeps the cards, though not the registrations.
 
 | # | Gap | Files |
 |---|---|---|
-| 5 | `GET /api/v1/terminal/config` with the key: terminal and organization name, time zone, limits, server time. Replaces the key-check workaround and manual time zone. The ESP32 needs a POSIX time zone string, while the app stores IANA names | `ApiKeysController.cs`, `ApiKeyService.cs`, `ApiKeyDtos.cs` |
-| 6 | Heartbeat with firmware version, waiting scans and last error; "offline since" in the key list; later a notification to admins | `Models/ApiKey.cs`, migration, `ApiKeysController.cs`, `ApiKeyService.cs`, `ApiKeysPanel.svelte` |
-| 7 | Automatic refresh of unknown cards while enrolling | `UnknownCards.svelte` |
+| 5 | Partly built: `terminal/state` checks the key and carries card setup mode. Open: `GET /api/v1/terminal/config` with the key: terminal and organization name, time zone, limits, server time. Replaces the manual time zone. The ESP32 needs a POSIX time zone string, while the app stores IANA names | `ApiKeysController.cs`, `ApiKeyService.cs`, `ApiKeyDtos.cs` |
+| 6 | Partly built: online state and last contact in the key list. Open: heartbeat with firmware version, waiting scans and last error; "offline since" in the key list; later a notification to admins | `Models/ApiKey.cs`, migration, `ApiKeysController.cs`, `ApiKeyService.cs`, `ApiKeysPanel.svelte` |
+| 7 | Built: card setup mode with a live list ([TERMINAL.md](TERMINAL.md#card-setup)) | `CardSetupService.cs`, `CardSetup.svelte` |
 | 8 | Pairing: the terminal shows a short code, the admin enters it and a name, the terminal collects the key once. Codes expire after 10 minutes and guesses are limited | new model, migration and endpoints beside `ApiKeysController.cs`, rate limit in `Program.cs`, `ApiKeysPanel.svelte` |
 | 9 | `Retry-After` on 429 | `Program.cs`, `OrganizationBaseController.cs` |
 | 10 | Server check for NTAG 424 DNA messages | `ApiKeyService.cs`, `BadgeCard.cs`, encrypted key storage |
 
-Item 5 is small and removes the workaround in section 4.2. Do it together with phase 2.
 
 ## 8. Phases, tests and risks
 

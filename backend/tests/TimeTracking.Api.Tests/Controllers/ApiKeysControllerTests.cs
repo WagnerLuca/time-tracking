@@ -567,4 +567,153 @@ public class ApiKeysControllerTests : IClassFixture<TimeTrackingApiFactory>
         var terminalEntry = memberView.GetProperty("items").EnumerateArray().Single(e => e.GetProperty("source").GetString() == "Terminal");
         terminalEntry.GetProperty("terminalStartName").GetString().Should().Be("Entrance");
     }
+
+    // ── Card setup mode ─────────────────────────────────────────────────
+
+    private Task<HttpResponseMessage> SetupScanAsync(string? key, string badge)
+    {
+        var client = _factory.CreateClient();
+        if (key != null) client.DefaultRequestHeaders.Add("X-Api-Key", key);
+        return client.PostAsJsonAsync("/api/v1/terminal/card-setup", new { badgeId = badge });
+    }
+
+    private async Task<bool> TerminalInSetupAsync(string key)
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Api-Key", key);
+        return (await client.GetFromJsonAsync<JsonElement>("/api/v1/terminal/state")).GetProperty("cardSetup").GetBoolean();
+    }
+
+    private static string SetupUrl(Setup s) => $"/api/v1/organizations/{s.Slug}/api-keys/{s.KeyId}/card-setup";
+
+    private static async Task<JsonElement> StartSetupAsync(Setup s)
+    {
+        var response = await s.Owner.PostAsync(SetupUrl(s), null);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return await JsonAsync(response);
+    }
+
+    /// <summary>Moves the key's setup into the past, as if it had been started and used earlier.</summary>
+    private async Task AgeSetupAsync(Setup s, TimeSpan by)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TimeTrackingDbContext>();
+        var key = await db.ApiKeys.SingleAsync(k => k.Id == s.KeyId);
+        key.CardSetupStartedAt -= by;
+        key.CardSetupEndsAt -= by;
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task CardSetup_NumbersNewCards_AssignsThem_AndBooksNothing()
+    {
+        var s = await SetupAsync("setup");
+        (await TerminalInSetupAsync(s.Key)).Should().BeFalse();
+        (await StartSetupAsync(s)).GetProperty("terminalReady").GetBoolean().Should().BeFalse("the terminal has not asked yet");
+        (await TerminalInSetupAsync(s.Key)).Should().BeTrue();
+
+        (await JsonAsync(await SetupScanAsync(s.Key, "04:AA:00:01"))).GetProperty("number").GetInt32().Should().Be(1);
+        (await JsonAsync(await SetupScanAsync(s.Key, "04:AA:00:02"))).GetProperty("number").GetInt32().Should().Be(2);
+        (await JsonAsync(await SetupScanAsync(s.Key, "04aa0001"))).GetProperty("number").GetInt32().Should().Be(1, "it is the same card");
+        var known = await JsonAsync(await SetupScanAsync(s.Key, "RFID-1"));
+        known.GetProperty("alreadyAssigned").GetBoolean().Should().BeTrue();
+        known.GetProperty("number").ValueKind.Should().Be(JsonValueKind.Null);
+        known.ToString().Should().NotContain("Mia", "the terminal must not tell whose card it is");
+
+        var setup = await s.Owner.GetFromJsonAsync<JsonElement>(SetupUrl(s));
+        setup.GetProperty("active").GetBoolean().Should().BeTrue();
+        setup.GetProperty("terminalReady").GetBoolean().Should().BeTrue();
+        var cards = setup.GetProperty("cards").EnumerateArray().ToList();
+        cards.Select(c => c.GetProperty("cardHint").GetString()).Should().Equal("ID-1", "0002", "0001");
+        cards[0].GetProperty("memberName").GetString().Should().Be("Mia Member");
+
+        (await AddCardAsync(s.Owner, s.Slug, s.MemberId, new { fromPunchId = cards[1].GetProperty("punchId").GetInt64() }))
+            .StatusCode.Should().Be(HttpStatusCode.Created);
+        setup = await s.Owner.GetFromJsonAsync<JsonElement>(SetupUrl(s));
+        setup.GetProperty("cards")[1].GetProperty("userId").GetInt32().Should().Be(s.MemberId);
+
+        // Live punches of anybody are refused, and the timer never moved
+        var punch = await PunchAsync(s.Key, "RFID-1", clientPunchId: "during");
+        punch.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await CodeAsync(punch)).Should().Be("terminal.cardSetup");
+        (await s.Member.GetFromJsonAsync<JsonElement>("/api/v1/TimeTracking")).GetProperty("totalCount").GetInt32().Should().Be(0);
+
+        (await s.Owner.DeleteAsync(SetupUrl(s))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await TerminalInSetupAsync(s.Key)).Should().BeFalse();
+        var late = await SetupScanAsync(s.Key, "04:AA:00:03");
+        late.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await CodeAsync(late)).Should().Be("terminal.setupEnded");
+        // The new card works at once, the one left over can still be assigned
+        (await JsonAsync(await PunchAsync(s.Key, "04AA0002"))).GetProperty("action").GetString().Should().Be("Started");
+        var left = await s.Owner.GetFromJsonAsync<List<JsonElement>>($"/api/v1/organizations/{s.Slug}/terminal/unknown-cards");
+        left!.Single().GetProperty("cardHint").GetString().Should().Be("0001");
+    }
+
+    [Fact]
+    public async Task CardSetup_StillBooksScansQueuedBefore()
+    {
+        var s = await SetupAsync("setup-queue");
+        await StartSetupAsync(s);
+        var queued = await PunchAsync(s.Key, "RFID-1", Minutes(-5), "before-1");
+        (await JsonAsync(queued)).GetProperty("action").GetString().Should().Be("Started");
+    }
+
+    [Fact]
+    public async Task CardSetup_EndsByItself_AndOnlyNewCardsKeepItGoing()
+    {
+        var s = await SetupAsync("setup-end");
+        await StartSetupAsync(s);
+        await AgeSetupAsync(s, TimeSpan.FromMinutes(6));
+        await SetupScanAsync(s.Key, "RFID-1");
+        await AgeSetupAsync(s, TimeSpan.FromMinutes(3));
+        (await JsonAsync(await SetupScanAsync(s.Key, "NEW-1"))).GetProperty("number").GetInt32().Should().Be(1);   // 9 minutes in
+        await AgeSetupAsync(s, TimeSpan.FromMinutes(6));
+        await SetupScanAsync(s.Key, "NEW-1");
+        await SetupScanAsync(s.Key, "RFID-1");
+        await AgeSetupAsync(s, TimeSpan.FromMinutes(5));
+        (await TerminalInSetupAsync(s.Key)).Should().BeFalse();
+        (await JsonAsync(await PunchAsync(s.Key, "RFID-1"))).GetProperty("action").GetString().Should().Be("Started");
+
+        // The list stays until the next setup, which counts from 1 again
+        (await s.Owner.GetFromJsonAsync<JsonElement>(SetupUrl(s))).GetProperty("cards").GetArrayLength().Should().Be(2);
+        (await StartSetupAsync(s)).GetProperty("cards").GetArrayLength().Should().Be(0);
+        (await JsonAsync(await SetupScanAsync(s.Key, "NEW-2"))).GetProperty("number").GetInt32().Should().Be(1);
+        // A second admin's start joins the running one
+        (await StartSetupAsync(s)).GetProperty("cards").GetArrayLength().Should().Be(1);
+    }
+
+    [Fact]
+    public async Task CardSetup_IsForAdmins_AndOnlyForThatTerminal()
+    {
+        var s = await SetupAsync("setup-deny");
+        (await s.Member.PostAsync(SetupUrl(s), null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await s.Member.GetAsync(SetupUrl(s))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await s.Member.DeleteAsync(SetupUrl(s))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var other = await SetupAsync("setup-other");
+        (await other.Owner.PostAsync($"/api/v1/organizations/{other.Slug}/api-keys/{s.KeyId}/card-setup", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        await StartSetupAsync(s);
+        (await TerminalInSetupAsync(other.Key)).Should().BeFalse();
+        (await PunchAsync(other.Key, "RFID-1")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        foreach (var key in new[] { null, "tt_wrong" })
+        {
+            (await CodeAsync(await SetupScanAsync(key, "NEW"))).Should().Be("terminal.invalidKey");
+            var client = _factory.CreateClient();
+            if (key != null) client.DefaultRequestHeaders.Add("X-Api-Key", key);
+            (await client.GetAsync("/api/v1/terminal/state")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        }
+        (await CodeAsync(await SetupScanAsync(s.Key, ":"))).Should().Be("terminal.cardRequired");
+    }
+
+    [Fact]
+    public async Task KeyList_TellsWhetherTheTerminalIsOnline()
+    {
+        var s = await SetupAsync("online");
+        async Task<JsonElement> Key() => (await s.Owner.GetFromJsonAsync<List<JsonElement>>($"/api/v1/organizations/{s.Slug}/api-keys"))!.Single();
+        (await Key()).GetProperty("isOnline").GetBoolean().Should().BeFalse();
+        await TerminalInSetupAsync(s.Key);
+        (await Key()).GetProperty("isOnline").GetBoolean().Should().BeTrue();
+        (await Key()).GetProperty("lastUsedAt").ValueKind.Should().Be(JsonValueKind.Null, "asking is not a scan");
+    }
 }

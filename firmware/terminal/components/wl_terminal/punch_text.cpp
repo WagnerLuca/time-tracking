@@ -70,6 +70,9 @@ View outcome_view(const Outcome &outcome, const std::string &action, const Perso
       return refused_scan_view(ScanResult::READ_ERROR, lang);
     case Screen::NOT_CONFIGURED:
       return problem_view(Problem::WRONG_KEY, lang);
+    case Screen::CARD_SETUP:
+      return {Tone::WARN, pick(lang, "Karten anlernen", "Card setup"), "",
+              pick(lang, "Hier wird gerade nicht gestempelt", "No clocking in or out right now"), SOUND_NO};
     case Screen::SAVED:
       break;
   }
@@ -95,6 +98,24 @@ View refused_scan_view(ScanResult result, Lang lang) {
   }
   return {Tone::WARN, pick(lang, "Lesefehler", "Read error"), "",
           pick(lang, "Bitte noch einmal vorhalten", "Please hold the card again"), SOUND_NO};
+}
+
+View setup_view(SetupResult result, int number, Lang lang) {
+  switch (result) {
+    case SetupResult::NUMBERED:
+      return {Tone::IN, pick(lang, "Karte erfasst", "Card added"), std::to_string(number),
+              pick(lang, "Sag dem Admin diese Nummer", "Tell the admin this number"), SOUND_IN};
+    case SetupResult::ASSIGNED:
+      return {Tone::INFO, pick(lang, "Bereits vergeben", "Already assigned"), "",
+              pick(lang, "Diese Karte gehört schon jemandem", "This card belongs to somebody"), SOUND_NO};
+    case SetupResult::ENDED:
+      return {Tone::WARN, pick(lang, "Anlernen beendet", "Card setup finished"), "",
+              pick(lang, "Zum Stempeln noch einmal vorhalten", "Hold it again to clock in or out"), SOUND_NO};
+    case SetupResult::FAILED:
+      break;
+  }
+  return {Tone::ERROR, pick(lang, "Keine Verbindung", "No connection"), "",
+          pick(lang, "Karte nicht erfasst", "Card not added"), SOUND_NO};
 }
 
 std::string problem_line(Problem problem, Lang lang) {
@@ -158,6 +179,10 @@ const char *label(Label label, Lang lang) {
       return pick(lang, "Keine abgelehnten Buchungen", "No refused scans");
     case Label::OTHER_LANGUAGE:
       return pick(lang, "EN", "DE");
+    case Label::SETUP_TITLE:
+      return pick(lang, "Karten anlernen", "Card setup");
+    case Label::SETUP_HINT:
+      return pick(lang, "Hier wird gerade nicht gestempelt", "No clocking in or out right now");
     case Label::STATUS:
       break;
   }

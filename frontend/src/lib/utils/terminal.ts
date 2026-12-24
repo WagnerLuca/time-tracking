@@ -32,7 +32,8 @@ const resultKeys: Record<string, MessageKey> = {
 	Repeated: 'orgSettings.terminal.results.Repeated',
 	UnknownCard: 'orgSettings.terminal.results.UnknownCard',
 	Blocked: 'orgSettings.terminal.results.Blocked',
-	Rejected: 'orgSettings.terminal.results.Rejected'
+	Rejected: 'orgSettings.terminal.results.Rejected',
+	CardSetup: 'orgSettings.terminal.results.CardSetup'
 };
 
 export function punchResultLabel(result: string | null | undefined): string {
@@ -59,6 +60,7 @@ export function punchResultClass(result: string | null | undefined): string {
 		case 'ClosedFailure':
 			return 'badge-success';
 		case 'Repeated':
+		case 'CardSetup':
 			return 'badge-ghost';
 		case 'UnknownCard':
 			return 'badge-warning';

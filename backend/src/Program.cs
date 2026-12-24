@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Serilog;
+using Serilog.Events;
 using TimeTracking.Api.Data;
 using TimeTracking.Api.Filters;
 using TimeTracking.Api.Middleware;
@@ -176,6 +177,7 @@ if (string.IsNullOrWhiteSpace(emailSettings.Smtp.Host))
 else
     builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IApiKeyService, ApiKeyService>();
+builder.Services.AddScoped<ICardSetupService, CardSetupService>();
 builder.Services.AddScoped<IInvitationService, InvitationService>();
 builder.Services.AddScoped<IOrganizationService, OrganizationService>();
 builder.Services.AddScoped<ITimeTrackingService, TimeTrackingService>();
@@ -396,7 +398,11 @@ if (operations.Enabled)
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // Serilog HTTP request logging (replaces default Microsoft request logging)
-app.UseSerilogRequestLogging();
+app.UseSerilogRequestLogging(options => options.GetLevel = (http, _, error) =>
+    error != null || http.Response.StatusCode >= 500 ? LogEventLevel.Error
+    // Asked by every terminal every few seconds
+    : http.Response.StatusCode < 400 && http.Request.Path.Value?.EndsWith("/terminal/state") == true ? LogEventLevel.Debug
+    : LogEventLevel.Information);
 
 // API docs only in development unless explicitly enabled (Swagger:Enabled)
 if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))

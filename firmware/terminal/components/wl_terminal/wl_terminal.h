@@ -42,6 +42,8 @@ class WlTerminal : public Component {
 
   Lang lang() const { return this->lang_; }
   Problem problem() const;
+  /// An admin has switched this terminal to card setup: cards get a number, nothing is booked.
+  bool card_setup() const { return this->card_setup_; }
   size_t waiting() const { return this->queue_ ? this->queue_->waiting() : 0; }
   // Finished texts for the screens
   std::string label(Label label) const { return ::punch::label(label, this->lang_); }
@@ -56,7 +58,7 @@ class WlTerminal : public Component {
   Trigger<> *get_change_trigger() { return &this->change_trigger_; }
 
  protected:
-  enum Job { HEALTH, KEY_CHECK, PUNCH };
+  enum Job { HEALTH, STATE, PUNCH, SETUP_SCAN };
   enum class Check : uint8_t { UNKNOWN, OK, FAILED };
 
   void show_(const View &view);
@@ -64,7 +66,10 @@ class WlTerminal : public Component {
   void send_next_();
   void handle_(const HttpReply &reply);
   void handle_health_(const HttpReply &reply);
+  void handle_state_(const HttpReply &reply);
   void handle_punch_(const HttpReply &reply);
+  void handle_setup_scan_(const HttpReply &reply);
+  void set_card_setup_(bool on);
   void set_server_state_(Check state);
   std::string local_time_(int64_t epoch_ms) const;
 
@@ -87,8 +92,11 @@ class WlTerminal : public Component {
   Check server_{Check::UNKNOWN};
   Check key_{Check::UNKNOWN};
   int64_t next_health_ms_{0};
-  int64_t next_key_check_ms_{0};
+  int64_t next_state_ms_{0};
   int64_t last_contact_ms_{0};  // UTC
+
+  bool card_setup_{false};
+  std::string setup_uid_;  // held up in card setup, not sent yet
 
   std::string sent_uid_;
   // The scan whose answer the person is waiting for

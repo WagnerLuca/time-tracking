@@ -2,7 +2,7 @@
 	/**
 	 * Admin panel for the organization's terminals (e.g. an RFID scanner): API keys (the
 	 * plaintext key is shown once, right after creation; the key's name is the terminal name),
-	 * unknown scanned cards to assign, and the punch protocol. A key can only punch members
+	 * whether the terminal is online, card setup mode, unknown scanned cards to assign, and the punch protocol. A key can only punch members
 	 * in/out by card via POST /api/v1/terminal/punch (docs/TERMINAL.md).
 	 */
 	import { apiKeysApi } from '$lib/apiClient';
@@ -12,6 +12,7 @@
 	import { confirmDialog } from '$lib/stores/confirm.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import type { ApiKeyResponse, OrganizationMemberResponse } from '$lib/api';
+	import CardSetup from './terminal/CardSetup.svelte';
 	import UnknownCards from './terminal/UnknownCards.svelte';
 	import PunchLog from './terminal/PunchLog.svelte';
 
@@ -28,11 +29,56 @@
 	let renameValue = $state('');
 	let renameSaving = $state(false);
 	let punchLog = $state<ReturnType<typeof PunchLog>>();
+	let unknownCards = $state<ReturnType<typeof UnknownCards>>();
+	let setupId = $state<number | null>(null);
+	let startingId = $state<number | null>(null);
+	const setupKey = $derived(keys.find((k) => k.id === setupId));
 	const fieldId = $props.id();
 
 	$effect(() => {
-		if (orgSlug) load();
+		if (!orgSlug) return;
+		setupId = null;
+		// A setup that is still running opens again after a reload
+		load().then(() => (setupId ??= keys.find((k) => k.cardSetupActive)?.id ?? null));
+		const timer = setInterval(() => {
+			if (document.visibilityState === 'visible') refresh();
+		}, 15_000);
+		return () => clearInterval(timer);
 	});
+
+	/** Online state and running setups, without a spinner; a failure shows on the next real load. */
+	async function refresh() {
+		const slug = orgSlug;
+		try {
+			const { data } = await apiKeysApi.apiV1OrganizationsSlugApiKeysGet(slug);
+			if (slug === orgSlug) keys = data;
+		} catch {
+			// next time
+		}
+	}
+
+	async function startSetup(key: ApiKeyResponse) {
+		if (!key.id) return;
+		if (!key.cardSetupActive) {
+			startingId = key.id;
+			try {
+				await apiKeysApi.apiV1OrganizationsSlugApiKeysKeyIdCardSetupPost(orgSlug, key.id);
+			} catch (err) {
+				toast.error(err, t('orgSettings.cardSetup.startFailed'));
+				return;
+			} finally {
+				startingId = null;
+			}
+			refresh();
+		}
+		setupId = key.id;
+	}
+
+	function setupChanged() {
+		refresh();
+		unknownCards?.load();
+		punchLog?.load();
+	}
 
 	async function load() {
 		loading = true;
@@ -158,8 +204,8 @@
 			{:else}
 				<ul class="divide-y divide-base-300">
 					{#each keys as key (key.id)}
-						<li class="flex items-center justify-between gap-3 py-2">
-							<div class="min-w-0 flex-1">
+						<li class="flex items-center justify-between gap-x-3 gap-y-1 py-2 flex-wrap" data-testid="terminal-row">
+							<div class="min-w-[12rem] flex-1">
 								{#if renamingId === key.id}
 									<form class="flex gap-2 flex-wrap" onsubmit={saveRename}>
 										<label for="{fieldId}-rename-{key.id}" class="sr-only">{t('orgSettings.apiKeys.keyName')}</label>
@@ -168,17 +214,31 @@
 										<button type="button" class="btn btn-ghost btn-xs" onclick={() => (renamingId = null)} disabled={renameSaving}>{t('common.cancel')}</button>
 									</form>
 								{:else}
-									<div class="text-sm font-medium break-words">{key.name}</div>
+									<div class="text-sm font-medium break-words">
+										{key.name}
+										<span class="badge badge-sm ml-1 {key.isOnline ? 'badge-success' : 'badge-ghost'}">{key.isOnline ? t('orgSettings.cardSetup.online') : t('orgSettings.cardSetup.offline')}</span>
+									</div>
 								{/if}
 								<div class="text-xs text-base-content/70">
 									<code>{key.keyPrefix}…</code> · {t('orgSettings.apiKeys.createdAgo', { time: formatTimeAgo(key.createdAt) })} ·
 									{key.lastUsedAt ? t('orgSettings.apiKeys.lastUsed', { time: formatTimeAgo(key.lastUsedAt) }) : t('orgSettings.apiKeys.neverUsed')}
+									{#if !key.isOnline && key.lastSeenAt}· {t('orgSettings.cardSetup.lastSeen', { time: formatTimeAgo(key.lastSeenAt) })}{/if}
 								</div>
 							</div>
-							{#if renamingId !== key.id}
-								<button class="btn btn-ghost btn-xs shrink-0" onclick={() => startRename(key)}>{t('orgSettings.apiKeys.rename')}</button>
-							{/if}
-							<button class="btn btn-ghost btn-xs text-error shrink-0" disabled={revokingId === key.id} onclick={() => revoke(key)}>{revokingId === key.id ? t('orgSettings.apiKeys.revoking') : t('orgSettings.apiKeys.revoke')}</button>
+							<div class="flex flex-wrap gap-1">
+								{#if key.id !== setupId || !setupKey}
+									<button
+										class="btn btn-xs shrink-0"
+										disabled={startingId != null || (!key.isOnline && !key.cardSetupActive)}
+										title={key.isOnline || key.cardSetupActive ? undefined : t('orgSettings.cardSetup.needsOnline')}
+										onclick={() => startSetup(key)}>{key.cardSetupActive ? t('orgSettings.cardSetup.open') : t('orgSettings.cardSetup.start')}</button
+									>
+								{/if}
+								{#if renamingId !== key.id}
+									<button class="btn btn-ghost btn-xs shrink-0" onclick={() => startRename(key)}>{t('orgSettings.apiKeys.rename')}</button>
+								{/if}
+								<button class="btn btn-ghost btn-xs text-error shrink-0" disabled={revokingId === key.id} onclick={() => revoke(key)}>{revokingId === key.id ? t('orgSettings.apiKeys.revoking') : t('orgSettings.apiKeys.revoke')}</button>
+							</div>
 						</li>
 					{/each}
 				</ul>
@@ -186,6 +246,12 @@
 		</div>
 	</div>
 
-	<UnknownCards {orgSlug} {members} onassigned={() => punchLog?.load()} />
+	{#if setupKey}
+		{#key setupKey.id}
+			<CardSetup {orgSlug} terminal={setupKey} {members} onassigned={() => unknownCards?.load()} onchanged={setupChanged} onclose={() => (setupId = null)} />
+		{/key}
+	{/if}
+
+	<UnknownCards bind:this={unknownCards} {orgSlug} {members} onassigned={() => punchLog?.load()} />
 	<PunchLog bind:this={punchLog} {orgSlug} />
 </section>

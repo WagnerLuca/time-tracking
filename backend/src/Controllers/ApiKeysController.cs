@@ -24,10 +24,12 @@ public class ApiKeysController : OrganizationBaseController
     public const string ApiKeyHeader = "X-Api-Key";
 
     private readonly IApiKeyService _service;
+    private readonly ICardSetupService _cardSetup;
 
-    public ApiKeysController(IApiKeyService service)
+    public ApiKeysController(IApiKeyService service, ICardSetupService cardSetup)
     {
         _service = service;
+        _cardSetup = cardSetup;
     }
 
     /// <summary>List the organization's API keys (admins only). Secrets are never returned.</summary>
@@ -60,6 +62,30 @@ public class ApiKeysController : OrganizationBaseController
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteApiKey(string slug, int keyId)
         => ToResponse(await _service.DeleteAsync(slug, keyId));
+
+    /// <summary>Card setup mode of a terminal and the cards held up in its latest setup (admins only).</summary>
+    [HttpGet("organizations/{slug}/api-keys/{keyId}/card-setup")]
+    [RequireOrgRole(OrganizationRole.Admin)]
+    [ProducesResponseType(typeof(CardSetupResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCardSetup(string slug, int keyId)
+        => ToResponse(await _cardSetup.GetAsync(slug, keyId));
+
+    /// <summary>
+    /// Switch a terminal to card setup (admins only): cards held up are listed instead of booked, until it is finished
+    /// or no new card came for 10 minutes. While it is on, this only extends it.
+    /// </summary>
+    [HttpPost("organizations/{slug}/api-keys/{keyId}/card-setup")]
+    [RequireOrgRole(OrganizationRole.Admin)]
+    [ProducesResponseType(typeof(CardSetupResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> StartCardSetup(string slug, int keyId)
+        => ToResponse(await _cardSetup.StartAsync(slug, keyId));
+
+    /// <summary>Finish card setup (admins only): the terminal books again. Cards without a member stay under the unknown cards.</summary>
+    [HttpDelete("organizations/{slug}/api-keys/{keyId}/card-setup")]
+    [RequireOrgRole(OrganizationRole.Admin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> FinishCardSetup(string slug, int keyId)
+        => ToResponse(await _cardSetup.FinishAsync(slug, keyId));
 
     /// <summary>A member's terminal cards (admins only); only the last characters of each card value.</summary>
     [HttpGet("organizations/{slug}/members/{memberId}/cards")]
@@ -122,4 +148,24 @@ public class ApiKeysController : OrganizationBaseController
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Punch([FromBody] PunchRequest request, [FromHeader(Name = ApiKeyHeader)] string? apiKey)
         => ToResponse(await _service.PunchAsync(apiKey, request));
+
+    /// <summary>What the terminal should be doing (<c>X-Api-Key</c> header); terminals ask every few seconds.</summary>
+    [HttpGet("terminal/state")]
+    [AllowAnonymous]
+    [EnableRateLimiting("Terminal")]
+    [ProducesResponseType(typeof(TerminalStateResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> TerminalState([FromHeader(Name = ApiKeyHeader)] string? apiKey)
+        => ToResponse(await _cardSetup.StateAsync(apiKey));
+
+    /// <summary>A card held up in card setup mode (<c>X-Api-Key</c> header). Never books; 409 when the mode is off.</summary>
+    [HttpPost("terminal/card-setup")]
+    [AllowAnonymous]
+    [EnableRateLimiting("Terminal")]
+    [ProducesResponseType(typeof(SetupScanResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SetUpCard([FromBody] SetupScanRequest request, [FromHeader(Name = ApiKeyHeader)] string? apiKey)
+        => ToResponse(await _cardSetup.ScanAsync(apiKey, request));
 }

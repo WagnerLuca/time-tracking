@@ -68,7 +68,8 @@ static const char *name(ScanResult r) {
 static const char *name(Screen s) {
   static const char *const NAMES[] = {"started",     "stopped",  "closed_failure", "unknown_card", "unknown_card_later",
                                       "card_blocked", "use_app_2fa", "use_app",     "month_closed", "not_booked",
-                                      "read_error",  "not_configured", "saved"};
+                                      "read_error",  "not_configured", "card_setup", "saved"};
+  static_assert(sizeof(NAMES) / sizeof(NAMES[0]) == static_cast<size_t>(Screen::SAVED) + 1);
   return NAMES[static_cast<int>(s)];
 }
 

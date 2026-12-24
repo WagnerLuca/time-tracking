@@ -19,6 +19,15 @@ public class ApiKey
     public int CreatedByUserId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? LastUsedAt { get; set; }
+    /// <summary>Last contact of the terminal, scan or not (stored about every 30 seconds).</summary>
+    public DateTime? LastSeenAt { get; set; }
+
+    /// <summary>Start of the latest card setup (<see cref="Services.CardSetupService"/>); stays after its end, for the list of its cards.</summary>
+    public DateTime? CardSetupStartedAt { get; set; }
+    /// <summary>When the card setup ends by itself, or ended.</summary>
+    public DateTime? CardSetupEndsAt { get; set; }
 
     public Organization Organization { get; set; } = null!;
+
+    public bool IsSettingUpCards(DateTime nowUtc) => CardSetupStartedAt != null && CardSetupEndsAt > nowUtc;
 }

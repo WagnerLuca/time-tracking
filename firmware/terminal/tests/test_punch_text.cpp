@@ -44,6 +44,11 @@ static void every_screen() {
     for (int p = 1; p <= static_cast<int>(Problem::READER); p++)
       complete(problem_view(static_cast<Problem>(p), lang));
     complete(reading_view(lang));
+    for (int r = 0; r <= static_cast<int>(SetupResult::FAILED); r++) {
+      const View view = setup_view(static_cast<SetupResult>(r), 12, lang);
+      complete(view);
+      CHECK(view.time == (r == static_cast<int>(SetupResult::NUMBERED) ? "12" : ""));
+    }
   }
   CHECK(problem_line(Problem::NONE, Lang::DE).empty());
 }

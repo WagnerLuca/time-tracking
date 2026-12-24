@@ -183,6 +183,8 @@ public static class ErrorCodes
         ["Missing API key."] = "terminal.invalidKey",
         ["Invalid API key."] = "terminal.invalidKey",
         ["Unknown card."] = "terminal.unknownCard",
+        ["This terminal is setting up cards. Nothing was booked."] = "terminal.cardSetup",
+        ["This terminal is not setting up cards."] = "terminal.setupEnded",
         ["This card is blocked."] = "terminal.cardBlocked",
         ["Too many unknown cards were scanned. Try again later."] = "terminal.tooManyUnknown",
         ["The double-scan window must be between 5 and 600 seconds."] = "terminal.doubleScanRange",

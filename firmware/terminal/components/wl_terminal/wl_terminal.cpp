@@ -22,6 +22,7 @@ static constexpr int64_t LATE_ANSWER_MS = 10000;  // afterwards nobody is standi
 static constexpr int64_t NTP_WAIT_MS = 30000;     // then the server's clock has to do
 static constexpr int64_t HEALTH_OK_MS = 5 * 60000;
 static constexpr int64_t HEALTH_FAILED_MS = 60000;
+static constexpr int64_t STATE_MS = 5000;  // how soon the terminal hears that an admin has started card setup
 static constexpr int64_t EARLIEST_CLOCK = 1767225600;  // 2026-01-01: anything before is a clock that was never set
 static constexpr const char *const PARTITION = "punchq";
 
@@ -89,6 +90,19 @@ void WlTerminal::scan(const std::string &uid) {
     this->show_(problem_view(Problem::WRONG_KEY, this->lang_));
     return;
   }
+  if (this->card_setup_) {
+    std::string card;
+    const ScanResult result = check_card(uid, card);
+    this->shown_seq_ = 0;
+    if (result != ScanResult::QUEUED) {
+      this->show_(refused_scan_view(result, this->lang_));
+      return;
+    }
+    this->setup_uid_ = card;
+    this->show_(reading_view(this->lang_));
+    this->send_next_();
+    return;
+  }
   const int64_t now = utc_ms();
   const ScanResult result = this->queue_->scan(uid, now, this->clock_valid_());
   if (result != ScanResult::QUEUED) {
@@ -127,6 +141,21 @@ void WlTerminal::set_server_state_(Check state) {
   if (state == Check::OK && this->server_ == Check::FAILED)
     this->queue_->wake();  // reachable again: do not sit out a five-minute wait
   this->server_ = state;
+  // Without the server there is no setup, and nobody would notice its end: back to normal, scans are kept
+  if (state == Check::FAILED)
+    this->set_card_setup_(false);
+}
+
+void WlTerminal::set_card_setup_(bool on) {
+  if (!on && !this->setup_uid_.empty()) {
+    this->setup_uid_.clear();
+    this->show_(setup_view(SetupResult::FAILED, 0, this->lang_));
+  }
+  if (on != this->card_setup_) {
+    ESP_LOGI(TAG, "Card setup %s", on ? "on" : "off");
+    this->card_setup_ = on;
+    this->change_trigger_.trigger();
+  }
 }
 
 void WlTerminal::loop() {
@@ -136,9 +165,11 @@ void WlTerminal::loop() {
     this->online_ = online;
     this->online_since_ms_ = now;
     this->next_health_ms_ = now;
-    this->next_key_check_ms_ = now;
+    this->next_state_ms_ = now;
     if (online)
       this->queue_->wake();
+    else
+      this->set_card_setup_(false);
     this->change_trigger_.trigger();
   }
 
@@ -169,6 +200,11 @@ void WlTerminal::send_next_() {
   if (!this->online_ || !this->storage_ok_)
     return;
   const int64_t now = mono_ms();
+  if (!this->setup_uid_.empty()) {
+    if (this->http_.send({SETUP_SCAN, "/api/v1/terminal/card-setup", R"({"badgeId":")" + this->setup_uid_ + "\"}"}))
+      this->setup_uid_.clear();
+    return;
+  }
   if (this->key_ != Check::FAILED && this->clock_valid_() && this->queue_->wait_ms(now) == 0) {
     HttpJob job{PUNCH, "/api/v1/terminal/punch", ""};
     // Only take a request out of the queue when the sender is free
@@ -191,10 +227,10 @@ void WlTerminal::send_next_() {
       this->next_health_ms_ = now + HEALTH_FAILED_MS;
     return;
   }
-  if (this->key_ == Check::UNKNOWN && this->server_ == Check::OK && now >= this->next_key_check_ms_) {
-    // An empty card is refused before anything is booked, but only after the key was accepted
-    if (this->http_.send({KEY_CHECK, "/api/v1/terminal/punch", R"({"badgeId":":"})"}))
-      this->next_key_check_ms_ = now + HEALTH_FAILED_MS;
+  // Also checks the key, and finds out quickly when the server is gone
+  if (this->key_ != Check::FAILED && this->server_ == Check::OK && now >= this->next_state_ms_) {
+    if (this->http_.send({STATE, "/api/v1/terminal/state", ""}))
+      this->next_state_ms_ = now + HEALTH_FAILED_MS;
   }
 }
 
@@ -213,18 +249,61 @@ static Answer read_answer(const HttpReply &reply, JsonDocument &doc) {
 }
 
 void WlTerminal::handle_(const HttpReply &reply) {
-  ESP_LOGD(TAG, "Job %d: HTTP %d in %" PRIu32 " ms", reply.kind, reply.status, reply.took_ms);
+  // Every few seconds: only worth a line when something is wrong
+  if (reply.kind != STATE || reply.status != 200)
+    ESP_LOGD(TAG, "Job %d: HTTP %d in %" PRIu32 " ms", reply.kind, reply.status, reply.took_ms);
   if (reply.kind == HEALTH) {
     this->handle_health_(reply);
   } else if (reply.kind == PUNCH) {
     this->handle_punch_(reply);
+  } else if (reply.kind == SETUP_SCAN) {
+    this->handle_setup_scan_(reply);
   } else {
-    JsonDocument doc;
-    const Answer answer = read_answer(reply, doc);
-    if (answer.problem_json && answer.code == "terminal.cardRequired")
-      this->key_ = Check::OK;
-    else if (answer.problem_json && answer.status == 401 && answer.code == "terminal.invalidKey")
-      this->key_ = Check::FAILED;
+    this->handle_state_(reply);
+  }
+}
+
+static bool key_refused(const Answer &answer) {
+  return answer.problem_json && answer.status == 401 && answer.code == "terminal.invalidKey";
+}
+
+void WlTerminal::handle_state_(const HttpReply &reply) {
+  JsonDocument doc;
+  const Answer answer = read_answer(reply, doc);
+  if (answer.status == 200 && doc["cardSetup"].is<bool>()) {
+    if (this->key_ != Check::OK)
+      ESP_LOGI(TAG, "Key accepted");
+    this->key_ = Check::OK;
+    this->set_server_state_(Check::OK);
+    this->set_card_setup_(doc["cardSetup"].as<bool>());
+    this->next_state_ms_ = mono_ms() + STATE_MS;
+  } else if (key_refused(answer)) {
+    this->key_ = Check::FAILED;
+    this->set_card_setup_(false);
+  } else if (answer.status < 400 || answer.status >= 500) {
+    this->next_health_ms_ = mono_ms();  // no answer, a proxy or a guest Wi-Fi page: the health check decides
+  }
+}
+
+void WlTerminal::handle_setup_scan_(const HttpReply &reply) {
+  JsonDocument doc;
+  const Answer answer = read_answer(reply, doc);
+  ESP_LOGI(TAG, "Card setup: HTTP %d %s", answer.status, answer.code.c_str());
+  if (answer.status == 200 && doc["alreadyAssigned"].is<bool>()) {
+    const int number = doc["number"] | 0;
+    const bool assigned = doc["alreadyAssigned"].as<bool>() || number <= 0;
+    this->show_(setup_view(assigned ? SetupResult::ASSIGNED : SetupResult::NUMBERED, number, this->lang_));
+  } else if (answer.problem_json && answer.code == "terminal.setupEnded") {
+    this->set_card_setup_(false);
+    this->show_(setup_view(SetupResult::ENDED, 0, this->lang_));
+  } else if (key_refused(answer)) {
+    this->key_ = Check::FAILED;
+    this->set_card_setup_(false);
+    this->show_(problem_view(Problem::WRONG_KEY, this->lang_));
+  } else {
+    this->show_(setup_view(SetupResult::FAILED, 0, this->lang_));
+    if (answer.status < 400 || answer.status >= 500)
+      this->next_health_ms_ = mono_ms();
   }
 }
 
@@ -236,6 +315,8 @@ void WlTerminal::handle_health_(const HttpReply &reply) {
   const bool healthy = std::string(doc["status"] | "") == "healthy";
   this->set_server_state_(healthy ? Check::OK : Check::FAILED);
   this->next_health_ms_ = mono_ms() + (healthy ? HEALTH_OK_MS : HEALTH_FAILED_MS);
+  if (healthy)  // it was asked because the state was not to be had
+    this->next_state_ms_ = std::min(this->next_state_ms_, mono_ms() + STATE_MS);
   if (!healthy || this->clock_valid_())
     return;
   if (mono_ms() - this->online_since_ms_ < NTP_WAIT_MS) {
@@ -270,9 +351,17 @@ void WlTerminal::handle_punch_(const HttpReply &reply) {
   ESP_LOGI(TAG, "Scan %" PRIu32 ": HTTP %d %s%s, %u waiting", outcome.seq, answer.status, answer.action.c_str(),
            answer.code.c_str(), (unsigned) this->queue_->waiting());
 
+  if (outcome.screen == Screen::CARD_SETUP)
+    this->set_card_setup_(true);
   // Only the latest card's person can still be standing here
   if (outcome.seq != this->shown_seq_ || mono_ms() - this->shown_since_ms_ > LATE_ANSWER_MS)
     return;
+  if (outcome.screen == Screen::CARD_SETUP) {
+    // The server switched before the terminal had asked again: the same card counts for the setup
+    this->shown_seq_ = 0;
+    this->setup_uid_ = this->sent_uid_;
+    return;
+  }
   if (outcome.screen == Screen::SAVED) {
     if (this->shown_saved_)
       return;

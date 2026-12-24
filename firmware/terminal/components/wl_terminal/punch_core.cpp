@@ -25,6 +25,7 @@ std::optional<Screen> refusal(const Answer &a) {
       {403, "org.twoFactorRequired", Screen::USE_APP_2FA},
       {409, "terminal.timerElsewhere", Screen::USE_APP},
       {409, "period.closed", Screen::MONTH_CLOSED},
+      {409, "terminal.cardSetup", Screen::CARD_SETUP},
       {409, "terminal.outOfOrder", Screen::NOT_BOOKED},
       {409, "entry.overlap", Screen::NOT_BOOKED},
       {409, "timer.alreadyRunning", Screen::NOT_BOOKED},
@@ -67,6 +68,13 @@ std::string normalize_uid(const std::string &uid) {
   }
   // ISO 14443: 4, 7 or 10 bytes
   return out.size() == 8 || out.size() == 14 || out.size() == 20 ? out : "";
+}
+
+ScanResult check_card(const std::string &uid, std::string &card) {
+  card = normalize_uid(uid);
+  if (card.empty())
+    return ScanResult::READ_ERROR;
+  return card.size() == 8 && starts_with(card, "08") ? ScanResult::PHONE : ScanResult::QUEUED;
 }
 
 std::string iso_utc(int64_t epoch_ms) {
@@ -127,11 +135,9 @@ bool PunchQueue::begin() {
 }
 
 ScanResult PunchQueue::scan(const std::string &uid, int64_t now_ms, bool clock_valid) {
-  const std::string card = normalize_uid(uid);
-  if (card.empty())
-    return ScanResult::READ_ERROR;
-  if (card.size() == 8 && starts_with(card, "08"))
-    return ScanResult::PHONE;
+  std::string card;
+  if (const ScanResult result = check_card(uid, card); result != ScanResult::QUEUED)
+    return result;
   if (!clock_valid)
     return ScanResult::NO_CLOCK;
   if (!this->ready_)
