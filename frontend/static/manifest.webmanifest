@@ -20,8 +20,7 @@
 		{ "src": "/icons/icon-monochrome-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
 	],
 	"shortcuts": [
-		{ "name": "Timer starten/stoppen", "short_name": "Timer", "url": "/time", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-		{ "name": "Verlauf", "url": "/history", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+		{ "name": "Timer starten/stoppen", "short_name": "Timer", "url": "/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
 		{ "name": "Teamkalender", "short_name": "Team", "url": "/team", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
 	]
 }

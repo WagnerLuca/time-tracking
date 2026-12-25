@@ -59,19 +59,6 @@ export const de = {
 		withoutOrg: 'Ohne Organisation fortfahren'
 	},
 	tabs: {
-		label: 'Organisation',
-		back: '← Zurück zu den Organisationen',
-		general: 'Allgemein',
-		schedule: 'Mein Arbeitszeitmodell',
-		members: 'Mitglieder',
-		groups: 'Gruppen',
-		chart: 'Organigramm',
-		absences: 'Abwesenheiten',
-		holidays: 'Feiertage',
-		settings: 'Regeln & Sichtbarkeit',
-		rules: 'Regeln',
 		terminal: 'Terminal',
-		export: 'Export',
-		usage: 'Nutzung'
 	}
 };

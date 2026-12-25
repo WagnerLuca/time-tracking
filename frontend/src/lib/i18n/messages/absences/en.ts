@@ -1,6 +1,9 @@
 import type { de } from './de';
 
 export const en: typeof de = {
+	hintSelect: 'Click: select day',
+	hintOpen: 'Right-click or long press: edit day/absence',
+	dayDetails: 'Day details',
 	title: 'Absences',
 	notFound: 'Organization not found.',
 	loadOrgFailed: 'Could not load the organization.',
@@ -9,12 +12,6 @@ export const en: typeof de = {
 	refreshFailed: 'Could not refresh vacation balances.',
 	loadHolidaysFailed: 'Could not load holidays.',
 	loadFailed: 'Could not load absences.',
-	intro: {
-		admin: 'Calendar overview of absences and vacation days across all members. Right-click (or long-press) a day to add an absence.',
-		request: 'Calendar overview of absences visible to you. Right-click (or long-press) a day to request an absence – a group or org admin approves it.',
-		self: 'Calendar overview of absences visible to you. Right-click (or long-press) a day to add your own absence.',
-		readOnly: 'Calendar overview of absences visible to you.'
-	},
 	noOthers: "Your organization doesn't show you other people's absences – you only see your own here.",
 	deleteTitle: 'Delete absence?',
 	deleteLabel: 'Delete absence',
@@ -40,6 +37,7 @@ export const en: typeof de = {
 		vacationHint: 'Vacation colours vary by person'
 	},
 	balance: {
+		value: 'how much everyone has left',
 		title: 'Vacation days balance',
 		taken: 'Taken',
 		planned: 'Planned',
@@ -51,6 +49,7 @@ export const en: typeof de = {
 		left: '{remaining} left'
 	},
 	list: {
+		value: 'search and delete',
 		title: 'Absence list',
 		year: 'Year',
 		member: 'Member',

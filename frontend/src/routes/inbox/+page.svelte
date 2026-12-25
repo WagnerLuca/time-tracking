@@ -11,9 +11,9 @@
 	import { invalidateOrgDetail } from '$lib/stores/orgDetail';
 	import { requestsApi } from '$lib/apiClient';
 	import type { NotificationResponse, OrgRequestResponse } from '$lib/api';
-	import { coreHoursNotice, notificationTarget, vacationExpiryNotice } from '$lib/utils/notifications';
+	import { noticeTarget, noticeText, noticeTitle } from '$lib/utils/noticeTexts';
 	import { dateKey } from '$lib/utils/dateHelpers';
-	import { formatDate, formatDateTime, formatNumber, formatRequestStatus, formatRequestType, formatTimeAgo, parseRequestData, statusBadgeClass } from '$lib/utils/formatters';
+	import { formatDateTime, formatRequestStatus, formatRequestType, formatTimeAgo, parseRequestData, statusBadgeClass } from '$lib/utils/formatters';
 	import { t } from '$lib/i18n';
 	import DeclineForm from '$lib/components/DeclineForm.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
@@ -95,40 +95,7 @@
 		}
 	}
 
-	function noticeTitle(n: NotificationResponse): string {
-		switch (n.type) {
-			case 'FailureEntry': return t('nav.notifications.failureTitle');
-			case 'TimerReminder': return t('nav.notifications.reminderTitle');
-			case 'SettingsChanged': return t('nav.notifications.settingsTitle');
-			case 'CoreHoursViolation': return t('nav.notifications.coreHoursTitle');
-			case 'VacationExpiry': return t('nav.notifications.vacationExpiryTitle');
-			default: return n.title ?? '';
-		}
-	}
-
-	function noticeText(n: NotificationResponse, date: string | null): string {
-		if (n.type === 'FailureEntry') return date ? t('nav.notifications.failureStarted', { date: formatDate(date) }) : t('nav.notifications.failureCorrect');
-		if (n.type === 'TimerReminder') return t('nav.notifications.reminderText');
-		if (n.type === 'CoreHoursViolation') {
-			const { date: day, name, late } = coreHoursNotice(n, auth.user?.id);
-			const d = day ? formatDate(day) : '';
-			const text = name ? t('nav.notifications.coreHoursOther', { name, date: d }) : t('nav.notifications.coreHoursOwn', { date: d });
-			return late ? `${text} ${t('nav.notifications.coreHoursLate')}` : text;
-		}
-		if (n.type === 'VacationExpiry') {
-			const v = vacationExpiryNotice(n.message);
-			if (v) return t('nav.notifications.vacationExpiryText', { left: formatNumber(v.left), lapsing: formatNumber(v.lapsing), date: formatDate(v.date) });
-		}
-		return n.message ?? '';
-	}
-
-	function noticeTarget(n: NotificationResponse) {
-		if (n.type === 'SettingsChanged') {
-			const slug = orgContext.organizations.find((o) => o.organizationId === n.organizationId)?.slug;
-			return { href: slug ? `/organizations/${slug}/settings` : null, date: null };
-		}
-		return notificationTarget(n, inbox.failures, auth.user?.id, (id) => orgContext.organizations.find((o) => o.organizationId === id)?.slug);
-	}
+	const slugOf = (id: number) => orgContext.organizations.find((o) => o.organizationId === id)?.slug;
 
 	async function markDone(n: NotificationResponse) {
 		try {
@@ -217,7 +184,7 @@
 							<p class="m-0 font-semibold text-error">{t('inbox.fix.failure', { date: f.startTime ? formatDateTime(f.startTime) : '' })}</p>
 							<p class="m-0 text-xs text-base-content/70">{f.description ? `${f.description} · ` : ''}{t('inbox.fix.failureHint')}</p>
 						</div>
-						<a class="btn btn-sm btn-primary max-sm:w-full" href={day ? `/history?date=${day}&entry=${f.id}` : '/history'}>{t('inbox.fix.correct')}</a>
+						<a class="btn btn-sm btn-primary max-sm:w-full" href={day ? `/?date=${day}&entry=${f.id}` : '/'}>{t('inbox.fix.correct')}</a>
 					</li>
 				{/each}
 			</ul>
@@ -229,11 +196,11 @@
 			<h2 id="inbox-notices" class="text-base font-semibold mb-2">{t('inbox.notices.title')}</h2>
 			<ul class="flex flex-col gap-2 m-0 p-0 list-none">
 				{#each inbox.notices as n (n.id)}
-					{@const target = noticeTarget(n)}
+					{@const target = noticeTarget(n, inbox.failures, auth.user?.id, slugOf)}
 					<li class="card flex-row flex-wrap items-center justify-between gap-3 border border-base-300 bg-base-100 p-4 border-l-4 {n.type === 'CoreHoursViolation' || n.type === 'TimerReminder' ? 'border-l-warning' : 'border-l-info'}">
 						<div class="min-w-0 flex-1">
 							<p class="m-0 font-semibold">{noticeTitle(n)}</p>
-							<p class="m-0 text-sm text-base-content/70 break-words">{noticeText(n, target.date)}</p>
+							<p class="m-0 text-sm text-base-content/70 break-words">{noticeText(n, target.date, auth.user?.id)}</p>
 							<p class="m-0 text-xs text-base-content/70">{formatTimeAgo(n.createdAt)}</p>
 						</div>
 						<div class="flex gap-2 max-sm:w-full">

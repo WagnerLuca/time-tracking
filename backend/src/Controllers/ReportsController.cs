@@ -43,6 +43,22 @@ public class ReportsController : OrganizationBaseController
     }
 
     /// <summary>
+    /// A member's balance at the end of every day of a range, for the trend chart. Same permissions as the balance.
+    /// </summary>
+    /// <param name="slug">Organization URL slug.</param>
+    /// <param name="memberId">Target member user ID.</param>
+    /// <param name="from">First local day (default: 12 weeks before <paramref name="to"/>).</param>
+    /// <param name="to">Last local day (default and at the latest: yesterday).</param>
+    [HttpGet("{slug}/members/{memberId}/balance/history")]
+    [RequireOrgRole]
+    [ProducesResponseType(typeof(List<BalancePoint>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetBalanceHistory(string slug, int memberId, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to)
+    {
+        if (GetCurrentUserId() is not int callerId) return Unauthorized();
+        return ToResponse(await _reportService.GetBalanceHistoryAsync(slug, callerId, memberId, from, to));
+    }
+
+    /// <summary>
     /// Downloads a day-by-day PDF report for one calendar month.
     /// </summary>
     [HttpGet("{slug}/members/{memberId}/reports/monthly")]

@@ -5,13 +5,18 @@
 	import { page } from '$app/state';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
-	import { t } from '$lib/i18n';
+	import { t, tp } from '$lib/i18n';
 	import { workScheduleApi, absenceDayApi, notificationsApi, groupApi } from '$lib/apiClient';
 	import { extractErrorMessage, getErrorStatus } from '$lib/utils/errorHandler';
+	import { formatNumber, holidayRegionLabel } from '$lib/utils/formatters';
+	import { vacationTotal } from '$lib/utils/vacation';
 	import { isOrgAdmin, ruleMode } from '$lib/utils/orgRules';
 	import WorkSchedulePlan from '$lib/components/WorkSchedulePlan.svelte';
 	import InitialOvertimeEditor from '$lib/components/InitialOvertimeEditor.svelte';
 	import MemberVacation from '$lib/components/member/MemberVacation.svelte';
+	import MemberPermissions from '$lib/components/member/MemberPermissions.svelte';
+	import CompanySettings from '$lib/components/CompanySettings.svelte';
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import MemberAbsences from '$lib/components/member/MemberAbsences.svelte';
 	import type {
 		OrganizationDetailResponse,
@@ -28,6 +33,7 @@
 
 	let workSchedule = $state<WorkScheduleResponse | null>(null);
 	let scheduleError = $state('');
+	let scheduleLoaded = $state(false);
 	let perms = $state<EffectivePermissionsResponse | null>(null);
 	let absenceTypes = $state<AbsenceTypeDefinitionResponse[]>([]);
 
@@ -84,6 +90,7 @@
 			workSchedule = null;
 			if (getErrorStatus(err) !== 404) scheduleError = extractErrorMessage(err, t('orgHome.scheduleFailed'));
 		}
+		scheduleLoaded = true;
 	}
 
 	async function loadPerms() {
@@ -133,58 +140,41 @@
 	<title>{t('common.pageTitle', { page: org?.name ?? t('orgHome.fallbackName') })}</title>
 </svelte:head>
 
-<div class="max-w-5xl mx-auto px-4 sm:px-6 pb-6">
+<div class="mx-auto max-w-160">
 	{#if loading}
 		<Skeleton />
 	{:else if error}
 		<div class="alert alert-error">{error}</div>
 	{:else if org}
-			<div class="flex items-start justify-between gap-3 mb-2 flex-wrap">
-				<div class="min-w-0">
-					<h1 class="text-2xl font-bold text-base-content break-words">{org.name}</h1>
-					<span class="text-base-content/70 text-sm">/{org.slug}</span>
-				</div>
+		<h1 class="m-0 mb-1 text-2xl font-semibold break-words">{org.name}</h1>
+		{#if org.description}<p class="m-0 text-base-content/75 break-words">{org.description}</p>{/if}
+		<!-- Only http(s) becomes a link: a javascript:/data: URL must never be clickable -->
+		{#if org.website && /^https?:\/\//i.test(org.website)}
+			<a href={org.website} target="_blank" rel="noopener noreferrer" class="quiet-link break-all">{org.website}</a>
+		{/if}
+
+		{#if settingsNotificationIds.length > 0}
+			<div role="status" class="my-4 flex flex-wrap items-center gap-3 rounded-box bg-base-200 p-4">
+				<p class="m-0 flex-1">{t('orgHome.rulesChangedBefore')} <a href="/organizations/{orgSlug}/settings" class="link font-semibold" onclick={dismissSettingsNotifications}>{t('orgHome.rulesChangedLink')}</a>{t('orgHome.rulesChangedAfter')}</p>
+				<button type="button" class="btn" onclick={dismissSettingsNotifications}>{t('inbox.decisions.dismiss')}</button>
 			</div>
+		{/if}
 
-			{#if !isAdmin && org.memberTimeEntryVisibility}
-				<div class="alert alert-warning mb-4 text-sm">
-					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-					<span>{t('orgHome.visibilityWarning')}</span>
-				</div>
-			{/if}
+		{#if isAdmin}
+			<section class="mt-5"><CompanySettings {org} isOwner={myRole === 'Owner'} onsaved={reloadOrg} /></section>
+		{/if}
 
-			{#if settingsNotificationIds.length > 0}
-				<div class="alert alert-info mb-4 text-sm">
-					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-					<span>{t('orgHome.rulesChangedBefore')} <a href="/organizations/{orgSlug}/settings" class="link font-semibold" onclick={dismissSettingsNotifications}>{t('orgHome.rulesChangedLink')}</a>{t('orgHome.rulesChangedAfter')}</span>
-					<button type="button" class="btn btn-ghost btn-xs btn-circle ml-auto" aria-label={t('common.dismiss')} title={t('common.dismiss')} onclick={dismissSettingsNotifications}>✕</button>
-				</div>
-			{/if}
-
-			{#if org.description}
-				<p class="text-base-content/70 my-3">{org.description}</p>
-			{/if}
-			<!-- Only http(s) becomes a link: a javascript:/data: URL must never be clickable -->
-			{#if org.website && /^https?:\/\//i.test(org.website)}
-				<a href={org.website} target="_blank" rel="noopener noreferrer" class="link link-primary text-sm inline-block mb-4 break-all">{org.website}</a>
-			{/if}
-
-			<p class="text-base-content/70 text-sm mt-2 mb-5">{t('orgHome.intro')}</p>
-
-			{#if myMember}
-				<div class="flex flex-col gap-4">
+		{#if myMember}
+			<section class="mt-5" aria-label={t('company.mine.title')}>
+				{#if isAdmin}<h2 class="m-0 mt-10 mb-1 text-lg font-semibold">{t('company.mine.title')}</h2>{/if}
+				<UnfoldLine id="schedule" title={t('company.mine.schedule')} value={workSchedule?.weeklyWorkHours ? t('common.perWeek', { value: formatNumber(workSchedule.weeklyWorkHours) }) : scheduleLoaded ? t('company.mine.noSchedule') : ''}>
 					{#if scheduleError}<div class="alert alert-error text-sm">{scheduleError}</div>{/if}
 					<WorkSchedulePlan {orgSlug} mode={workSchedule?.workScheduleChangeMode} onchanged={loadSchedule} />
-					{#if workSchedule}
-						<InitialOvertimeEditor
-							{orgSlug}
-							hours={workSchedule.initialOvertimeHours ?? 0}
-							editable={workSchedule.initialOvertimeMode === 'Allowed'}
-							mode={workSchedule.initialOvertimeMode}
-							onsaved={loadSchedule}
-						/>
-					{/if}
+				</UnfoldLine>
+				<UnfoldLine id="my-vacation" title={t('company.mine.vacation')} value={vacationTotal(myMember) > 0 ? t('company.mine.vacationValue', { left: formatNumber(myMember.vacationDaysRemaining ?? 0), total: formatNumber(vacationTotal(myMember)) }) : t('company.mine.noVacation')}>
 					<MemberVacation {orgSlug} timeZone={org?.timeZone} member={myMember} canEdit={isAdmin} onchanged={reloadOrg} />
+				</UnfoldLine>
+				<UnfoldLine id="my-absences" title={t('company.mine.absences')} value={t('company.mine.absencesValue')}>
 					<MemberAbsences
 						{orgSlug}
 						userId={myMember.id!}
@@ -196,7 +186,31 @@
 						{absenceTypes}
 						onchanged={reloadOrg}
 					/>
-				</div>
-			{/if}
+				</UnfoldLine>
+				{#if workSchedule}
+					<UnfoldLine id="initial-overtime" title={t('schedule.overtime.title')} value={t('common.hoursShort', { value: formatNumber(workSchedule.initialOvertimeHours ?? 0, { signDisplay: 'exceptZero', maximumFractionDigits: 2 }) })}>
+						<InitialOvertimeEditor
+							{orgSlug}
+							hours={workSchedule.initialOvertimeHours ?? 0}
+							editable={workSchedule.initialOvertimeMode === 'Allowed'}
+							mode={workSchedule.initialOvertimeMode}
+							onsaved={loadSchedule}
+						/>
+					</UnfoldLine>
+				{/if}
+				{#if perms}
+					<UnfoldLine id="my-rules" title={t('company.mine.rules')} value={org.memberTimeEntryVisibility ? t('company.mine.adminsSee') : t('company.mine.adminsDont')}>
+						<MemberPermissions {orgSlug} {perms} isSelf canManage={isAdmin} />
+						{#if !isAdmin}<a class="quiet-link" href="/organizations/{orgSlug}/settings">{t('company.mine.allRules')}</a>{/if}
+					</UnfoldLine>
+				{/if}
+				{#if !isAdmin}
+					<UnfoldLine id="days-off" title={t('company.daysOff.title')} value={org.holidayRegion ? t('company.daysOff.value', { region: holidayRegionLabel(org.holidayRegion) }) : t('company.daysOff.none')} href="/organizations/{orgSlug}/holidays" />
+					<UnfoldLine id="people" title={t('company.people.title')} value={tp('orgs.members', org.members?.length ?? 0)} href="/organizations/{orgSlug}/members" />
+					<UnfoldLine id="groups" title={t('company.groups.title')} value={t('company.groups.value')} href="/organizations/{orgSlug}/groups" />
+					<UnfoldLine id="export" title={t('company.export.title')} value={t('company.export.value')} href="/organizations/{orgSlug}/export" />
+				{/if}
+			</section>
+		{/if}
 	{/if}
 </div>

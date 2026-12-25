@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { API, apiToken, login } from './helpers';
+import { API, apiToken, login, openEntry } from './helpers';
 
 /**
- * #57: the admin closes last month in Allgemein; Tom sees his entry there locked (no edit) and the
+ * #57: the admin closes last month in Auswertungen; Tom sees his entry there locked (no edit) and the
  * API refuses him; the admin corrects it with a reason and the entry's history shows it.
  * Last month is reopened and the entry deleted afterwards, so the spec stays re-runnable.
  */
@@ -44,10 +44,10 @@ test('closed periods: admin closes last month, member is locked out, admin edits
 		await tom.goto(`/history?date=${day}`);
 		const tomDetails = tom.getByTestId('day-details');
 		await expect(tomDetails.getByTestId('closed-day-notice')).toContainText('nur noch durch Admins');
-		const tomRow = tomDetails.locator('li', { hasText: note });
-		await expect(tomRow.getByTestId('closed-lock')).toHaveCount(1);
-		await expect(tomRow.getByRole('button', { name: 'Zeiteintrag bearbeiten' })).toHaveCount(0);
-		await expect(tom.locator(`[data-day="${day}"]`).getByTestId('closed-lock')).toHaveCount(1);
+		await expect(tomDetails.getByTestId('entry-row').filter({ hasText: note })).toBeVisible();
+		await expect(tomDetails.getByTestId('entry-row').getByRole('button')).toHaveCount(0);
+		await expect(tomDetails.getByTestId('entry-form')).toHaveCount(0);
+		await expect(tom.getByRole('region', { name: 'Kalender' }).getByTestId('closed-lock').first()).toBeVisible();
 		const refused = await request.put(`${API}/TimeTracking/${entryId}`, { headers: tomHeaders, data: { description: 'nope' } });
 		expect(refused.status()).toBe(409);
 		expect((await refused.json()).code).toBe('period.closed');
@@ -59,8 +59,7 @@ test('closed periods: admin closes last month, member is locked out, admin edits
 		await page.locator(`[data-day="${day}"]`).click();
 		const details = page.getByTestId('day-details');
 		await expect(details.getByTestId('closed-day-notice')).toContainText('fragen nach einem Grund');
-		const row = details.locator('li', { hasText: note });
-		await row.getByRole('button', { name: 'Zeiteintrag bearbeiten' }).click();
+		await openEntry(details, note);
 		await details.getByLabel('Notiz').fill(`${note} korrigiert`);
 		await details.getByRole('button', { name: 'Speichern' }).click();
 		const prompt = page.getByRole('dialog');
@@ -69,12 +68,11 @@ test('closed periods: admin closes last month, member is locked out, admin edits
 		await prompt.getByRole('button', { name: 'Mit Grund speichern' }).click();
 		await expect(page.getByText('Zeiteintrag gespeichert.')).toBeVisible();
 
-		await details.locator('li', { hasText: `${note} korrigiert` }).getByRole('button', { name: 'Zeiteintrag bearbeiten' }).click();
+		await openEntry(details, `${note} korrigiert`);
 		await details.getByText('Verlauf', { exact: true }).click();
 		const flagged = details.getByTestId('history-closed');
 		await expect(flagged).toContainText('im abgeschlossenen Zeitraum');
 		await expect(flagged).toContainText('Grund: Nachtrag nach Lohnabrechnung');
-		await details.getByRole('button', { name: 'Abbrechen' }).click();
 
 		// The log lists the admin change with its reason
 		await page.goto(`/organizations/${SLUG}/accounting?tab=closing`);
@@ -113,7 +111,8 @@ test('closed periods: a closed month is frozen, a later holiday shows only after
 		await login(page, 'tom.weber@example.com');
 		await page.goto(`/history?date=${day}`);
 		const cell = page.locator(`[data-day="${day}"]`);
-		await expect(cell.getByTestId('closed-lock')).toHaveCount(1);
+		await expect(cell).toBeVisible();
+		await expect(page.getByTestId('closed-day-notice')).toBeVisible();
 		await expect(cell).not.toHaveAttribute('title', new RegExp(name));
 
 		const reopened = await request.post(`${API}/organizations/${SLUG}/closed-periods/reopen`, { headers, data: { month: `${month}-01`, reason: 'E2E' } });

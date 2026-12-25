@@ -49,3 +49,11 @@ public record BalanceResponse
     /// <summary>Uncorrected failure entries (not counted in any figure above).</summary>
     public int FailureEntryCount { get; init; }
 }
+
+/// <summary>The balance at the end of one local day (the figure the reports show for that day).</summary>
+public record BalancePoint
+{
+    public DateOnly Date { get; init; }
+    /// <summary>Running overtime including the initial overtime, in hours.</summary>
+    public double BalanceHours { get; init; }
+}

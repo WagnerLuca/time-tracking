@@ -2,14 +2,11 @@ import type { de } from './de';
 
 export const en: typeof de = {
 	pageTitle: 'Member',
-	back: 'Back to members',
-	calendar: 'Calendar',
 	notFound: 'Member not found.',
 	loadFailed: 'Could not load the organization.',
 	reloadFailed: 'Could not reload the member.',
 	absenceTypesFailed: 'Could not load the absence types.',
 	permissionsFailed: 'Could not load the permissions.',
-	overviewFailed: 'Could not load the time overview.',
 	header: {
 		joined: 'Joined {date}',
 		you: 'You',
@@ -21,16 +18,6 @@ export const en: typeof de = {
 		removeFailed: 'Could not remove the member.',
 		roleChanged: 'Role changed to {role}.',
 		roleFailed: 'Could not change the role.'
-	},
-	summary: {
-		title: 'Cumulative summary',
-		calculating: 'Calculating…',
-		cumulative: 'Overtime balance (today)',
-		netTracked: 'Net tracked (all time)',
-		entries: 'Time entries',
-		initialOvertime: 'Initial overtime',
-		vacationLeft: 'Vacation days left',
-		none: 'No cumulative data available.'
 	},
 	reports: {
 		title: 'Reports',

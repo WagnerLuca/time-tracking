@@ -4,7 +4,6 @@ import { en as format } from './messages/format/en';
 import { en as nav } from './messages/nav/en';
 import { en as operations } from './messages/operations/en';
 import { en as auth } from './messages/auth/en';
-import { en as dashboard } from './messages/dashboard/en';
 import { en as timer } from './messages/timer/en';
 import { en as entries } from './messages/entries/en';
 import { en as calendar } from './messages/calendar/en';
@@ -24,12 +23,14 @@ import { en as errors } from './messages/errors/en';
 import { en as invitations } from './messages/invitations/en';
 import { en as visibility } from './messages/visibility/en';
 import { en as inbox } from './messages/inbox/en';
-import { en as onboarding } from './messages/onboarding/en';
 import { en as closedPeriods } from './messages/closedPeriods/en';
 import { en as orgChart } from './messages/orgChart/en';
 import { en as pwa } from './messages/pwa/en';
 import { en as accounting } from './messages/accounting/en';
 import { en as vacation } from './messages/vacation/en';
+import { en as me } from './messages/me/en';
+import { en as team } from './messages/team/en';
+import { en as company } from './messages/company/en';
 import { en as appointments } from './messages/appointments/en';
 import type { Dictionary } from './de';
 
@@ -39,7 +40,6 @@ export const en: Dictionary = {
 	nav,
 	operations,
 	auth,
-	dashboard,
 	timer,
 	entries,
 	calendar,
@@ -59,11 +59,13 @@ export const en: Dictionary = {
 	invitations,
 	visibility,
 	inbox,
-	onboarding,
 	closedPeriods,
 	orgChart,
 	pwa,
 	accounting,
 	vacation,
+	me,
+	team,
+	company,
 	appointments
 };

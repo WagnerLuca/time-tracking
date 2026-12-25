@@ -1,5 +1,8 @@
 /** Strings for the absences area (team calendar, add-absence dialog). Add keys to both objects; `en` is typed against `de`. */
 export const de = {
+	hintSelect: 'Klick: Tag auswählen',
+	hintOpen: 'Rechtsklick oder lange drücken: Tag bearbeiten/Abwesenheit',
+	dayDetails: 'Tagesdetails',
 	title: 'Abwesenheiten',
 	notFound: 'Organisation nicht gefunden.',
 	loadOrgFailed: 'Organisation konnte nicht geladen werden.',
@@ -8,12 +11,6 @@ export const de = {
 	refreshFailed: 'Urlaubsanspruch konnte nicht aktualisiert werden.',
 	loadHolidaysFailed: 'Feiertage konnten nicht geladen werden.',
 	loadFailed: 'Abwesenheiten konnten nicht geladen werden.',
-	intro: {
-		admin: 'Kalenderübersicht der Abwesenheiten und Urlaubstage aller Mitglieder. Rechtsklick auf einen Tag (oder lange drücken), um eine Abwesenheit einzutragen.',
-		request: 'Kalenderübersicht der für dich sichtbaren Abwesenheiten. Rechtsklick auf einen Tag (oder lange drücken), um eine Abwesenheit zu beantragen – ein Gruppen- oder Organisations-Admin genehmigt sie.',
-		self: 'Kalenderübersicht der für dich sichtbaren Abwesenheiten. Rechtsklick auf einen Tag (oder lange drücken), um eine eigene Abwesenheit einzutragen.',
-		readOnly: 'Kalenderübersicht der für dich sichtbaren Abwesenheiten.'
-	},
 	noOthers: 'Deine Organisation zeigt dir keine Abwesenheiten anderer – du siehst hier nur deine eigenen.',
 	deleteTitle: 'Abwesenheit löschen?',
 	deleteLabel: 'Abwesenheit löschen',
@@ -39,6 +36,7 @@ export const de = {
 		vacationHint: 'Urlaubsfarben je Person'
 	},
 	balance: {
+		value: 'wie viel jede Person noch hat',
 		title: 'Urlaubsanspruch',
 		taken: 'Genommen',
 		planned: 'Geplant',
@@ -50,6 +48,7 @@ export const de = {
 		left: 'noch {remaining}'
 	},
 	list: {
+		value: 'suchen und löschen',
 		title: 'Abwesenheitsliste',
 		year: 'Jahr',
 		member: 'Mitglied',

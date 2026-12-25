@@ -1,86 +1,70 @@
 <script lang="ts">
+	import type { EntryEditor } from '$lib/utils/entryEditor.svelte';
+	import { atTime, endAfter } from '$lib/utils/workday';
 	import { t } from '$lib/i18n';
 
-	let {
-		startTime = $bindable(''),
-		endTime = $bindable(''),
-		description = $bindable(''),
-		pause = $bindable(0),
-		error = '',
-		saving = false,
-		canEditPause = false,
-		requireEnd = false,
-		title = '',
-		hint = '',
-		onsave,
-		oncancel
-	}: {
-		startTime: string;
-		endTime: string;
-		description: string;
-		/** null = empty field: the organization's pause rules decide (new entries). */
-		pause: number | null;
-		error: string;
-		saving: boolean;
-		/** Show the pause field (the caller resolves the effective permission). */
-		canEditPause: boolean;
-		/** New entries need an end time. */
-		requireEnd?: boolean;
-		/** Heading above the fields (new entries). */
-		title?: string;
-		/** Info line above the fields (e.g. "needs approval"). */
-		hint?: string;
-		onsave: () => void;
-		oncancel: () => void;
-	} = $props();
+	/**
+	 * Von / Bis / Pause / Notiz of one entry; the day is given, an end before the start is on the next day.
+	 * The same form changes an entry, adds one or asks for either — the rules decide (see `entryEditor`).
+	 */
+	let { editor, oncancel }: { editor: EntryEditor; /** Shows a cancel button (inside a list of entries). */ oncancel?: () => void } = $props();
 
 	const id = $props.id();
+	const isNew = $derived(!!editor.creatingDay);
+	const showPause = $derived(editor.pauseMode === 'edit' || (!isNew && editor.pauseMode === 'request'));
+	const lockTimes = $derived(editor.saving || (!isNew && editor.timesMode === 'none'));
+	const overnight = $derived(!!editor.end && editor.end.slice(0, 10) > editor.start.slice(0, 10));
+	const same = $derived(!!editor.end && editor.end === editor.start);
+	const pauseInvalid = $derived(showPause && editor.pause != null && !(Number(editor.pause) >= 0));
+	const valid = $derived(!!editor.start && !!editor.end && !same && !pauseInvalid);
 
-	const startMissing = $derived(!startTime);
-	const endMissing = $derived(requireEnd && !endTime);
-	const endBeforeStart = $derived(!!startTime && !!endTime && new Date(endTime) <= new Date(startTime));
-	const pauseInvalid = $derived(canEditPause && pause != null && (Number(pause) < 0 || !Number.isFinite(Number(pause))));
-	const valid = $derived(!startMissing && !endMissing && !endBeforeStart && !pauseInvalid);
+	/** The entry's day stays when the start is cleared while typing. */
+	let day = $derived(editor.creatingDay ?? editor.start.slice(0, 10));
+
+	function setStart(time: string) {
+		const end = editor.end.slice(11, 16);
+		const start = atTime(day, time);
+		if (!start) return;
+		editor.start = start;
+		editor.end = endAfter(start, end);
+	}
 
 	function submit(e: SubmitEvent) {
 		e.preventDefault();
-		if (valid && !saving) onsave();
+		if (valid && !editor.saving) editor.save();
 	}
 </script>
 
-<form class="p-3 bg-base-200/50" onsubmit={submit} novalidate aria-label={title || undefined}>
-	{#if title}<h4 class="text-sm font-semibold m-0 mb-2">{title}</h4>{/if}
-	{#if hint}<p class="text-xs text-base-content/70 m-0 mb-2">{hint}</p>{/if}
-	{#if error}
-		<div role="alert" class="alert alert-error text-sm mb-3 py-2 px-3">{error}</div>
-	{/if}
-	<div class="flex gap-3 flex-wrap mb-3 max-w-full">
-		<div class="flex flex-col gap-1 max-sm:w-full">
-			<label for="{id}-start" class="text-xs font-semibold text-base-content/70 uppercase tracking-wide">{t('entries.start')}</label>
-			<input id="{id}-start" class="input input-sm max-sm:w-full {startMissing ? 'input-error' : ''}" type="datetime-local" bind:value={startTime} disabled={saving} required aria-invalid={startMissing} />
-		</div>
-		<div class="flex flex-col gap-1 max-sm:w-full">
-			<label for="{id}-end" class="text-xs font-semibold text-base-content/70 uppercase tracking-wide">{t('entries.end')}</label>
-			<input id="{id}-end" class="input input-sm max-sm:w-full {endBeforeStart || endMissing ? 'input-error' : ''}" type="datetime-local" bind:value={endTime} min={startTime || undefined} disabled={saving} required={requireEnd} aria-invalid={endBeforeStart || endMissing} aria-describedby={endBeforeStart ? `${id}-end-error` : undefined} />
-			{#if endBeforeStart}
-				<span id="{id}-end-error" class="text-xs text-error">{t('entries.endAfterStart')}</span>
-			{/if}
-		</div>
-		<div class="flex flex-col gap-1 flex-1 min-w-[150px]">
-			<label for="{id}-note" class="text-xs font-semibold text-base-content/70 uppercase tracking-wide">{t('entries.note')}</label>
-			<input id="{id}-note" class="input input-sm w-full" type="text" bind:value={description} placeholder={t('entries.notePlaceholder')} disabled={saving} />
-		</div>
-		{#if canEditPause}
-			<div class="flex flex-col gap-1">
-				<label for="{id}-pause" class="text-xs font-semibold text-base-content/70 uppercase tracking-wide">{t('entries.pauseMinutes')}</label>
-				<input id="{id}-pause" class="input input-sm w-28 {pauseInvalid ? 'input-error' : ''}" type="number" min="0" step="1" bind:value={pause} placeholder={t('entries.pauseAuto')} title={pause == null ? t('entries.pauseAutoHint') : undefined} disabled={saving} aria-invalid={pauseInvalid} />
-			</div>
+<form onsubmit={submit} novalidate aria-label={isNew ? t('entries.newLabel') : t('entries.editEntry')} data-testid="entry-form">
+	{#if editor.error}<p role="alert" class="m-0 mb-3 text-sm text-error">{editor.error}</p>{/if}
+	<div class="flex flex-wrap items-end gap-3">
+		<label class="field">{t('entries.from')}
+			<input class="input w-30" type="time" value={editor.start.slice(11, 16)} oninput={(e) => setStart(e.currentTarget.value)} disabled={lockTimes} required />
+		</label>
+		<label class="field">{t('entries.to')}
+			<input class="input w-30 {same ? 'input-error' : ''}" type="time" value={editor.end.slice(11, 16)} oninput={(e) => (editor.end = endAfter(editor.start, e.currentTarget.value))} disabled={lockTimes} required aria-invalid={same} aria-describedby={overnight || same ? `${id}-end` : undefined} />
+		</label>
+		{#if showPause}
+			<label class="field">{t('entries.pauseLabel')}
+				<input class="input w-28 {pauseInvalid ? 'input-error' : ''}" type="number" min="0" max="1440" step="1" bind:value={editor.pause} placeholder={t('entries.pauseAuto')} title={editor.pause == null ? t('entries.pauseAutoHint') : undefined} disabled={editor.saving} aria-label={t('entries.pauseMinutes')} aria-invalid={pauseInvalid} />
+			</label>
 		{/if}
+		<label class="field min-w-40 flex-1">{t('entries.note')}
+			<input class="input w-full" type="text" maxlength="500" bind:value={editor.description} disabled={lockTimes} />
+		</label>
+		{#if editor.asks && !isNew}
+			<label class="field basis-full">{t('entries.request.message')}
+				<input class="input w-full" type="text" maxlength="500" bind:value={editor.message} disabled={editor.saving} />
+			</label>
+		{/if}
+		<span class="ml-auto flex gap-2 max-sm:w-full">
+			{#if oncancel}<button type="button" class="btn btn-ghost" onclick={oncancel} disabled={editor.saving}>{t('common.cancel')}</button>{/if}
+			<button type="submit" class="btn btn-primary max-sm:flex-1" disabled={editor.saving || !valid}>
+				{editor.saving ? t('common.saving') : editor.asks ? t('entries.request.submit') : t('common.save')}
+			</button>
+		</span>
 	</div>
-	<div class="flex gap-2">
-		<button type="submit" class="btn btn-primary btn-sm" disabled={saving || !valid}>
-			{saving ? t('common.saving') : t('common.save')}
-		</button>
-		<button type="button" class="btn btn-ghost btn-sm" onclick={oncancel} disabled={saving}>{t('common.cancel')}</button>
-	</div>
+	{#if same}<p id="{id}-end" class="m-0 mt-2 text-sm text-error">{t('entries.endAfterStart')}</p>
+	{:else if overnight}<p id="{id}-end" class="m-0 mt-2 text-sm text-base-content/70">{t('entries.nextDay')}</p>{/if}
+	{#if editor.asks}<p class="m-0 mt-2 text-sm text-base-content/70">{t('entries.asksHint')}</p>{/if}
 </form>

@@ -274,6 +274,16 @@ export interface BadgeCardResponse {
     'lastUsedAt'?: string | null;
 }
 /**
+ * The balance at the end of one local day (the figure the reports show for that day).
+ */
+export interface BalancePoint {
+    'date'?: string;
+    /**
+     * Running overtime including the initial overtime, in hours.
+     */
+    'balanceHours'?: number;
+}
+/**
  * A member\'s working-time balance, computed by the same day-by-day rules as the reports. Days are the organization\'s local days; periods end today.
  */
 export interface BalanceResponse {
@@ -14204,6 +14214,62 @@ export const ReportsApiAxiosParamCreator = function (configuration?: Configurati
         },
         /**
          * 
+         * @summary A member\'s balance at the end of every day of a range, for the trend chart. Same permissions as the balance.
+         * @param {string} slug Organization URL slug.
+         * @param {number} memberId Target member user ID.
+         * @param {string} [from] First local day (default: 12 weeks before to).
+         * @param {string} [to] Last local day (default and at the latest: yesterday).
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugMembersMemberIdBalanceHistoryGet: async (slug: string, memberId: number, from?: string, to?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'slug' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugMembersMemberIdBalanceHistoryGet', 'slug', slug)
+            // verify required parameter 'memberId' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugMembersMemberIdBalanceHistoryGet', 'memberId', memberId)
+            const localVarPath = `/api/v1/organizations/{slug}/members/{memberId}/balance/history`
+                .replace(`{${"slug"}}`, encodeURIComponent(String(slug)))
+                .replace(`{${"memberId"}}`, encodeURIComponent(String(memberId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (from !== undefined) {
+                localVarQueryParameter['from'] = (from as any instanceof Date) ?
+                    (from as any).toISOString().substring(0,10) :
+                    from;
+            }
+
+            if (to !== undefined) {
+                localVarQueryParameter['to'] = (to as any instanceof Date) ?
+                    (to as any).toISOString().substring(0,10) :
+                    to;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Downloads a day-by-day PDF report for one calendar month.
          * @param {string} slug 
          * @param {number} memberId 
@@ -14336,6 +14402,22 @@ export const ReportsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary A member\'s balance at the end of every day of a range, for the trend chart. Same permissions as the balance.
+         * @param {string} slug Organization URL slug.
+         * @param {number} memberId Target member user ID.
+         * @param {string} [from] First local day (default: 12 weeks before to).
+         * @param {string} [to] Last local day (default and at the latest: yesterday).
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1OrganizationsSlugMembersMemberIdBalanceHistoryGet(slug: string, memberId: number, from?: string, to?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<BalancePoint>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OrganizationsSlugMembersMemberIdBalanceHistoryGet(slug, memberId, from, to, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ReportsApi.apiV1OrganizationsSlugMembersMemberIdBalanceHistoryGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Downloads a day-by-day PDF report for one calendar month.
          * @param {string} slug 
          * @param {number} memberId 
@@ -14389,6 +14471,19 @@ export const ReportsApiFactory = function (configuration?: Configuration, basePa
         },
         /**
          * 
+         * @summary A member\'s balance at the end of every day of a range, for the trend chart. Same permissions as the balance.
+         * @param {string} slug Organization URL slug.
+         * @param {number} memberId Target member user ID.
+         * @param {string} [from] First local day (default: 12 weeks before to).
+         * @param {string} [to] Last local day (default and at the latest: yesterday).
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugMembersMemberIdBalanceHistoryGet(slug: string, memberId: number, from?: string, to?: string, options?: RawAxiosRequestConfig): AxiosPromise<Array<BalancePoint>> {
+            return localVarFp.apiV1OrganizationsSlugMembersMemberIdBalanceHistoryGet(slug, memberId, from, to, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary Downloads a day-by-day PDF report for one calendar month.
          * @param {string} slug 
          * @param {number} memberId 
@@ -14431,6 +14526,20 @@ export class ReportsApi extends BaseAPI {
      */
     public apiV1OrganizationsSlugMembersMemberIdBalanceGet(slug: string, memberId: number, options?: RawAxiosRequestConfig) {
         return ReportsApiFp(this.configuration).apiV1OrganizationsSlugMembersMemberIdBalanceGet(slug, memberId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary A member\'s balance at the end of every day of a range, for the trend chart. Same permissions as the balance.
+     * @param {string} slug Organization URL slug.
+     * @param {number} memberId Target member user ID.
+     * @param {string} [from] First local day (default: 12 weeks before to).
+     * @param {string} [to] Last local day (default and at the latest: yesterday).
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1OrganizationsSlugMembersMemberIdBalanceHistoryGet(slug: string, memberId: number, from?: string, to?: string, options?: RawAxiosRequestConfig) {
+        return ReportsApiFp(this.configuration).apiV1OrganizationsSlugMembersMemberIdBalanceHistoryGet(slug, memberId, from, to, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
+	import TeamTabs from '$lib/components/TeamTabs.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import { getOrgDetail } from '$lib/stores/orgDetail';
 	import { untrack } from 'svelte';
@@ -17,7 +19,6 @@
 	import { DAY_TYPE_CLASSES, absenceChipClass, absenceChipStyle, personDotStyle } from '$lib/utils/colors';
 	import { isOrgAdmin } from '$lib/utils/orgRules';
 	import { canSee } from '$lib/utils/visibility';
-	import { markSeen } from '$lib/utils/onboarding';
 	import { buildGroupTree, flattenGroupTree } from '$lib/utils/groupTree';
 	import { deleteAbsences } from '$lib/utils/absences';
 	import AbsenceDialog from '$lib/components/AbsenceDialog.svelte';
@@ -103,7 +104,6 @@
 	$effect(() => {
 		if (!orgSlug) return;
 		untrack(() => {
-			if (auth.user?.id) markSeen(auth.user.id, orgSlug, 'teamCalendar');
 			loadOrg();
 		});
 	});
@@ -521,27 +521,14 @@
 {/snippet}
 
 <div class="max-w-5xl mx-auto sm:px-6 pb-6">
-	<div class="flex items-center gap-2 mb-6">
-		<a href="/organizations/{orgSlug}" class="text-base-content/70 no-underline text-sm hover:text-primary">&larr; {org?.name ?? t('nav.organization')}</a>
-	</div>
+	<div class="mb-7"><TeamTabs slug={orgSlug} /></div>
 
 	{#if loading}
 		<Skeleton />
 	{:else if error}
 		<div class="alert alert-error">{error}</div>
 	{:else if org}
-		<h1 class="text-2xl font-bold text-base-content mb-1">{t('absences.title')}</h1>
-		<p class="text-base-content/70 text-sm mb-6 leading-relaxed">
-			{#if canEdit}
-				{t('absences.intro.admin')}
-			{:else if mustRequest}
-				{t('absences.intro.request')}
-			{:else if canAddSelf}
-				{t('absences.intro.self')}
-			{:else}
-				{t('absences.intro.readOnly')}
-			{/if}
-		</p>
+		<h1 class="sr-only">{t('absences.title')}</h1>
 		{#if seesNoOthers}
 			<div role="status" class="alert alert-info text-sm mb-6">{t('absences.noOthers')}</div>
 		{/if}
@@ -770,14 +757,14 @@
 			</div>
 
 			<p class="text-xs text-base-content/70 mt-2 mb-0">
-				{t('calendar.hintSelect')}{#if canOpenDayDialog}{' · '}{t('calendar.hintOpen')}{/if}
+				{t('absences.hintSelect')}{#if canOpenDayDialog}{' · '}{t('absences.hintOpen')}{/if}
 			</p>
 
 			{#if selectedDay}
-				<section class="card bg-base-100 border border-base-300 p-4 mt-3" aria-label={t('calendar.dayDetails')} data-testid="day-details">
+				<section class="card bg-base-100 border border-base-300 p-4 mt-3" aria-label={t('absences.dayDetails')} data-testid="day-details">
 					<div class="flex flex-wrap items-center justify-between gap-2 mb-3">
 						<div>
-							<h3 class="text-[0.9375rem] font-bold m-0">{t('calendar.dayDetails')}</h3>
+							<h3 class="text-[0.9375rem] font-bold m-0">{t('absences.dayDetails')}</h3>
 							<span class="text-sm text-base-content/70">{formatDateFull(selectedDay.key)}</span>
 						</div>
 						{#if canOpenDayDialog}
@@ -843,9 +830,8 @@
 		<!-- Vacation Days Summary — respects the org/group Vacation Visibility setting -->
 		{@const vacationVisibleMembers = (org.members ?? []).filter((m) => m.vacationVisible && vacationTotal(m) > 0)}
 		{#if canEdit || vacationVisibleMembers.length > 0}
-		<section class="mt-8 bg-base-200/30 rounded-lg p-4 sm:p-5 border border-base-300">
+		<div class="mt-8"><UnfoldLine id="vacation-days" title={t('absences.balance.title')} value={t('absences.balance.value')}>
 			<div class="flex items-center justify-between flex-wrap gap-2 mb-4">
-				<h2 class="text-xl font-bold text-base-content m-0">{t('absences.balance.title')}</h2>
 				<div class="flex items-center gap-4 text-xs text-base-content/70">
 					<span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-primary"></span> {t('absences.balance.taken')}</span>
 					<span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-primary/40"></span> {t('absences.balance.planned')}</span>
@@ -895,12 +881,11 @@
 				</div>
 				{/if}
 			{/if}
-		</section>
+		</UnfoldLine></div>
 		{/if}
 
 		<!-- Absence List -->
-		<section class="mt-8 bg-base-200/30 rounded-lg p-4 sm:p-5 border border-base-300">
-			<h2 class="text-xl font-bold text-base-content mb-4">{t('absences.list.title')}</h2>
+		<UnfoldLine id="list" title={t('absences.list.title')} value={t('absences.list.value')}>
 			<div class="flex flex-wrap gap-2 mb-4">
 				<select bind:value={selectedListYear} class="select select-sm w-auto" aria-label={t('absences.list.year')}>
 					{#each getAvailableAbsenceYears() as y (y)}
@@ -972,6 +957,6 @@
 					<p class="text-xs text-base-content/70 mt-2">{tp('absences.list.entries', spans.length)} {tp('absences.list.totalDays', filtered.length)}</p>
 				{/if}
 			{/if}
-		</section>
+		</UnfoldLine>
 	{/if}
 </div>

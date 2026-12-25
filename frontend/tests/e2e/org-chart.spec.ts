@@ -64,6 +64,7 @@ test('the Organigramm expands a group by keyboard and its group calendar shows o
 		await panel.getByTestId('oc-group-calendar').click();
 		await expect(page).toHaveURL(/absences\?group=\d+/);
 		await expect(page.locator('#calendar-group-filter option:checked')).toHaveText(/Backend/);
+		await page.getByTestId('line-list').getByRole('button').first().click();
 		await page.getByLabel('Jahr').selectOption(String(year));
 		await expect(page.locator('li', { hasText: 'Jonas Wolf' }).first()).toBeVisible();
 		await expect(page.locator('li', { hasText: 'Lisa Braun' })).toHaveCount(0);

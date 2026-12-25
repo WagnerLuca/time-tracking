@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { API, PWA_URL, apiToken, login } from './helpers';
+import { API, PWA_URL, apiToken, login, openFromMenu } from './helpers';
 
 /**
  * The installable app (issue #67) against a production build — the service worker never runs
@@ -23,7 +23,7 @@ test('pwa: manifest, icons, CSP and the service worker in the production build',
 	const manifest = await res.json();
 	expect(manifest).toMatchObject({ name: 'WL Zeiterfassung', start_url: '/', scope: '/', display: 'standalone', lang: 'de' });
 	expect(manifest.icons.map((i: { purpose: string }) => i.purpose)).toEqual(expect.arrayContaining(['any', 'maskable', 'monochrome']));
-	expect(manifest.shortcuts.map((s: { url: string }) => s.url)).toEqual(['/time', '/history', '/team']);
+	expect(manifest.shortcuts.map((s: { url: string }) => s.url)).toEqual(['/', '/team']);
 	for (const icon of manifest.icons) expect((await request.get(`${PWA_URL}${icon.src}`)).ok(), icon.src).toBeTruthy();
 
 	const csp = (await request.get(`${PWA_URL}/login`)).headers()['content-security-policy'];
@@ -48,9 +48,8 @@ test('pwa: manifest, icons, CSP and the service worker in the production build',
 
 test('pwa: offline banner, locked actions, the shell from the cache and a reload on reconnect', async ({ page, context }) => {
 	await login(page, ADMIN);
-	await page.goto('/time');
 	await controlled(page);
-	const timerButton = page.getByRole('button', { name: /^Timer (starten|stoppen)$/ });
+	const timerButton = page.getByTestId('clock-button');
 	await expect(timerButton).toBeEnabled();
 
 	await context.setOffline(true);
@@ -135,11 +134,10 @@ test('pwa: push opt-in asks only after a click, stores categories, and turns off
 	expect(settings).toEqual({ reminders: true, requests: true, coreHours: true, organization: true });
 });
 
-test('pwa: "App installieren" in the Mehr menu at 390 px explains the manual way', async ({ page }) => {
+test('pwa: "App installieren" in the menu at 390 px explains the manual way', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await login(page, ADMIN);
-	await page.getByRole('button', { name: 'Mehr' }).click();
-	await page.getByRole('button', { name: 'App installieren' }).click();
+	await openFromMenu(page, 'App installieren');
 	await expect(page).toHaveURL(/\/settings#app$/);
 	await expect(page.getByTestId('install-hint')).toContainText('App installieren');
 });

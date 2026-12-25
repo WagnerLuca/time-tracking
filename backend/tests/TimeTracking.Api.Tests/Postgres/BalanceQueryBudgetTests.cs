@@ -35,6 +35,7 @@ public class BalanceQueryBudgetTests(PerfApiFactory factory, ITestOutputHelper o
     private static readonly Dictionary<string, int> Ceilings = new()
     {
         ["balance"] = 18,
+        ["balance history"] = 14, // the balance's running-total pass without its second one for the planned targets
         ["team overview"] = 10,
         ["payroll"] = 12, // 1 more since closed months are frozen (#81): the frozen days of the range
         ["inbox: failures"] = 1,
@@ -154,6 +155,7 @@ public class BalanceQueryBudgetTests(PerfApiFactory factory, ITestOutputHelper o
         var calls = new Call[]
         {
             new("balance", () => member.GetAsync($"/api/v1/organizations/{slug}/members/{memberId}/balance")),
+            new("balance history", () => member.GetAsync($"/api/v1/organizations/{slug}/members/{memberId}/balance/history")),
             new("team overview", () => owner.GetAsync($"/api/v1/organizations/{slug}/team-overview")),
             new("payroll", () => owner.PostAsJsonAsync("/api/v1/ExportImport/payroll", new { orgSlug = slug, from, to })),
             new("inbox: failures", () => member.GetAsync("/api/v1/TimeTracking/failures")),

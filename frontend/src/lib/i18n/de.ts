@@ -3,7 +3,6 @@ import { de as format } from './messages/format/de';
 import { de as nav } from './messages/nav/de';
 import { de as operations } from './messages/operations/de';
 import { de as auth } from './messages/auth/de';
-import { de as dashboard } from './messages/dashboard/de';
 import { de as timer } from './messages/timer/de';
 import { de as entries } from './messages/entries/de';
 import { de as calendar } from './messages/calendar/de';
@@ -23,12 +22,14 @@ import { de as errors } from './messages/errors/de';
 import { de as invitations } from './messages/invitations/de';
 import { de as visibility } from './messages/visibility/de';
 import { de as inbox } from './messages/inbox/de';
-import { de as onboarding } from './messages/onboarding/de';
 import { de as closedPeriods } from './messages/closedPeriods/de';
 import { de as orgChart } from './messages/orgChart/de';
 import { de as pwa } from './messages/pwa/de';
 import { de as accounting } from './messages/accounting/de';
 import { de as vacation } from './messages/vacation/de';
+import { de as me } from './messages/me/de';
+import { de as team } from './messages/team/de';
+import { de as company } from './messages/company/de';
 import { de as appointments } from './messages/appointments/de';
 
 /** German is the default and the fallback for any missing English string. */
@@ -38,7 +39,6 @@ export const de = {
 	nav,
 	operations,
 	auth,
-	dashboard,
 	timer,
 	entries,
 	calendar,
@@ -58,12 +58,14 @@ export const de = {
 	invitations,
 	visibility,
 	inbox,
-	onboarding,
 	closedPeriods,
 	orgChart,
 	pwa,
 	accounting,
 	vacation,
+	me,
+	team,
+	company,
 	appointments
 };
 

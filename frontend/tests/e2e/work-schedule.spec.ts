@@ -65,7 +65,7 @@ test('work schedule: an admin corrects the current schedule on the member page',
 	const tomId: number = org.members.find((m: { email: string }) => m.email === 'tom.weber@example.com').id;
 
 	await login(page, 'anna.schmidt@example.com');
-	await page.goto(`/organizations/${SLUG}/members/${tomId}`);
+	await page.goto(`/organizations/${SLUG}/members/${tomId}#schedule`); // opens that line
 	const card = page.getByTestId('schedule-plan');
 	await expect(card.getByTestId('schedule-current')).toContainText('40 h');
 	await card.getByRole('button', { name: 'Aktuelles korrigieren' }).click();

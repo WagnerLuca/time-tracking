@@ -98,14 +98,3 @@ export function absenceChipClass(a: AbsenceLike): string {
 	if (a.customTypeName || a.type === 'Vacation') return '';
 	return `${dayTypeClasses(a.type === 'SickDay' ? 'sick' : 'other-absence').soft} border-base-content/20`;
 }
-
-/** Heat colour for a calendar cell based on the worked/target ratio (theme tokens, dark-mode aware). */
-export function heatColor(minutes: number, target: number): string {
-	if (minutes === 0) return 'transparent';
-	if (target === 0) return 'color-mix(in srgb, var(--color-info) 35%, transparent)';
-	const ratio = minutes / target;
-	if (ratio >= 1) return 'color-mix(in srgb, var(--color-success) 70%, transparent)';
-	if (ratio >= 0.75) return 'color-mix(in srgb, var(--color-success) 40%, transparent)';
-	if (ratio >= 0.5) return 'color-mix(in srgb, var(--color-warning) 45%, transparent)';
-	return 'color-mix(in srgb, var(--color-error) 35%, transparent)';
-}

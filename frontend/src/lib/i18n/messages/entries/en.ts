@@ -1,15 +1,19 @@
 import type { de } from './de';
 
 export const en: typeof de = {
-	start: 'Start',
-	end: 'End',
+	newLabel: 'New entry',
+	from: 'From',
+	to: 'To',
+	pauseLabel: 'Break',
+	nextDay: 'ends the next day',
+	asksHint: 'An admin has to approve this.',
+	endMissing: 'The end is missing. The entry does not count until then.',
+	pauseOf: '{minutes} min break',
+	another: 'Another entry',
 	note: 'Note',
-	notePlaceholder: 'Note (optional)',
 	pauseMinutes: 'Pause (min)',
 	endAfterStart: 'End must be after start.',
 	running: 'Running',
-	needsCorrection: 'Needs correction',
-	needsCorrectionHint: 'The timer ran past the business day end and was stopped automatically. It counts as 0 until the end time is corrected.',
 	source: {
 		terminal: 'Terminal',
 		terminalNamed: 'Terminal {name}',
@@ -18,14 +22,7 @@ export const en: typeof de = {
 		import: 'Imported',
 		admin: 'Entered by an admin'
 	},
-	pauseBadge: '−{minutes} min pause',
-	addPauseBadge: '+ Pause',
-	editPause: 'Edit pause',
-	requestPauseEdit: 'Request pause change',
-	addPause: 'Add pause',
-	requestPause: 'Request pause',
 	editEntry: 'Edit time entry',
-	requestEdit: 'Request change',
 	deleteEntry: 'Delete time entry',
 	deleteTitle: 'Delete time entry?',
 	deleteMessage: 'The time entry is removed permanently.',
@@ -36,16 +33,10 @@ export const en: typeof de = {
 	pauseAuto: 'automatic',
 	pauseAutoHint: "Leave empty: the organization's pause rules apply.",
 	manual: {
-		add: 'Add missed entry',
-		addAdmin: 'Add entry',
-		title: 'Add a forgotten entry for {date}',
-		titleAdmin: 'Add an entry for {date}',
-		needsApprovalHint: 'In this organization an added entry needs approval. It is sent as a request.',
 		created: 'Time entry added.',
 		requested: 'Request sent. The entry appears once an admin approves it.',
 		failed: 'The entry could not be added.',
 		endRequired: 'Please enter an end time.',
-		disabled: 'Adding past entries is disabled in this organization.',
 		overlap: 'The entry overlaps an existing entry.'
 	},
 	warnings: {
@@ -57,7 +48,6 @@ export const en: typeof de = {
 		loading: 'Loading history…',
 		empty: 'No changes recorded yet.',
 		failed: 'Could not load the history.',
-		by: '{name}',
 		system: 'System',
 		kind: {
 			Created: 'Created',
@@ -77,15 +67,8 @@ export const en: typeof de = {
 		minutes: '{value} min'
 	},
 	request: {
-		titleEdit: 'Request time entry change',
-		titlePause: 'Request pause change',
-		intro: 'Enter the new values. An admin will review and apply them.',
-		newStart: 'New start',
-		newEnd: 'New end',
-		newPause: 'New pause (minutes)',
 		message: 'Message for the admin (optional)',
 		submit: 'Submit request',
 		submitted: 'Request submitted. An admin will review it.',
-		submitFailed: 'Could not submit the request.'
 	}
 };

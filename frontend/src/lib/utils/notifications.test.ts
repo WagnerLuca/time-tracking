@@ -19,19 +19,19 @@ describe('notificationTarget', () => {
 
 	it('deep-links to the day of the related failure entry', () => {
 		expect(notificationTarget({ type: 'FailureEntry', relatedEntityId: 7, message }, failures)).toEqual({
-			href: '/history?date=2026-09-29&entry=7',
+			href: '/?date=2026-09-29&entry=7',
 			date: '2026-09-29'
 		});
 	});
 
 	it('takes the day from the message when the entry is no longer open', () => {
-		expect(notificationTarget({ type: 'FailureEntry', relatedEntityId: 42, message }, failures).href).toBe('/history?date=2026-09-30&entry=42');
-		expect(notificationTarget({ type: 'FailureEntry', message }, failures).href).toBe('/history?date=2026-09-30');
-		expect(notificationTarget({ type: 'FailureEntry', message: 'no date here' }, failures)).toEqual({ href: '/history', date: null });
+		expect(notificationTarget({ type: 'FailureEntry', relatedEntityId: 42, message }, failures).href).toBe('/?date=2026-09-30&entry=42');
+		expect(notificationTarget({ type: 'FailureEntry', message }, failures).href).toBe('/?date=2026-09-30');
+		expect(notificationTarget({ type: 'FailureEntry', message: 'no date here' }, failures)).toEqual({ href: '/', date: null });
 	});
 
 	it('sends timer reminders to the timer and other types nowhere', () => {
-		expect(notificationTarget({ type: 'TimerReminder', relatedEntityId: 9 }, failures).href).toBe('/time');
+		expect(notificationTarget({ type: 'TimerReminder', relatedEntityId: 9 }, failures).href).toBe('/');
 		expect(notificationTarget({ type: 'SettingsChanged' }, failures).href).toBeNull();
 	});
 });
@@ -42,12 +42,12 @@ describe('core hours notices', () => {
 
 	it('lead the member to the day and admins to the member', () => {
 		expect(notificationTarget({ type: 'CoreHoursViolation', relatedEntityId: 7, organizationId: 1, message }, [], 7, slugs)).toEqual({
-			href: '/history?date=2026-03-03',
+			href: '/?date=2026-03-03',
 			date: '2026-03-03'
 		});
 		expect(notificationTarget({ type: 'CoreHoursViolation', relatedEntityId: 7, organizationId: 1, message }, [], 2, slugs).href).toBe('/organizations/acme/members/7');
 		expect(notificationTarget({ type: 'CoreHoursViolation', relatedEntityId: 7, organizationId: 9, message }, [], 2, slugs).href).toBeNull();
-		expect(notificationTarget({ type: 'CoreHoursViolation', relatedEntityId: 7, message: 'x' }, [], 7).href).toBe('/history');
+		expect(notificationTarget({ type: 'CoreHoursViolation', relatedEntityId: 7, message: 'x' }, [], 7).href).toBe('/');
 	});
 
 	it('name the member only for others', () => {

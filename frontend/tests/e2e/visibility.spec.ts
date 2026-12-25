@@ -63,6 +63,7 @@ test('a member sees only people of their own groups, and colleagues’ vacations
 
 		// … and of Felix the vacation, not the sick day; nothing of Lisa
 		await page.goto(`/organizations/${SLUG}/absences`);
+		await page.getByTestId('line-list').getByRole('button').first().click();
 		await page.getByLabel('Jahr').selectOption(String(year));
 		const items = page.locator('li', { hasText: 'Felix' });
 		await expect(items.filter({ hasText: 'Urlaub' }).first()).toBeVisible();

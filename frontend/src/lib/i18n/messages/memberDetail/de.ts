@@ -1,14 +1,11 @@
 /** Strings for the member detail page and its section components (src/lib/components/member/). Add keys to both objects; `en` is typed against `de`. */
 export const de = {
 	pageTitle: 'Mitglied',
-	back: 'Zurück zu den Mitgliedern',
-	calendar: 'Kalender',
 	notFound: 'Mitglied nicht gefunden.',
 	loadFailed: 'Die Organisation konnte nicht geladen werden.',
 	reloadFailed: 'Das Mitglied konnte nicht neu geladen werden.',
 	absenceTypesFailed: 'Die Abwesenheitsarten konnten nicht geladen werden.',
 	permissionsFailed: 'Die Berechtigungen konnten nicht geladen werden.',
-	overviewFailed: 'Die Zeitübersicht konnte nicht geladen werden.',
 	header: {
 		joined: 'Beigetreten am {date}',
 		you: 'Du',
@@ -20,16 +17,6 @@ export const de = {
 		removeFailed: 'Das Mitglied konnte nicht entfernt werden.',
 		roleChanged: 'Rolle geändert: {role}.',
 		roleFailed: 'Die Rolle konnte nicht geändert werden.'
-	},
-	summary: {
-		title: 'Gesamtübersicht',
-		calculating: 'Wird berechnet…',
-		cumulative: 'Überstunden-Saldo (heute)',
-		netTracked: 'Netto erfasst (gesamt)',
-		entries: 'Zeiteinträge',
-		initialOvertime: 'Anfangsüberstunden',
-		vacationLeft: 'Resturlaub (Tage)',
-		none: 'Keine Gesamtdaten verfügbar.'
 	},
 	reports: {
 		title: 'Berichte',

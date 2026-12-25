@@ -74,3 +74,18 @@ export function sumMinutes(entries: Array<{ isRunning?: boolean; netDurationMinu
 		.filter(e => !e.isRunning && (e.netDurationMinutes ?? e.durationMinutes))
 		.reduce((s, e) => s + (e.netDurationMinutes ?? e.durationMinutes ?? 0), 0);
 }
+
+/** The day `n` days after a 'YYYY-MM-DD' key or a date (local midnight). */
+export function addDays(day: string | Date, n: number): Date {
+	const d = typeof day === 'string' ? parseDateKey(day) : new Date(day.getFullYear(), day.getMonth(), day.getDate());
+	d.setDate(d.getDate() + n);
+	return d;
+}
+
+/** Every 'YYYY-MM-DD' from `from` to `to` (inclusive, in either order). */
+export function daysBetween(from: string, to: string): string[] {
+	const [a, b] = from <= to ? [from, to] : [to, from];
+	const out: string[] = [];
+	for (let d = parseDateKey(a); dateKey(d) <= b; d = addDays(d, 1)) out.push(dateKey(d));
+	return out;
+}

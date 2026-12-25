@@ -7,7 +7,6 @@ export const en: typeof de = {
 	toDashboard: 'Go to the dashboard',
 	approve: {
 		title: 'To decide',
-		empty: 'No open requests from your team.',
 		via: 'via {group}',
 		accept: 'Accept',
 		decline: 'Decline',

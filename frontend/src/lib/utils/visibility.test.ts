@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { locale } from '$lib/stores/locale.svelte';
 import {
-	VISIBILITY_KINDS, canSee, cell, effectiveMatrix, groupCell, overrideValue, parseOverride, previewSentence,
+	VISIBILITY_KINDS, canSee, cell, effectiveMatrix, groupCell, overrideValue, parseOverride, previewSentence, presetOf, presetRows,
 	type GroupMatrixRow, type MatrixRow
 } from './visibility';
 
@@ -67,5 +67,14 @@ describe('visibility matrix helpers', () => {
 		expect(canSee({ visibleInfo: ['Member'] }, 'TrackedTime')).toBe(false);
 		expect(canSee({ visibleInfo: null }, 'Member')).toBe(false);
 		expect(canSee(null, 'Member')).toBe(false);
+	});
+});
+
+describe('visibility presets', () => {
+	it('recognises its own rows and nothing in between', () => {
+		for (const p of ['names', 'presence', 'absences'] as const) expect(presetOf(presetRows(p))).toBe(p);
+		const own = presetRows('presence').map((r) => (r.kind === 'Email' ? { ...r, outsideGroups: false } : r));
+		expect(presetOf(own)).toBeNull();
+		expect(presetOf(null)).toBeNull();
 	});
 });

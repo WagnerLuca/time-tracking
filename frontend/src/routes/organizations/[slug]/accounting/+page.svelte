@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TeamTabs from '$lib/components/TeamTabs.svelte';
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -142,9 +143,9 @@
 
 <svelte:head><title>{t('accounting.title')}</title></svelte:head>
 
-<div class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
-	<h1 class="text-2xl font-bold m-0">{t('accounting.title')}</h1>
-	<p class="text-sm text-base-content/70 mt-1">{membership?.name ?? orgSlug} · {t('accounting.intro')}</p>
+<div class="max-w-5xl mx-auto sm:px-6 pb-6">
+	<TeamTabs slug={orgSlug} />
+	<h1 class="sr-only">{t('accounting.title')}</h1>
 
 	{#if !allowed}
 		<div class="alert alert-error text-sm mt-4" role="alert">{t('errors.org.accountantRequired')}</div>

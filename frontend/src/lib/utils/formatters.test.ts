@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { locale } from '$lib/stores/locale.svelte';
 import {
 	absenceTypeLabel,
-	barWidth,
+	formatHm,
+	formatHmSigned,
 	dayNamesShort,
 	formatClock,
 	formatDate,
@@ -246,13 +247,9 @@ describe('formatters: domain labels', () => {
 		expect(getInitials('نور الهدى', 'عبد الرحمن')).toBe('نع');
 	});
 
-	it('barWidth is capped at 100 and handles a zero target', () => {
-		expect(barWidth(240, 480)).toBe(50);
-		expect(barWidth(600, 480)).toBe(100);
-		expect(barWidth(0, 480)).toBe(0);
-		expect(barWidth(30, 0)).toBe(100);
-		expect(barWidth(0, 0)).toBe(0);
-		expect(barWidth(30, -1)).toBe(100);
+	it('formatHm and formatHmSigned write hours like a clock', () => {
+		expect([formatHm(465), formatHm(0), formatHm(-135), formatHm(-0.2), formatHm(59.6)]).toEqual(['7:45', '0:00', '−2:15', '0:00', '1:00']);
+		expect([formatHmSigned(330), formatHmSigned(-135), formatHmSigned(0.3)]).toEqual(['+5:30', '−2:15', '0:00']);
 	});
 });
 

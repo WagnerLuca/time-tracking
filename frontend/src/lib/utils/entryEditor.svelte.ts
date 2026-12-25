@@ -3,7 +3,7 @@ import type { TimeEntryResponse, UpdateTimeEntryRequest, OrganizationDetailRespo
 import { RequestType } from '$lib/api';
 import { toLocalDateTimeInput } from '$lib/utils/dateHelpers';
 import { extractErrorMessage, getErrorCode, getErrorStatus } from '$lib/utils/errorHandler';
-import { canEditPause } from '$lib/utils/orgRules';
+import { canEditEntries, canEditPause, canRequestEditEntries, canRequestEditPause } from '$lib/utils/orgRules';
 import { defaultEntryTimes, newEntryPayload, warningMessages } from '$lib/utils/entryPayloads';
 import { confirmDialog } from '$lib/stores/confirm.svelte';
 import { toast } from '$lib/stores/toast.svelte';
@@ -14,99 +14,176 @@ export function toastEntryWarnings(entry: TimeEntryResponse | null | undefined) 
 	warningMessages(entry?.warnings).forEach((w) => toast.show('warning', w, 10_000));
 }
 
+/** How a part of an entry may be changed: at once, by asking for it, or not at all. */
+export type FieldMode = 'edit' | 'request' | 'none';
+
 /**
- * Creates a reusable entry editing + request state manager.
- * Call once per page to get state and handlers.
+ * One entry form at a time: a changed entry, or a new one for a day. Whether saving changes the entry or asks for the
+ * change follows from the organization's rules, so the person fills in the same form either way.
  *
- * Two modes: the caller's own entries (default; manual entries may turn into a request),
- * or — with `getMemberId` — an org/group admin correcting another member's entries through
- * the admin endpoints (pause always editable there).
+ * Two kinds of caller: a person's own entries (default), or — with `getMemberId` — an org/group admin correcting another
+ * member's entries through the admin endpoints (everything editable there).
  */
 export function createEntryEditor(options: {
 	getOrgDetail: () => OrganizationDetailResponse | null;
 	/** The caller's effective permissions (group overrides applied); win over the org defaults. */
 	getPermissions?: () => EffectivePermissionsResponse | null;
 	getOrgSlug: () => string | null | undefined;
-	/** The organization manual entries are added to (own entries). */
+	/** The organization new entries are added to (own entries). */
 	getOrgId?: () => number | null | undefined;
 	/** Admin corrections: the member whose entries are edited; null/absent = own entries. */
 	getMemberId?: () => number | null | undefined;
-	onSaved: () => Promise<void>;
-	onDeleted: () => Promise<void>;
-	findEntry: (id: number) => TimeEntryResponse | undefined;
+	/** After an entry was saved, deleted or requested. */
+	onChanged: () => Promise<void>;
 }) {
 	const memberId = () => options.getMemberId?.() ?? null;
-	const pauseEditable = () => memberId() != null || canEditPause(options.getPermissions?.(), options.getOrgDetail());
+	const rules = () => [options.getPermissions?.(), options.getOrgDetail()] as const;
 
-	// Edit state
-	let editingEntryId = $state<number | null>(null);
-	let editStartTime = $state('');
-	let editEndTime = $state('');
-	let editDescription = $state('');
-	let editPause = $state<number | null>(0);
-	let editError = $state('');
-	let editSaving = $state(false);
+	const timesMode = (): FieldMode => {
+		// Personal entries (no organization) follow no rules
+		if (memberId() != null || !options.getOrgSlug()) return 'edit';
+		return canEditEntries(...rules()) ? 'edit' : canRequestEditEntries(...rules()) ? 'request' : 'none';
+	};
+	const pauseMode = (): FieldMode => {
+		if (memberId() != null || !options.getOrgSlug()) return 'edit';
+		// The server only takes a pause directly from someone who may edit entries
+		if (canEditPause(...rules())) return timesMode() === 'edit' ? 'edit' : 'none';
+		return canRequestEditPause(...rules()) ? 'request' : 'none';
+	};
 
-	// New entry state (manual entry / admin addition); `creatingDay` = 'YYYY-MM-DD' while the form is open
+	/** The entry being changed; null with `creatingDay` set = a new one. */
+	let entry = $state<TimeEntryResponse | null>(null);
 	let creatingDay = $state<string | null>(null);
-	let createStart = $state('');
-	let createEnd = $state('');
-	let createDescription = $state('');
-	let createPause = $state<number | null>(null);
-	let createError = $state('');
-	let createSaving = $state(false);
+	let start = $state('');
+	let end = $state('');
+	let description = $state('');
+	/** null = empty field: the organization's pause rules decide (new entries). */
+	let pause = $state<number | null>(null);
+	let message = $state('');
+	let error = $state('');
+	let saving = $state(false);
+	let before = { start: '', end: '', description: '', pause: 0 };
 
-	// Request state
-	let requestingEntryId = $state<number | null>(null);
-	let requestType = $state<'edit' | 'pause' | null>(null);
-	let requestMessage = $state('');
-	let requestSending = $state(false);
-	let requestError = $state('');
-	let requestNewStart = $state('');
-	let requestNewEnd = $state('');
-	let requestNewPause = $state(0);
-
-	function startEditEntry(entry: TimeEntryResponse) {
+	function startEdit(e: TimeEntryResponse) {
 		creatingDay = null;
-		editingEntryId = entry.id ?? null;
-		editStartTime = toLocalDateTimeInput(entry.startTime!);
-		editEndTime = entry.endTime ? toLocalDateTimeInput(entry.endTime) : '';
-		editDescription = entry.description ?? '';
-		editPause = entry.pauseDurationMinutes ?? 0;
-		editError = '';
+		entry = e;
+		before = {
+			start: toLocalDateTimeInput(e.startTime!),
+			// An auto-stopped timer's end is not the real one: ask for it
+			end: e.endTime && !e.isFailure ? toLocalDateTimeInput(e.endTime) : '',
+			description: e.description ?? '',
+			pause: e.pauseDurationMinutes ?? 0
+		};
+		({ start, end, description, pause } = before);
+		message = '';
+		error = '';
 	}
 
-	function cancelEditEntry() {
-		editingEntryId = null;
-		editError = '';
+	/** Opens the form for a new entry on `day` ('YYYY-MM-DD'), prefilled 09:00–17:00 unless other times are given. */
+	function startCreate(day: string, times = defaultEntryTimes(day)) {
+		entry = null;
+		creatingDay = day;
+		start = times.start;
+		end = times.end;
+		description = '';
+		pause = null;
+		message = '';
+		error = '';
 	}
 
-	async function saveEditEntry(entryId: number) {
-		editError = '';
-		editSaving = true;
+	function cancel() {
+		entry = null;
+		creatingDay = null;
+		error = '';
+	}
+
+	async function save() {
+		if (!end) {
+			error = t('entries.manual.endRequired');
+			return;
+		}
+		error = '';
+		saving = true;
 		try {
-			const payload: UpdateTimeEntryRequest = {};
-			if (editStartTime) payload.startTime = new Date(editStartTime).toISOString();
-			if (editEndTime) payload.endTime = new Date(editEndTime).toISOString();
-			payload.description = editDescription.trim() || undefined;
-			if (pauseEditable()) payload.pauseDurationMinutes = Math.max(0, Number(editPause) || 0);
-			const member = memberId();
-			const slug = options.getOrgSlug();
-			const { data } = member != null && slug
-				? await memberEntriesApi.apiV1OrganizationsSlugMembersMemberIdEntriesEntryIdPut(slug, member, entryId, payload)
-				: await timeTrackingApi.apiV1TimeTrackingIdPut(entryId, payload);
-			editingEntryId = null;
-			toast.success(t('entries.saved'));
-			toastEntryWarnings(data);
-			await options.onSaved();
+			await (entry ? saveChanges(entry) : saveNew());
 		} catch (err) {
-			editError = extractErrorMessage(err, t('entries.saveFailed'));
+			// The manual-entry endpoint's 409 (overlap) carries no code
+			error = !entry && getErrorStatus(err) === 409 && !getErrorCode(err)
+				? t('entries.manual.overlap')
+				: extractErrorMessage(err, t(entry ? 'entries.saveFailed' : 'entries.manual.failed'));
+			saving = false;
+			return;
+		}
+		// The form stays until the saved entry is there; another day may have been opened meanwhile
+		const [changed, created] = [entry, creatingDay];
+		await reload(() => entry === changed && creatingDay === created && cancel());
+	}
+
+	/** Busy until the changed entries are there: a form opened before would show the old ones. */
+	async function reload(done?: () => void) {
+		saving = true;
+		try {
+			await options.onChanged();
 		} finally {
-			editSaving = false;
+			done?.();
+			saving = false;
 		}
 	}
 
-	async function deleteEntry(id: number) {
+	/** Sends only what was changed, as an edit or as a request per the rules. */
+	async function saveChanges(e: TimeEntryResponse) {
+		const slug = options.getOrgSlug();
+		const member = memberId();
+		const startTime = start !== before.start ? new Date(start).toISOString() : undefined;
+		const endTime = end !== before.end ? new Date(end).toISOString() : undefined;
+		const note = description.trim() !== before.description.trim() ? description.trim() : undefined;
+		const newPause = Math.max(0, Math.round(Number(pause)) || 0);
+		const pauseChanged = pauseMode() !== 'none' && newPause !== before.pause;
+		const entryChanged = timesMode() !== 'none' && (startTime ?? endTime ?? note) !== undefined;
+
+		const edit: UpdateTimeEntryRequest = {
+			...(timesMode() === 'edit' && entryChanged ? { startTime, endTime, description: note } : {}),
+			...(pauseMode() === 'edit' && pauseChanged ? { pauseDurationMinutes: newPause } : {})
+		};
+		if (Object.keys(edit).length > 0) {
+			const { data } = member != null && slug
+				? await memberEntriesApi.apiV1OrganizationsSlugMembersMemberIdEntriesEntryIdPut(slug, member, e.id!, edit)
+				: await timeTrackingApi.apiV1TimeTrackingIdPut(e.id!, edit);
+			toast.success(t('entries.saved'));
+			toastEntryWarnings(data);
+		}
+
+		const requests: { type: RequestType; requestData: string }[] = [];
+		if (timesMode() === 'request' && entryChanged)
+			requests.push({ type: RequestType.NUMBER_1, requestData: JSON.stringify({ startTime: startTime ?? e.startTime, endTime: endTime ?? e.endTime, description: note }) });
+		if (pauseMode() === 'request' && pauseChanged) requests.push({ type: RequestType.NUMBER_2, requestData: String(newPause) });
+		for (const r of requests)
+			await requestsApi.apiV1OrganizationsSlugRequestsPost(slug!, { ...r, relatedEntityId: e.id, message: message.trim() || undefined });
+		if (requests.length > 0) toast.success(t('entries.request.submitted'));
+	}
+
+	async function saveNew() {
+		const form = { start, end, description, pause };
+		const member = memberId();
+		const slug = options.getOrgSlug();
+		if (member != null && slug) {
+			const { data } = await memberEntriesApi.apiV1OrganizationsSlugMembersMemberIdEntriesPost(slug, member, newEntryPayload(form, true));
+			toast.success(t('entries.manual.created'));
+			toastEntryWarnings(data);
+			return;
+		}
+		const { data } = await timeTrackingApi.apiV1TimeTrackingManualPost({
+			...newEntryPayload(form, pauseMode() === 'edit'),
+			organizationId: options.getOrgId?.() ?? null
+		});
+		if (data.request) toast.info(t('entries.manual.requested'));
+		else {
+			toast.success(t('entries.manual.created'));
+			toastEntryWarnings(data.entry);
+		}
+	}
+
+	async function remove(id: number) {
 		const confirmed = await confirmDialog({
 			title: t('entries.deleteTitle'),
 			message: t('entries.deleteMessage'),
@@ -119,179 +196,42 @@ export function createEntryEditor(options: {
 			const slug = options.getOrgSlug();
 			if (member != null && slug) await memberEntriesApi.apiV1OrganizationsSlugMembersMemberIdEntriesEntryIdDelete(slug, member, id);
 			else await timeTrackingApi.apiV1TimeTrackingIdDelete(id);
-			if (editingEntryId === id) editingEntryId = null;
-			toast.success(t('entries.deleted'));
-			await options.onDeleted();
 		} catch (err) {
 			toast.error(err, t('entries.deleteFailed'));
-		}
-	}
-
-	/** Opens the new-entry form for `day` ('YYYY-MM-DD'), prefilled 09:00–17:00. */
-	function startCreate(day: string) {
-		editingEntryId = null;
-		const times = defaultEntryTimes(day);
-		creatingDay = day;
-		createStart = times.start;
-		createEnd = times.end;
-		createDescription = '';
-		createPause = null;
-		createError = '';
-	}
-
-	function cancelCreate() {
-		creatingDay = null;
-		createError = '';
-	}
-
-	async function saveCreate() {
-		if (!createEnd) {
-			createError = t('entries.manual.endRequired');
 			return;
 		}
-		createError = '';
-		createSaving = true;
-		try {
-			const form = { start: createStart, end: createEnd, description: createDescription, pause: createPause };
-			const member = memberId();
-			const slug = options.getOrgSlug();
-			if (member != null && slug) {
-				const { data } = await memberEntriesApi.apiV1OrganizationsSlugMembersMemberIdEntriesPost(slug, member, newEntryPayload(form, true));
-				toast.success(t('entries.manual.created'));
-				toastEntryWarnings(data);
-			} else {
-				const { data } = await timeTrackingApi.apiV1TimeTrackingManualPost({
-					...newEntryPayload(form, pauseEditable()),
-					organizationId: options.getOrgId?.() ?? null
-				});
-				if (data.request) toast.info(t('entries.manual.requested'));
-				else {
-					toast.success(t('entries.manual.created'));
-					toastEntryWarnings(data.entry);
-				}
-			}
-			creatingDay = null;
-			await options.onSaved();
-		} catch (err) {
-			// The manual-entry endpoint's 409 (overlap) and 403 (disabled) carry no code yet
-			const status = getErrorStatus(err);
-			createError = status === 409 && !getErrorCode(err)
-				? t('entries.manual.overlap')
-				: extractErrorMessage(err, t('entries.manual.failed'));
-		} finally {
-			createSaving = false;
-		}
-	}
-
-	function startRequest(entryId: number, type: 'edit' | 'pause') {
-		requestingEntryId = entryId;
-		requestType = type;
-		requestMessage = '';
-		requestError = '';
-		const entry = options.findEntry(entryId);
-		if (entry) {
-			if (type === 'edit') {
-				requestNewStart = entry.startTime ? toLocalDateTimeInput(entry.startTime) : '';
-				requestNewEnd = entry.endTime ? toLocalDateTimeInput(entry.endTime) : '';
-			} else {
-				requestNewPause = entry.pauseDurationMinutes ?? 0;
-			}
-		}
-	}
-
-	function cancelRequest() {
-		requestingEntryId = null;
-		requestType = null;
-		requestMessage = '';
-		requestError = '';
-	}
-
-	async function submitRequest() {
-		if (!requestingEntryId || !requestType) return;
-		const slug = options.getOrgSlug();
-		if (!slug) return;
-		requestSending = true;
-		requestError = '';
-		try {
-			const rType = requestType === 'edit' ? RequestType.NUMBER_1 : RequestType.NUMBER_2;
-			let requestData: string | undefined;
-			if (requestType === 'edit') {
-				const data: Record<string, string> = {};
-				if (requestNewStart) data.startTime = new Date(requestNewStart).toISOString();
-				if (requestNewEnd) data.endTime = new Date(requestNewEnd).toISOString();
-				requestData = JSON.stringify(data);
-			} else {
-				requestData = String(Math.max(0, requestNewPause));
-			}
-			await requestsApi.apiV1OrganizationsSlugRequestsPost(slug, {
-				type: rType,
-				relatedEntityId: requestingEntryId,
-				requestData,
-				message: requestMessage || undefined
-			});
-			toast.success(t('entries.request.submitted'));
-			cancelRequest();
-		} catch (err) {
-			requestError = extractErrorMessage(err, t('entries.request.submitFailed'));
-		} finally {
-			requestSending = false;
-		}
+		saving = true;
+		if (entry?.id === id) cancel();
+		toast.success(t('entries.deleted'));
+		await reload();
 	}
 
 	return {
-		// Edit state (getters)
-		get editingEntryId() { return editingEntryId; },
-		get editStartTime() { return editStartTime; },
-		set editStartTime(v: string) { editStartTime = v; },
-		get editEndTime() { return editEndTime; },
-		set editEndTime(v: string) { editEndTime = v; },
-		get editDescription() { return editDescription; },
-		set editDescription(v: string) { editDescription = v; },
-		get editPause() { return editPause; },
-		set editPause(v: number | null) { editPause = v; },
-		get editError() { return editError; },
-		get editSaving() { return editSaving; },
-
-		// New entry state
+		get entryId() { return entry?.id ?? null; },
 		get creatingDay() { return creatingDay; },
-		get createStart() { return createStart; },
-		set createStart(v: string) { createStart = v; },
-		get createEnd() { return createEnd; },
-		set createEnd(v: string) { createEnd = v; },
-		get createDescription() { return createDescription; },
-		set createDescription(v: string) { createDescription = v; },
-		get createPause() { return createPause; },
-		set createPause(v: number | null) { createPause = v; },
-		get createError() { return createError; },
-		get createSaving() { return createSaving; },
-		/** Whether the pause field applies (own entries: the edit-pause rule; admin corrections: always). */
-		get pauseEditable() { return pauseEditable(); },
-
-		// Request state (getters)
-		get requestingEntryId() { return requestingEntryId; },
-		get requestType() { return requestType; },
-		get requestMessage() { return requestMessage; },
-		set requestMessage(v: string) { requestMessage = v; },
-		get requestSending() { return requestSending; },
-		get requestError() { return requestError; },
-		get requestNewStart() { return requestNewStart; },
-		set requestNewStart(v: string) { requestNewStart = v; },
-		get requestNewEnd() { return requestNewEnd; },
-		set requestNewEnd(v: string) { requestNewEnd = v; },
-		get requestNewPause() { return requestNewPause; },
-		set requestNewPause(v: number) { requestNewPause = v; },
-
-		// Methods
-		startEditEntry,
-		cancelEditEntry,
-		saveEditEntry,
-		deleteEntry,
+		/** Something is open: a changed or a new entry. */
+		get open() { return !!entry || !!creatingDay; },
+		get start() { return start; },
+		set start(v: string) { start = v; },
+		get end() { return end; },
+		set end(v: string) { end = v; },
+		get description() { return description; },
+		set description(v: string) { description = v; },
+		get pause() { return pause; },
+		set pause(v: number | null) { pause = v; },
+		get message() { return message; },
+		set message(v: string) { message = v; },
+		get error() { return error; },
+		get saving() { return saving; },
+		get timesMode() { return timesMode(); },
+		get pauseMode() { return pauseMode(); },
+		/** Saving asks somebody instead of changing the entry. */
+		get asks() { return timesMode() === 'request' || (!!entry && timesMode() === 'none' && pauseMode() === 'request'); },
+		startEdit,
 		startCreate,
-		cancelCreate,
-		saveCreate,
-		startRequest,
-		cancelRequest,
-		submitRequest
+		cancel,
+		save,
+		remove
 	};
 }
 

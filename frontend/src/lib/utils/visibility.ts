@@ -79,3 +79,24 @@ export function parseOverride(value: string): boolean | null {
 export function canSee(member: { visibleInfo?: string[] | null } | null | undefined, kind: VisibilityKind): boolean {
 	return member?.visibleInfo?.includes(kind) ?? false;
 }
+
+/** Ready-made answers to "what do members see about each other", from little to much. */
+export const VISIBILITY_PRESETS = {
+	names: ['Member', 'Groups'],
+	presence: ['Member', 'Email', 'Groups', 'Presence'],
+	absences: ['Member', 'Email', 'Groups', 'Presence', 'Vacation', 'Appointments']
+} as const satisfies Record<string, readonly VisibilityKind[]>;
+export type VisibilityPreset = keyof typeof VISIBILITY_PRESETS;
+
+/** The rows a preset stands for: the same for the own groups and everyone else. */
+export function presetRows(preset: VisibilityPreset): { kind: VisibilityKind; inGroups: boolean; outsideGroups: boolean }[] {
+	return VISIBILITY_KINDS.map((kind) => {
+		const on = (VISIBILITY_PRESETS[preset] as readonly VisibilityKind[]).includes(kind);
+		return { kind, inGroups: on, outsideGroups: on };
+	});
+}
+
+/** The preset the matrix equals, or null when it was set kind by kind. */
+export function presetOf(rows: MatrixRow[] | null | undefined): VisibilityPreset | null {
+	return (Object.keys(VISIBILITY_PRESETS) as VisibilityPreset[]).find((p) => presetRows(p).every((r) => cell(rows, r.kind, 'inGroups') === r.inGroups && cell(rows, r.kind, 'outsideGroups') === r.outsideGroups)) ?? null;
+}

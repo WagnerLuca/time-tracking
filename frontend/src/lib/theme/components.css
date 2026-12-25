@@ -1245,6 +1245,203 @@
 		}
 	}
 
+	/* ---------- "Einfach": the few pieces every page is made of ---------- */
+	/* A label above its input */
+	.field {
+		display: grid;
+		gap: 0.25rem;
+		font-size: 0.875rem;
+		color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+	}
+	.field > :where(.input, .select) {
+		--size: 2.875rem;
+		font-size: 1rem;
+		color: var(--color-base-content);
+	}
+
+	/* One of a few answers: the chosen one is dark */
+	.seg {
+		display: flex;
+		gap: 0.25rem;
+		width: max-content;
+		max-width: 100%;
+		overflow-x: auto;
+		padding: 0.25rem;
+		border-radius: 12px;
+	}
+	.seg > :where(button, a) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding-inline: clamp(0.5rem, 2.4vw, 1rem);
+		border-radius: 9px;
+		font-weight: 550;
+		white-space: nowrap;
+		text-decoration: none;
+		color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+		transition: background-color var(--dur-pop) ease, color var(--dur-pop) ease;
+	}
+	.seg > :is([aria-pressed='true'], [aria-current='page']) {
+		background: var(--color-neutral);
+		color: var(--color-neutral-content);
+	}
+
+	/* A side action that stays in the background */
+	.quiet-link {
+		min-height: 2.75rem;
+		display: inline-flex;
+		align-items: center;
+		font-weight: 500;
+		text-align: left;
+		text-decoration: underline;
+		text-decoration-color: var(--color-base-300);
+		text-underline-offset: 4px;
+		color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+	}
+	p > .quiet-link {
+		display: inline;
+	}
+	@media (hover: hover) {
+		.quiet-link:hover {
+			color: var(--color-base-content);
+		}
+	}
+
+	/* A line that shows its value and unfolds (UnfoldLine.svelte) */
+	.line-row {
+		display: grid;
+		grid-template-columns: 11rem minmax(0, 1fr) auto;
+		gap: 0.25rem 1.25rem;
+		align-items: center;
+		width: calc(100% + 1.5rem);
+		margin-inline: -0.75rem;
+		padding: 0.75rem;
+		min-height: 3.75rem;
+		text-align: left;
+		text-decoration: none;
+		color: inherit;
+		border-radius: 12px;
+	}
+	.line-row > .line-value {
+		color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+		overflow-wrap: anywhere;
+	}
+	.line-row > svg {
+		transition: rotate 200ms var(--ease-out);
+	}
+	.line-row[aria-expanded='true'] > svg {
+		rotate: 180deg;
+	}
+	@media (hover: hover) {
+		.line-row:is(a, button):hover {
+			background: var(--color-base-200);
+		}
+	}
+	@media (width < 40rem) {
+		.line-row {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+		.line-row > .line-value {
+			grid-row: 2;
+		}
+		.line-row > svg {
+			grid-area: 1 / 2 / 3 / 3;
+		}
+	}
+	/* Cards inside an unfolded line: the line is the frame already */
+	.unfolded > .card,
+	.unfolded > div > .card {
+		/* The cards' own utilities would win otherwise */
+		border: 0 !important;
+		background: none !important;
+		padding: 0 !important;
+		margin: 0 !important;
+	}
+
+	/* A day of the month calendar */
+	.cell {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 1px;
+		min-width: 0;
+		height: 3.875rem;
+		border-radius: 12px;
+		font-weight: 550;
+		line-height: 1.25;
+	}
+	.cell > small {
+		max-width: 100%;
+		min-height: 1rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.78rem;
+		font-weight: 450;
+		color: color-mix(in oklab, currentColor 80%, transparent);
+	}
+	@media (hover: hover) {
+		.cell:hover {
+			background: var(--color-base-200);
+		}
+	}
+	@media (width < 40rem) {
+		.cell {
+			height: 3.375rem;
+		}
+		.cell > small {
+			font-size: 0.72rem;
+		}
+	}
+	.cell.is-free {
+		font-weight: 400;
+		color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+	}
+	.cell:is(.is-vacation, .is-marked) {
+		background: color-mix(in oklab, var(--color-primary) 20%, transparent);
+	}
+	.cell.is-absent {
+		background: color-mix(in oklab, var(--color-info) 20%, transparent);
+	}
+	.cell.is-pending {
+		box-shadow: inset 0 0 0 1.5px var(--color-primary);
+		color: var(--color-primary);
+	}
+	.cell.is-bad {
+		color: var(--color-error);
+	}
+	.cell.is-open {
+		box-shadow: inset 0 0 0 2px var(--color-base-content);
+	}
+	.cell-today {
+		padding-inline: 0.5rem;
+		border-radius: 99px;
+		background: var(--color-neutral);
+		color: var(--color-neutral-content);
+	}
+	/* The same day in the year view */
+	.mini {
+		background: var(--color-base-200);
+	}
+	.mini.is-free {
+		background: none;
+	}
+	.mini.is-vacation {
+		background: var(--color-primary);
+	}
+	.mini.is-absent {
+		background: color-mix(in oklab, var(--color-base-content) 50%, transparent);
+	}
+	.mini.is-pending {
+		background: none;
+		box-shadow: inset 0 0 0 1.5px var(--color-primary);
+	}
+	.mini.is-today {
+		outline: 2px solid var(--color-base-content);
+	}
+
 	/* Onboarding finished: the check pops once (rare, so it may overshoot) */
 	.onboarding-done {
 		transition: opacity 250ms var(--ease-out);

@@ -1,4 +1,5 @@
 import { holidayApi, absenceDayApi } from '$lib/apiClient';
+import type { AbsenceDayResponse } from '$lib/api';
 import { toast } from '$lib/stores/toast.svelte';
 import { t } from '$lib/i18n';
 import { dateKey } from '$lib/utils/dateHelpers';
@@ -18,6 +19,8 @@ export interface DaysOffData {
 	customNoCreditDates: Set<string>;
 	/** Dates whose custom type tops hours up to the day target (e.g. Business Trip). */
 	customTopUpDates: Set<string>;
+	/** The absence rows themselves (id, note, …), for the day's own form. */
+	absences: AbsenceDayResponse[];
 }
 
 export function emptyDaysOff(): DaysOffData {
@@ -31,7 +34,8 @@ export function emptyDaysOff(): DaysOffData {
 		halfDayAbsences: new Set(),
 		customTypeDates: new Map(),
 		customNoCreditDates: new Set(),
-		customTopUpDates: new Set()
+		customTopUpDates: new Set(),
+		absences: []
 	};
 }
 
@@ -52,7 +56,7 @@ export async function loadDaysOff(orgSlug: string | null | undefined, userId: nu
 				absenceDayApi.apiV1OrganizationsSlugAbsencesGet(orgSlug, userId, fromKey, toKey, limit, offset).then((r) => r.data))
 		]);
 
-		const result = emptyDaysOff();
+		const result = { ...emptyDaysOff(), absences };
 		const {
 			daysOffSet, holidayDates, halfDayHolidays, sickDayDates, vacationDates,
 			otherAbsenceDates, halfDayAbsences, customTypeDates, customNoCreditDates, customTopUpDates

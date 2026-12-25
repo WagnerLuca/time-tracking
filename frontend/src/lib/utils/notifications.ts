@@ -36,8 +36,8 @@ export function coreHoursNotice(
  * Where a notification leads. FailureEntry carries the entry id (`relatedEntityId`); the day
  * comes from that entry when it is still among the open failures, else from the start time
  * in the message ("… started 30.09.2026 08:00 …", org-local). A TimerReminder is about the
- * running timer, so it leads to the timer page. A CoreHoursViolation leads to the day in
- * History for the member themselves, to the member's page (in `orgSlug(organizationId)`) for admins.
+ * running timer, so it leads to the start page. A CoreHoursViolation leads to the day on
+ * the start page for the member themselves, to the member's page (in `orgSlug(organizationId)`) for admins.
  */
 /**
  * A VacationExpiry notice's figures, read from the server's sentence
@@ -54,20 +54,20 @@ export function notificationTarget(
 	currentUserId?: number | null,
 	orgSlug?: (orgId: number) => string | null | undefined
 ): { href: string | null; date: string | null } {
-	if (n.type === 'TimerReminder') return { href: '/time', date: null };
+	if (n.type === 'TimerReminder') return { href: '/', date: null };
 	if (n.type === 'CoreHoursViolation') {
 		const date = messageDate(n.message);
 		const slug = n.organizationId != null ? orgSlug?.(n.organizationId) : null;
 		if (n.relatedEntityId != null && n.relatedEntityId !== currentUserId)
 			return { href: slug ? `/organizations/${slug}/members/${n.relatedEntityId}` : null, date };
-		return { href: date ? `/history?date=${date}` : '/history', date };
+		return { href: date ? `/?date=${date}` : '/', date };
 	}
 	if (n.type !== 'FailureEntry') return { href: null, date: null };
 	const id = n.relatedEntityId ?? null;
 	const entry = id != null ? entries.find((e) => e.id === id) : undefined;
 	const date = entry?.startTime ? dateKey(new Date(entry.startTime)) : messageDate(n.message);
-	if (!date) return { href: '/history', date: null };
-	return { href: id != null ? `/history?date=${date}&entry=${id}` : `/history?date=${date}`, date };
+	if (!date) return { href: '/', date: null };
+	return { href: id != null ? `/?date=${date}&entry=${id}` : `/?date=${date}`, date };
 }
 
 /** Unread notifications the bell lists: request decisions are left out (they show as requests). */

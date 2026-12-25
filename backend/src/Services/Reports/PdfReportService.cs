@@ -91,6 +91,28 @@ public class PdfReportService : IPdfReportService
     //  Shared context resolution (org, membership, permission)
     // ────────────────────────────────────────────────────
 
+    public async Task<ServiceResult<List<BalancePoint>>> GetBalanceHistoryAsync(
+        string slug, int callerUserId, int targetUserId, DateOnly? from, DateOnly? to)
+    {
+        var context = await ResolveReportContextAsync(slug, callerUserId, targetUserId);
+        if (context.Error != null)
+            return ServiceResult.Fail<List<BalancePoint>>(context.Error.Value, context.ErrorMessage!);
+
+        // Today is still running (its target counts in full from the morning on), so the line ends yesterday
+        var yesterday = OrgClock.For(context.Org).Today().AddDays(-1);
+        var last = to ?? yesterday;
+        var first = from ?? last.AddDays(-83);
+        if (EntryTimes.ValidateRange(first, last) is string error)
+            return ServiceResult.BadRequest<List<BalancePoint>>(error);
+        if (last > yesterday) last = yesterday;
+        if (first > last) return ServiceResult.Ok(new List<BalancePoint>());
+
+        var (rows, _) = await DailyReportAggregator.BuildWithRunningTotalAsync(
+            _context, targetUserId, context.Org!.Id, first, last, context.Membership!.InitialOvertimeHours);
+        return ServiceResult.Ok(rows.Where(r => r.Date >= first && r.Date <= last).OrderBy(r => r.Date)
+            .Select(r => new BalancePoint { Date = r.Date, BalanceHours = Math.Round(r.CumulativeOvertime, 2) }).ToList());
+    }
+
     public async Task<ServiceResult<BalanceResponse>> GetBalanceAsync(string slug, int callerUserId, int targetUserId)
     {
         var context = await ResolveReportContextAsync(slug, callerUserId, targetUserId);

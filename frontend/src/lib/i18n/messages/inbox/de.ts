@@ -6,7 +6,6 @@ export const de = {
 	toDashboard: 'Zum Dashboard',
 	approve: {
 		title: 'Zu entscheiden',
-		empty: 'Keine offenen Anträge von deinem Team.',
 		via: 'über {group}',
 		accept: 'Annehmen',
 		decline: 'Ablehnen',

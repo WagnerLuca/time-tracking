@@ -71,8 +71,7 @@ test('terminal: unknown card is assigned from the list and then punches', async 
 		}, body.entry.startTime);
 		await login(page, 'tom.weber@example.com');
 		await expect(async () => {
-			await page.goto('/history');
-			await page.locator(`[data-day="${day}"]`).first().click();
+			await page.goto(`/?date=${day}`);
 			await expect(page.getByTestId('day-details').getByText(`Terminal ${terminal}`).first()).toBeVisible({ timeout: 5_000 });
 		}).toPass({ timeout: 100_000, intervals: [65_000] });
 	} finally {

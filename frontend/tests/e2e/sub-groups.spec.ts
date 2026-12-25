@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { API, apiToken, futureWorkday, login, myOrgs } from './helpers';
+import { API, apiToken, futureWorkday, login, myOrgs, openFromMenu } from './helpers';
 
 const SLUG = 'mueller-software';
 
@@ -92,11 +92,11 @@ test('a department rule reaches its team, and the department admin approves a te
 		const req = (await manual.json()).request;
 		expect(req.groupName).toBe(dept);
 
-		// The department lead approves it in the inbox ("Anfragen" in his navigation)
+		// The department lead approves it in the inbox ("Anfragen" in the menu)
 		await page.context().clearCookies();
 		await page.evaluate(() => localStorage.clear());
 		await login(page, 'niklas.hoffmann@example.com');
-		await page.getByRole('navigation', { name: 'Menü' }).getByRole('link', { name: /Anfragen/ }).click();
+		await openFromMenu(page, /^Anfragen/);
 		const item = page.getByTestId('inbox-approve').getByTestId('inbox-item').filter({ hasText: 'Tom Weber' }).filter({ hasText: `über ${dept}` });
 		await item.getByRole('button', { name: 'Annehmen' }).click();
 		await expect(item).toHaveCount(0);

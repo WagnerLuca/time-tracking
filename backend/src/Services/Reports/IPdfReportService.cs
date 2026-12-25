@@ -28,4 +28,10 @@ public interface IPdfReportService
     /// rules, so the dashboard and the PDF can never disagree. Same permissions as the reports.
     /// </summary>
     Task<ServiceResult<BalanceResponse>> GetBalanceAsync(string slug, int callerUserId, int targetUserId);
+
+    /// <summary>
+    /// The balance at the end of every day from <paramref name="from"/> to <paramref name="to"/> (default: the last 12 weeks
+    /// up to yesterday), oldest first. Only days that are over: nothing after yesterday, nothing before the balance started.
+    /// </summary>
+    Task<ServiceResult<List<BalancePoint>>> GetBalanceHistoryAsync(string slug, int callerUserId, int targetUserId, DateOnly? from, DateOnly? to);
 }

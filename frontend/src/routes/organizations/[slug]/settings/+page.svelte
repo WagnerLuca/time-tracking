@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getOrgDetail } from '$lib/stores/orgDetail';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -15,7 +15,6 @@
 		settingTopics, appliedSetting, type TopicSetting,
 		ruleModeOptions, joinPolicyOptions
 	} from '$lib/utils/orgRules';
-	import { markSeen } from '$lib/utils/onboarding';
 	import { previewSentence, type VisibilityKind } from '$lib/utils/visibility';
 	import ModeSelector from '$lib/components/ModeSelector.svelte';
 	import VisibilityMatrix from '$lib/components/VisibilityMatrix.svelte';
@@ -83,7 +82,6 @@
 			const data = await getOrgDetail(orgSlug);
 			org = data;
 			if (isOrgAdmin(data.members?.find((m) => m.id === auth.user?.id)?.role)) {
-				if (auth.user?.id) markSeen(auth.user.id, orgSlug, 'rules');
 				loadAbsenceTypes();
 				loadPermGroups();
 			} else {
@@ -94,6 +92,9 @@
 		} finally {
 			loading = false;
 		}
+		// The company page links to one topic; it only exists now
+		await tick();
+		if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' });
 	}
 
 	/** Refreshes the settings in place (no page spinner); returns false when that failed. */

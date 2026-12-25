@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 
 export const API = process.env.E2E_API_URL ?? 'http://localhost:7000/api/v1';
 export const PASSWORD = 'Password123';
@@ -51,6 +51,40 @@ export async function login(page: Page, email: string) {
 	await page.goto('/');
 	await expect(page).not.toHaveURL(/\/login/);
 	if (page.url().includes('/select-org')) await page.locator('main button').first().click();
+}
+
+/** Opens an entry of the menu behind the initials (requests, own company, settings, …). */
+export async function openFromMenu(page: Page, name: string | RegExp) {
+	await page.getByRole('button', { name: 'Benutzermenü' }).click();
+	await page.getByRole('menu').getByRole('menuitem', { name }).click();
+}
+
+/** Clocks in with a note and out again on the start page (a timer left running is stopped first). */
+export async function clockOnce(page: Page, note: string) {
+	const button = page.getByTestId('clock-button');
+	await expect(button).toBeEnabled();
+	if ((await button.innerText()) === 'Ausstempeln') {
+		await button.click();
+		await expect(button).toHaveText('Einstempeln');
+	}
+	await page.getByTestId('day-clock').getByRole('button', { name: /^Notiz/ }).click();
+	await page.getByTestId('day-clock').getByLabel('Notiz').fill(note);
+	await button.click();
+	await expect(button).toHaveText('Ausstempeln');
+	await page.waitForTimeout(1500);
+	await button.click();
+	await expect(button).toHaveText('Einstempeln');
+}
+
+/** Opens the entry with this note; the only entry of a day is open already. */
+export async function openEntry(details: Locator, note: string) {
+	const row = details.getByTestId('entry-row').filter({ hasText: note });
+	const filled = details.locator('[data-testid="entry-form"]');
+	await expect(async () => {
+		if (await row.count()) await row.getByRole('button').first().click({ timeout: 500 });
+		await expect(filled.getByLabel('Notiz')).toHaveValue(note, { timeout: 500 });
+		await expect(filled.getByLabel('Notiz')).toBeEnabled({ timeout: 500 });
+	}).toPass({ timeout: 10_000 });
 }
 
 /** A bearer token straight from the API, for test setup. */

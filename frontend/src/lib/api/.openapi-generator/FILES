@@ -28,6 +28,7 @@ docs/AppointmentsApi.md
 docs/AuthApi.md
 docs/AuthResponse.md
 docs/BadgeCardResponse.md
+docs/BalancePoint.md
 docs/BalanceResponse.md
 docs/CardSetupResponse.md
 docs/ChangePasswordRequest.md

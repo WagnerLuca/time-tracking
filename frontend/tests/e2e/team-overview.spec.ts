@@ -9,8 +9,8 @@ async function switchUser(page: Page, email: string) {
 	await login(page, email);
 }
 
-/** Team overview (issue #61): Anna (admin) sees Tom's card with his total balance and, once his timer runs, the present dot. */
-test('an admin sees a team card with the balance and the present dot of a member whose timer runs', async ({ page, request }) => {
+/** Team overview (issue #61): Anna (admin) sees Tom's balance and, once his timer runs, since when he is here. */
+test('an admin sees a team row with the balance and since when of a member whose timer runs', async ({ page, request }) => {
 	const tom = { Authorization: `Bearer ${await apiToken(request, 'tom.weber@example.com')}` };
 	const org = await (await request.get(`${API}/organizations/${SLUG}`, { headers: tom })).json();
 	await request.post(`${API}/TimeTracking/stop`, { headers: tom, data: {} }); // a leftover timer from an earlier run
@@ -19,15 +19,12 @@ test('an admin sees a team card with the balance and the present dot of a member
 
 	try {
 		await login(page, 'anna.schmidt@example.com');
-		const card = page.getByTestId('team-card').filter({ hasText: 'Tom Weber' });
+		await page.goto('/team');
+		const card = page.getByTestId('team-person').getByRole('link').filter({ hasText: 'Tom Weber' }).first();
 		await expect(card).toBeVisible();
 		await expect(card).toHaveAttribute('href', /\/organizations\/mueller-software\/members\/\d+$/);
-		await expect(card.getByText('Saldo gesamt')).toBeVisible();
-		await expect(card.getByTestId('team-balance')).toHaveText(/^(±0h|[+-]?(\d+h)? ?(\d+m)?)$/);
-		await expect(card.getByRole('img', { name: 'Anwesend' })).toBeVisible();
-		await expect(card.getByText(/^seit \d{2}:\d{2}$/)).toBeVisible();
-		// Present people come first
-		await expect(page.getByTestId('team-card').first()).toContainText('Tom Weber');
+		await expect(card.getByTestId('team-balance')).toHaveText(/^Saldo:\s*[+−]?\d+:\d{2}$/);
+		await expect(card.getByText(/^da seit \d{2}:\d{2}$/)).toBeVisible();
 
 		await card.focus();
 		await page.keyboard.press('Enter');
@@ -52,6 +49,10 @@ test('a member opens the team calendar from the navigation and sees only what th
 	const year = new Date().getFullYear(); // the absence list shows the current year
 	const date = `${year}${futureWorkday(year).slice(4)}`;
 	const created: number[] = [];
+	const openCalendar = async () => {
+		await page.getByRole('navigation', { name: 'Menü' }).getByRole('link', { name: 'Team', exact: true }).click();
+		await page.getByRole('navigation', { name: 'Team' }).getByRole('link', { name: 'Kalender' }).click();
+	};
 
 	try {
 		const hidden = await settings([
@@ -71,16 +72,16 @@ test('a member opens the team calendar from the navigation and sees only what th
 		}
 
 		await login(page, 'tom.weber@example.com');
-		await page.getByRole('navigation').getByRole('link', { name: 'Teamkalender' }).click();
+		await openCalendar();
 		await expect(page).toHaveURL(/\/organizations\/mueller-software\/absences$/);
-		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 		await expect(page.getByText('Deine Organisation zeigt dir keine Abwesenheiten anderer')).toBeVisible();
 		await expect(page.getByText('Felix Koch')).toHaveCount(0);
 
 		const vacations = await settings([{ kind: 'Vacation', inGroups: true, outsideGroups: false }]);
 		expect(vacations.ok(), await vacations.text()).toBeTruthy();
 		await switchUser(page, 'tom.weber@example.com');
-		await page.getByRole('navigation').getByRole('link', { name: 'Teamkalender' }).click();
+		await openCalendar();
+		await page.getByTestId('line-list').getByRole('button').first().click();
 		await expect(page.getByRole('listitem').filter({ hasText: 'Felix Koch' }).first()).toBeVisible();
 		await expect(page.getByText('Lisa Braun')).toHaveCount(0);
 		await expect(page.getByText('Deine Organisation zeigt dir keine Abwesenheiten anderer')).toHaveCount(0);

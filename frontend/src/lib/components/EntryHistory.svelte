@@ -28,8 +28,8 @@
 	}
 </script>
 
-<details class="px-3 pb-3 bg-base-200/50 text-sm" {ontoggle}>
-	<summary class="cursor-pointer text-xs font-semibold text-base-content/70 uppercase tracking-wide py-1">{t('entries.history.title')}</summary>
+<details class="text-sm open:basis-full" {ontoggle}>
+	<summary class="quiet-link cursor-pointer text-base">{t('entries.history.title')}</summary>
 	{#if loading}
 		<p class="text-xs text-base-content/70 flex items-center gap-2 m-0 mt-1"><span class="loading loading-spinner loading-xs"></span>{t('entries.history.loading')}</p>
 	{:else if error}

@@ -6,7 +6,7 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { t } from '$lib/i18n';
-	import { organizationsApi, workScheduleApi, absenceDayApi, groupApi } from '$lib/apiClient';
+	import { workScheduleApi, absenceDayApi, groupApi } from '$lib/apiClient';
 	import { extractErrorMessage, getErrorStatus } from '$lib/utils/errorHandler';
 	import { canGrantAccountant, isOrgAdmin } from '$lib/utils/orgRules';
 	import { canSee } from '$lib/utils/visibility';
@@ -14,7 +14,9 @@
 	import WorkSchedulePlan from '$lib/components/WorkSchedulePlan.svelte';
 	import InitialOvertimeEditor from '$lib/components/InitialOvertimeEditor.svelte';
 	import MemberHeader from '$lib/components/member/MemberHeader.svelte';
-	import MemberSummary from '$lib/components/member/MemberSummary.svelte';
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
+	import { formatNumber } from '$lib/utils/formatters';
+	import { vacationTotal } from '$lib/utils/vacation';
 	import MemberReports from '$lib/components/member/MemberReports.svelte';
 	import MemberAbsences from '$lib/components/member/MemberAbsences.svelte';
 	import MemberPermissions from '$lib/components/member/MemberPermissions.svelte';
@@ -25,12 +27,10 @@
 	import type {
 		OrganizationDetailResponse,
 		OrganizationMemberResponse,
-		MemberTimeOverviewResponse,
 		WorkScheduleResponse,
 		AbsenceTypeDefinitionResponse,
 		EffectivePermissionsResponse
 	} from '$lib/api';
-	import type { BalanceMinutes } from '$lib/utils/balance';
 
 	const orgSlug = $derived(page.params.slug ?? '');
 	const memberId = $derived(parseInt(page.params.memberId ?? '0', 10));
@@ -41,9 +41,6 @@
 	let loading = $state(true);
 	let error = $state('');
 
-	let overview = $state<MemberTimeOverviewResponse | null>(null);
-	let overviewLoading = $state(false);
-	let balance = $state<BalanceMinutes | null>(null);
 	let absenceTypes = $state<AbsenceTypeDefinitionResponse[]>([]);
 	let memberPerms = $state<EffectivePermissionsResponse | null>(null);
 	let schedule = $state<WorkScheduleResponse | null>(null);
@@ -75,8 +72,6 @@
 	async function loadAll() {
 		loading = true;
 		error = '';
-		overview = null;
-		balance = null;
 		memberPerms = null;
 		try {
 			await loadOrg();
@@ -87,7 +82,6 @@
 			loading = false;
 		}
 		if (!member) return;
-		if (canViewTime) loadOverview();
 		loadAbsenceTypes();
 		loadMemberPerms();
 		if (canViewSchedule) loadSchedule();
@@ -127,17 +121,6 @@
 		}
 	}
 
-	async function loadOverview() {
-		overviewLoading = true;
-		try {
-			const { data } = await organizationsApi.apiV1OrganizationsSlugTimeOverviewGet(orgSlug, '2000-01-01T00:00:00.000Z', '2099-12-31T23:59:59.999Z');
-			overview = data.find((m) => m.userId === memberId) ?? null;
-		} catch (err) {
-			reportUnlessForbidden(err, t('memberDetail.overviewFailed'));
-		}
-		overviewLoading = false;
-	}
-
 	/** The current schedule carries the initial overtime; the schedule card loads its own data (and shows its errors). */
 	async function loadSchedule() {
 		try {
@@ -153,11 +136,8 @@
 	<title>{t('common.pageTitle', { page: memberName || t('memberDetail.pageTitle') })}</title>
 </svelte:head>
 
-<div class="max-w-3xl mx-auto py-6 px-4 sm:px-6">
-	<a href="/organizations/{orgSlug}/members" class="inline-flex items-center gap-1.5 text-base-content/70 no-underline text-sm mb-6 transition-colors hover:text-primary">
-		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
-		{t('memberDetail.back')}
-	</a>
+<div class="mx-auto max-w-160">
+	<a href="/team" class="mb-3 inline-flex min-h-11 items-center gap-1 font-medium text-base-content/75 no-underline hover:text-base-content"><span aria-hidden="true">‹</span> {t('nav.team')}</a>
 
 	{#if loading}
 		<Skeleton />
@@ -167,55 +147,66 @@
 		<MemberHeader {orgSlug} {member} {isSelf} canManage={isAdmin && !isSelf} callerIsOwner={myRole === 'Owner'} onchanged={reloadOrg} />
 
 		{#if canViewTime}
-			<section class="card bg-base-100 border border-base-300 p-5 mb-5">
-				<h2 class="text-base font-bold text-base-content m-0 mb-4">{t('memberDetail.calendar')}</h2>
-				{#key `${orgSlug}-${memberId}`}
-					<MemberCalendar bind:this={calendar} {orgSlug} orgId={org?.id} userId={memberId} {isSelf} {canCorrect} orgDetail={org} onbalance={(b) => (balance = b)} />
-				{/key}
-			</section>
-
-			<MemberSummary {member} {overview} initialOvertimeHours={schedule?.initialOvertimeHours ?? 0} {balance} loading={overviewLoading} />
+			{#key `${orgSlug}-${memberId}`}
+				<MemberCalendar bind:this={calendar} {orgSlug} orgId={org?.id} userId={memberId} {isSelf} {canCorrect} orgDetail={org} onchanged={reloadOrg} />
+			{/key}
 		{/if}
 
-		{#if canViewTime}
-			<MemberReports {orgSlug} {memberId} subject={isSelf ? t('memberDetail.reports.subjectSelf') : memberName} />
-		{/if}
-
-		{#if canViewAbsences}
-			<MemberAbsences
-				class="mb-5"
-				{orgSlug}
-				userId={memberId}
-				title={t('memberDetail.absences.title')}
-				canAdd={isAdmin}
-				canDelete={isAdmin}
-				{isAdmin}
-				{absenceTypes}
-				showAudit={isSelf || isAdmin}
-				onchanged={reloadOrg}
-			/>
-		{/if}
-
-		{#if (isAdmin || isSelf) && memberPerms}
-			<MemberPermissions {orgSlug} perms={memberPerms} {isSelf} canManage={isAdmin} />
-		{/if}
-
-		{#if canViewSchedule}
-			<WorkSchedulePlan class="mb-5" {orgSlug} {memberId} {isAdmin} onchanged={async () => { await loadSchedule(); await calendar?.reloadBalance(); }} />
-		{/if}
-		{#if isSelf || isAdmin}
-			<!-- The starting overtime balance is payroll data: the person and admins only -->
-			<InitialOvertimeEditor class="mb-5" {orgSlug} {memberId} hours={schedule?.initialOvertimeHours ?? 0} editable={isAdmin} onsaved={async () => { await loadSchedule(); await calendar?.reloadBalance(); }} />
-		{/if}
-		{#if canSee(member, 'VacationBalance')}
-			<MemberVacation class="mb-5" {orgSlug} timeZone={org?.timeZone} {member} canEdit={isAdmin} onchanged={reloadOrg} />
-		{/if}
-		{#if isAdmin}
-			<MemberPersonnelNumber {orgSlug} {member} onchanged={reloadOrg} />
-			{#if canGrantAccountant(myRole, member.role, isSelf)}
-				<MemberAccountant {orgSlug} {member} onchanged={reloadOrg} />
+		<div class={canViewTime ? 'mt-10' : ''}>
+			{#if canViewSchedule}
+				<UnfoldLine id="schedule" title={t('company.mine.schedule')} value={schedule?.weeklyWorkHours ? t('common.perWeek', { value: formatNumber(schedule.weeklyWorkHours) }) : t('company.mine.noSchedule')}>
+					<WorkSchedulePlan {orgSlug} {memberId} {isAdmin} onchanged={async () => { await loadSchedule(); await calendar?.reloadBalance(); }} />
+				</UnfoldLine>
 			{/if}
-			<MemberCards {orgSlug} {memberId} onchanged={reloadOrg} />
-		{/if}
+			{#if canSee(member, 'VacationBalance')}
+				<UnfoldLine id="vacation" title={t('company.mine.vacation')} value={vacationTotal(member) > 0 ? t('company.mine.vacationValue', { left: formatNumber(member.vacationDaysRemaining ?? 0), total: formatNumber(vacationTotal(member)) }) : t('company.mine.noVacation')}>
+					<MemberVacation {orgSlug} timeZone={org?.timeZone} {member} canEdit={isAdmin} onchanged={reloadOrg} />
+				</UnfoldLine>
+			{/if}
+			{#if canViewAbsences}
+				<UnfoldLine id="absences" title={t('memberDetail.absences.title')} value={t('company.mine.absencesValue')}>
+					<MemberAbsences
+						{orgSlug}
+						userId={memberId}
+						title={t('memberDetail.absences.title')}
+						canAdd={isAdmin}
+						canDelete={isAdmin}
+						{isAdmin}
+						{absenceTypes}
+						showAudit={isSelf || isAdmin}
+						onchanged={reloadOrg}
+					/>
+				</UnfoldLine>
+			{/if}
+			{#if isSelf || isAdmin}
+				<!-- The starting overtime balance is payroll data: the person and admins only -->
+				<UnfoldLine id="initial-overtime" title={t('schedule.overtime.title')} value={t('common.hoursShort', { value: formatNumber(schedule?.initialOvertimeHours ?? 0, { signDisplay: 'exceptZero', maximumFractionDigits: 2 }) })}>
+					<InitialOvertimeEditor {orgSlug} {memberId} hours={schedule?.initialOvertimeHours ?? 0} editable={isAdmin} onsaved={async () => { await loadSchedule(); await calendar?.reloadBalance(); }} />
+				</UnfoldLine>
+			{/if}
+			{#if canViewTime}
+				<UnfoldLine id="reports" title={t('memberDetail.reports.title')} value={t('company.person.reports')}>
+					<MemberReports {orgSlug} {memberId} subject={isSelf ? t('memberDetail.reports.subjectSelf') : memberName} />
+				</UnfoldLine>
+			{/if}
+			{#if isAdmin}
+				<UnfoldLine id="number" title={t('memberDetail.personnelNumber.title')} value={member.personnelNumber || t('company.person.missing')}>
+					<MemberPersonnelNumber {orgSlug} {member} onchanged={reloadOrg} />
+				</UnfoldLine>
+				{#if canGrantAccountant(myRole, member.role, isSelf)}
+					<UnfoldLine id="accountant" title={t('accounting.member.title')} value={member.isAccountant ? t('common.yes') : t('common.no')}>
+						<MemberAccountant {orgSlug} {member} onchanged={reloadOrg} />
+					</UnfoldLine>
+				{/if}
+				<UnfoldLine id="cards" title={t('memberDetail.cards.title')} value={t('company.person.cards')}>
+					<MemberCards {orgSlug} {memberId} onchanged={reloadOrg} />
+				</UnfoldLine>
+			{/if}
+			{#if (isAdmin || isSelf) && memberPerms}
+				<UnfoldLine id="permissions" title={isSelf ? t('memberDetail.permissions.titleSelf') : t('memberDetail.permissions.title')} value={t('company.person.permissions')}>
+					<MemberPermissions {orgSlug} perms={memberPerms} {isSelf} canManage={isAdmin} />
+				</UnfoldLine>
+			{/if}
+		</div>
 	{/if}
 </div>

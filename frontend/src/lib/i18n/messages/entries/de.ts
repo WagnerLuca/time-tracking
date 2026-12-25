@@ -1,14 +1,18 @@
 /** Strings for time entry rows, the inline editor and edit requests. `en` is typed against `de`. */
 export const de = {
-	start: 'Beginn',
-	end: 'Ende',
+	newLabel: 'Neuer Eintrag',
+	from: 'Von',
+	to: 'Bis',
+	pauseLabel: 'Pause',
+	nextDay: 'endet am Folgetag',
+	asksHint: 'Ein Admin muss das genehmigen.',
+	endMissing: 'Das Ende fehlt. Bis dahin zählt der Eintrag nicht.',
+	pauseOf: '{minutes} min Pause',
+	another: 'Weiterer Eintrag',
 	note: 'Notiz',
-	notePlaceholder: 'Notiz (optional)',
 	pauseMinutes: 'Pause (min)',
 	endAfterStart: 'Das Ende muss nach dem Beginn liegen.',
 	running: 'Läuft',
-	needsCorrection: 'Korrektur nötig',
-	needsCorrectionHint: 'Der Timer lief über das Ende des Arbeitstags und wurde automatisch gestoppt. Er zählt als 0, bis die Endzeit korrigiert ist.',
 	source: {
 		terminal: 'Terminal',
 		terminalNamed: 'Terminal {name}',
@@ -17,14 +21,7 @@ export const de = {
 		import: 'Importiert',
 		admin: 'Vom Admin erfasst'
 	},
-	pauseBadge: '−{minutes} min Pause',
-	addPauseBadge: '+ Pause',
-	editPause: 'Pause bearbeiten',
-	requestPauseEdit: 'Pausenänderung beantragen',
-	addPause: 'Pause hinzufügen',
-	requestPause: 'Pause beantragen',
 	editEntry: 'Zeiteintrag bearbeiten',
-	requestEdit: 'Änderung beantragen',
 	deleteEntry: 'Zeiteintrag löschen',
 	deleteTitle: 'Zeiteintrag löschen?',
 	deleteMessage: 'Der Zeiteintrag wird endgültig entfernt.',
@@ -35,16 +32,10 @@ export const de = {
 	pauseAuto: 'automatisch',
 	pauseAutoHint: 'Leer lassen: die Pausenregeln der Organisation gelten.',
 	manual: {
-		add: 'Eintrag nachtragen',
-		addAdmin: 'Eintrag hinzufügen',
-		title: 'Vergessenen Eintrag für {date} nachtragen',
-		titleAdmin: 'Eintrag für {date} hinzufügen',
-		needsApprovalHint: 'In dieser Organisation muss ein nachgetragener Eintrag genehmigt werden. Er wird als Antrag gesendet.',
 		created: 'Zeiteintrag nachgetragen.',
 		requested: 'Antrag gesendet. Der Eintrag erscheint, sobald ein Admin ihn genehmigt.',
 		failed: 'Der Eintrag konnte nicht nachgetragen werden.',
 		endRequired: 'Bitte ein Ende angeben.',
-		disabled: 'Nachtragen ist in dieser Organisation deaktiviert.',
 		overlap: 'Der Eintrag überschneidet sich mit einem vorhandenen Eintrag.'
 	},
 	warnings: {
@@ -56,7 +47,6 @@ export const de = {
 		loading: 'Verlauf wird geladen…',
 		empty: 'Noch keine Änderungen aufgezeichnet.',
 		failed: 'Der Verlauf konnte nicht geladen werden.',
-		by: '{name}',
 		system: 'System',
 		kind: {
 			Created: 'Erstellt',
@@ -76,15 +66,8 @@ export const de = {
 		minutes: '{value} min'
 	},
 	request: {
-		titleEdit: 'Änderung des Zeiteintrags beantragen',
-		titlePause: 'Pausenänderung beantragen',
-		intro: 'Neue Werte eintragen. Ein Admin prüft und übernimmt sie.',
-		newStart: 'Neuer Beginn',
-		newEnd: 'Neues Ende',
-		newPause: 'Neue Pause (Minuten)',
 		message: 'Nachricht an den Admin (optional)',
 		submit: 'Antrag absenden',
 		submitted: 'Antrag gesendet. Ein Admin prüft ihn.',
-		submitFailed: 'Antrag konnte nicht gesendet werden.'
 	}
 };

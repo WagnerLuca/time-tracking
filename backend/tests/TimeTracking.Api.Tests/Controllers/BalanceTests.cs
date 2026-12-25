@@ -141,4 +141,67 @@ public class BalanceTests : IClassFixture<TimeTrackingApiFactory>
         balance.GetProperty("week").GetProperty("overtimeHours").GetDouble()
             .Should().BeApproximately(balance.GetProperty("today").GetProperty("overtimeHours").GetDouble(), 0.01);
     }
+
+    [Fact]
+    public async Task BalanceHistory_IsTheReportsRunningTotal_PerDay_UpToYesterday()
+    {
+        var (owner, login) = await TestHelpers.CreateAuthenticatedUserAsync(_factory, "balance-history@bal.test");
+        var org = await TestHelpers.CreateOrganizationAsync(owner, "Balance History", "balance-history");
+        (await owner.PutAsJsonAsync($"/api/v1/Organizations/{org.Slug}/settings", new { csvImportMode = 2 })).EnsureSuccessStatusCode();
+        (await owner.PutAsJsonAsync($"/api/v1/Organizations/{org.Slug}/members/{login.User.Id}/initial-overtime",
+            new { initialOvertimeHours = 3 })).EnsureSuccessStatusCode();
+        var today = OrgClock.For("Europe/Berlin").Today();
+        (await owner.PostAsJsonAsync($"/api/v1/organizations/{org.Slug}/work-schedule/change",
+            new { validFrom = today.AddMonths(-3).ToString("yyyy-MM-dd"), weeklyWorkHours = 40, distributeEvenly = true })).EnsureSuccessStatusCode();
+        var url = $"/api/v1/organizations/{org.Slug}/members/{login.User.Id}/balance/history";
+
+        // Nothing tracked: no balance yet, so no line
+        (await owner.GetFromJsonAsync<List<JsonElement>>(url)).Should().BeEmpty();
+
+        var first = today.AddDays(-30);
+        (await owner.PostAsJsonAsync($"/api/v1/ExportImport/import/confirm?orgSlug={org.Slug}", new[]
+        {
+            new { date = first.ToString("yyyy-MM-dd"), startTime = "06:00", endTime = "20:00", pauseMinutes = 60, description = "start" },
+            new { date = today.ToString("yyyy-MM-dd"), startTime = "00:00", endTime = "00:01", pauseMinutes = 0, description = "today" }
+        })).EnsureSuccessStatusCode();
+
+        // Starts at the first tracked day and ends yesterday: today is not over
+        var history = (await owner.GetFromJsonAsync<List<JsonElement>>(url))!;
+        history.Select(p => p.GetProperty("date").GetString()).Should()
+            .Equal(Enumerable.Range(0, 30).Select(i => first.AddDays(i).ToString("yyyy-MM-dd")));
+
+        // The same running total as the daily report
+        var csv = await (await owner.PostAsJsonAsync("/api/v1/ExportImport/export", new
+        {
+            type = "daily", organizationSlug = org.Slug, from = first.ToString("yyyy-MM-dd"), to = today.AddDays(-1).ToString("yyyy-MM-dd")
+        })).Content.ReadAsStringAsync();
+        var report = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1)
+            .Select(l => double.Parse(l.Split(',')[7], CultureInfo.InvariantCulture)).ToList();
+        history.Select(p => p.GetProperty("balanceHours").GetDouble()).Zip(report)
+            .Should().HaveCount(30).And.OnlyContain(p => Math.Abs(p.First - p.Second) < 0.011);
+
+        // A range: clipped to yesterday, empty in the future, refused when reversed or too long
+        var range = (await owner.GetFromJsonAsync<List<JsonElement>>($"{url}?from={today.AddDays(-5):yyyy-MM-dd}&to={today.AddDays(20):yyyy-MM-dd}"))!;
+        range.Should().HaveCount(5);
+        range[^1].GetProperty("balanceHours").GetDouble().Should().Be(history[^1].GetProperty("balanceHours").GetDouble());
+        (await owner.GetFromJsonAsync<List<JsonElement>>($"{url}?from={today:yyyy-MM-dd}&to={today.AddDays(3):yyyy-MM-dd}")).Should().BeEmpty();
+        (await owner.GetAsync($"{url}?from={today:yyyy-MM-dd}&to={today.AddDays(-3):yyyy-MM-dd}")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await owner.GetAsync($"{url}?from={today.AddYears(-4):yyyy-MM-dd}")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task BalanceHistory_NeedsTheSameRightsAsTheBalance()
+    {
+        var (owner, ownerLogin) = await TestHelpers.CreateAuthenticatedUserAsync(_factory, "balance-history-o@bal.test");
+        var (member, m) = await TestHelpers.CreateAuthenticatedUserAsync(_factory, "balance-history-m@bal.test");
+        var org = await TestHelpers.CreateOrganizationAsync(owner, "Balance History 2", "balance-history-2");
+        (await TestHelpers.AddMemberAsync(_factory, owner, org.Slug, m)).EnsureSuccessStatusCode();
+        string Url(int id) => $"/api/v1/organizations/{org.Slug}/members/{id}/balance/history";
+
+        (await member.GetAsync(Url(m.User.Id))).EnsureSuccessStatusCode();
+        (await member.GetAsync(Url(ownerLogin.User.Id))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await owner.GetAsync(Url(m.User.Id))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await owner.PutAsJsonAsync($"/api/v1/Organizations/{org.Slug}/settings", new { memberTimeEntryVisibility = true })).EnsureSuccessStatusCode();
+        (await owner.GetAsync(Url(m.User.Id))).EnsureSuccessStatusCode();
+    }
 }

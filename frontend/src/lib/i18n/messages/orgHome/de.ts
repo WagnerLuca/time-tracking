@@ -8,8 +8,6 @@ export const de = {
 	permissionsFailed: 'Deine Berechtigungen konnten nicht geladen werden.',
 	absenceTypesFailed: 'Die Abwesenheitsarten konnten nicht geladen werden.',
 	markReadFailed: 'Die Benachrichtigung konnte nicht als gelesen markiert werden.',
-	intro: 'Dein Arbeitszeitmodell, deine Überstunden, dein Urlaub und deine Abwesenheiten in dieser Organisation.',
-	visibilityWarning: 'Die Admins dieser Organisation können deine erfassten Arbeitszeiten sehen.',
 	rulesChangedBefore: 'Die Regeln der Organisation wurden geändert. Details unter',
 	rulesChangedLink: 'Einstellungen',
 	rulesChangedAfter: '.',

@@ -107,6 +107,17 @@ export function formatDuration(minutes: number | undefined | null): string {
 	return `${m}m`;
 }
 
+/** Minutes as "7:45" (a day's figure in the calendar, the clock); negative with a real minus sign. */
+export function formatHm(minutes: number): string {
+	const total = Math.round(Math.abs(minutes));
+	return `${minutes < 0 && total > 0 ? '−' : ''}${formatNumber(Math.floor(total / 60))}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** A signed balance: "+5:30", "−2:15", "0:00". */
+export function formatHmSigned(minutes: number): string {
+	return (Math.round(minutes) > 0 ? '+' : '') + formatHm(minutes);
+}
+
 /** Seconds as a running clock, "HH:MM:SS". */
 export function formatClock(totalSeconds: number): string {
 	const s = Math.max(0, Math.floor(totalSeconds));
@@ -261,12 +272,4 @@ export function getInitials(first: string | null | undefined, last: string | nul
 	// The first letter, not the first UTF-16 unit: "🦊 Fox" must not give half an emoji
 	const letter = (s: string | null | undefined) => s?.match(/\p{L}/u)?.[0] ?? '';
 	return (letter(first) + letter(last)).toUpperCase() || '?';
-}
-
-/**
- * Calculate bar width percentage for a worked/target display.
- */
-export function barWidth(worked: number, target: number): number {
-	if (target <= 0) return worked > 0 ? 100 : 0;
-	return Math.min(100, (worked / target) * 100);
 }

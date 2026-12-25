@@ -12,11 +12,9 @@ test('owner edits and deletes an organization in the general section', async ({ 
 
 	await login(page, 'max.mueller@example.com');
 	await page.goto(`/organizations/${slug}`);
-	// The old edit/delete buttons are gone; "Allgemein" is the first section tab
+	// The old edit/delete buttons are gone; the general settings are a line of the company page
 	await expect(page.getByRole('button', { name: 'Löschen' })).toHaveCount(0);
-	const tabs = page.getByRole('navigation', { name: 'Organisation' }).getByRole('link');
-	await expect(tabs.first()).toHaveText('Allgemein');
-	await tabs.first().click();
+	await page.getByTestId('line-general').getByRole('link').click();
 	await expect(page).toHaveURL(new RegExp(`/organizations/${slug}/general$`));
 
 	await page.getByLabel('Beschreibung').fill('Mit Beschreibung');
@@ -40,5 +38,5 @@ test('members do not see the general section', async ({ page }) => {
 	await login(page, 'tom.weber@example.com');
 	await page.goto('/organizations/mueller-software/general');
 	await expect(page).toHaveURL(/\/organizations\/mueller-software$/);
-	await expect(page.getByRole('navigation', { name: 'Organisation' }).getByRole('link', { name: 'Allgemein' })).toHaveCount(0);
+	await expect(page.getByTestId('line-general')).toHaveCount(0);
 });

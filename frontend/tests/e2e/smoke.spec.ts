@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { clockOnce } from './helpers';
 
 /**
  * Smoke test against the running dev stack (see playwright.config.ts):
- * log in as the seeded member, start and stop a timer, find the entry in History.
+ * log in as the seeded member, start and stop a timer, find the entry in the calendar.
  */
-test('login, start + stop timer, entry shows up in history', async ({ page }) => {
+test('login, start + stop timer, entry shows up in the calendar', async ({ page }) => {
 	const note = `E2E ${Date.now()}`;
 
 	await page.goto('/login');
@@ -20,22 +21,9 @@ test('login, start + stop timer, entry shows up in history', async ({ page }) =>
 		await page.locator('main button').first().click();
 	}
 
-	await page.goto('/time');
-	const stop = page.getByRole('button', { name: 'Timer stoppen' });
-	const start = page.getByRole('button', { name: 'Timer starten' });
-	// A timer left running (e.g. by an earlier run) is stopped first
-	if (await stop.isVisible().catch(() => false)) {
-		await stop.click();
-		await expect(start).toBeVisible();
-	}
+	await clockOnce(page, note);
 
-	await page.getByPlaceholder('Notiz (optional)').fill(note);
-	await start.click();
-	await expect(stop).toBeVisible();
-	await page.waitForTimeout(1500);
-	await stop.click();
-	await expect(start).toBeVisible();
-
-	await page.goto('/history');
-	await expect(page.getByText(note).first()).toBeVisible({ timeout: 15_000 });
+	// Today in the calendar below lists it
+	await page.locator('[aria-current="date"]').click();
+	await expect(page.getByTestId('day-details').getByText(note)).toBeVisible({ timeout: 15_000 });
 });

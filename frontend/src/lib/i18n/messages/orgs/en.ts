@@ -60,19 +60,6 @@ export const en: typeof de = {
 		withoutOrg: 'Continue without organization'
 	},
 	tabs: {
-		label: 'Organization',
-		back: '← Back to organizations',
-		general: 'General',
-		schedule: 'My schedule',
-		members: 'Members',
-		groups: 'Groups',
-		chart: 'Org chart',
-		absences: 'Absences',
-		holidays: 'Holidays',
-		settings: 'Rules & visibility',
-		rules: 'Rules',
 		terminal: 'Terminal',
-		export: 'Export',
-		usage: 'Usage'
 	}
 };

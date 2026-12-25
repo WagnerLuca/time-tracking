@@ -51,14 +51,13 @@ test('a group override lets a member enter absences directly, "Erben" clears it'
 		await switchUser(page, 'tom.weber@example.com');
 		await page.goto(`/history?date=${date}`);
 		const details = page.getByTestId('day-details');
-		await expect(page.locator(`[data-day="${date}"]`)).toHaveAttribute('aria-pressed', 'true');
-		await expect(details.getByRole('button', { name: 'Abwesenheit beantragen' })).toHaveCount(0);
-		await details.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
-		const dialog = page.getByRole('dialog');
-		await expect(dialog.getByText('Wird als Antrag gesendet', { exact: false })).toHaveCount(0);
-		await dialog.getByRole('button', { name: 'Abwesenheit eintragen' }).click();
-		await expect(dialog).toHaveCount(0);
-		await expect(details.getByText('Urlaub', { exact: true })).toBeVisible();
+		await expect(page.locator(`[data-day="${date}"]`)).toHaveAttribute('aria-expanded', 'true');
+		await details.getByRole('button', { name: 'Urlaub', exact: true }).click();
+		await expect(details.getByRole('button', { name: 'Beantragen' })).toHaveCount(0);
+		await details.getByRole('button', { name: 'Eintragen' }).click();
+		await expect(details).toHaveCount(0);
+		await page.locator(`[data-day="${date}"]`).click();
+		await expect(details.getByTestId('day-absence').getByText('Urlaub', { exact: true })).toBeVisible();
 
 		// Owner: back to "Erben" — the override is cleared
 		await switchUser(page, 'max.mueller@example.com');
@@ -73,8 +72,9 @@ test('a group override lets a member enter absences directly, "Erben" clears it'
 
 		// Tom has to request again
 		await switchUser(page, 'tom.weber@example.com');
-		await page.goto(`/history?date=${date}`);
-		await expect(page.getByTestId('day-details').getByRole('button', { name: 'Abwesenheit beantragen' })).toBeVisible();
+		// (another day: the vacation entered above fills that one)
+		await page.goto(`/?date=${futureWorkday(2030, stamp)}&do=absence`);
+		await expect(details.getByRole('button', { name: 'Beantragen' })).toBeVisible();
 	} finally {
 		await request.delete(`${API}/organizations/${SLUG}/groups/${groupId}`, { headers });
 		await removeAbsences(request, 'tom.weber@example.com', date);

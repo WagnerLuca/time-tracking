@@ -107,7 +107,8 @@ test('core hours: enable in settings, a missed window gets a calendar marker', a
 
 	await page.goto(`/organizations/${slug}/members/${me}`);
 	const marker = page.locator(`[data-day="${today}"]`).getByTestId('compliance-marker');
-	await expect(marker).toHaveAttribute('title', new RegExp(`Kernarbeitszeit ${start}–${end} nicht eingehalten: keine Zeit erfasst`));
+	await expect(marker).toBeVisible();
+	await expect(page.locator(`[data-day="${today}"]`)).toHaveAttribute('title', new RegExp(`Kernarbeitszeit ${start}–${end} nicht eingehalten: keine Zeit erfasst`));
 });
 
 /**

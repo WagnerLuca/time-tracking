@@ -155,13 +155,23 @@ for (const vp of WIDTHS) {
 						coreHoursViolationToday: i % 4 === 0
 					}))
 				};
+				const chart: OrgChartResponse = {
+					organizationName: LONG_ORG,
+					groups: GROUPS,
+					people: team.members!.map((m, i) => ({
+						userId: m.userId, firstName: m.firstName, lastName: m.lastName, role: 'Member',
+						groups: m.groupIds!.map((groupId) => ({ groupId, isLead: i % 4 === 0 })),
+						present: m.present, presentSince: m.presentSince, visibleInfo: ['Member', 'Groups', 'Presence', 'TrackedTime']
+					}))
+				};
 				await mockJson(page, /\/team-overview/, team);
+				await mockJson(page, /\/org-chart/, chart);
 				await login(page, OWNER);
-				await page.goto('/');
-				if (count) await expect(page.getByTestId('team-card').first()).toBeVisible();
-				else await expect(page.locator('#team-heading')).toBeVisible();
+				await page.goto('/team');
+				if (count) await expect(page.getByTestId('team-balance').first()).toBeVisible();
+				else await expect(page.getByRole('navigation', { name: 'Team' })).toBeVisible();
 				await expectNoSidewaysScroll(page);
-				await shoot(page, `team-${count}-${vp.name}`, '#team-heading');
+				await shoot(page, `team-${count}-${vp.name}`);
 			});
 		}
 
@@ -212,8 +222,8 @@ for (const vp of WIDTHS) {
 			await expect(page.getByTestId('day-details')).toBeVisible();
 			await expectNoSidewaysScroll(page);
 			await shoot(page, `calendar-day-${vp.name}`);
-			await shoot(page, `calendar-month-${vp.name}`, 'main h1');
-			await page.getByRole('button', { name: 'Jahr', exact: true }).click();
+			await shoot(page, `calendar-month-${vp.name}`);
+			await page.getByRole('button', { name: /ganzes Jahr zeigen/ }).click();
 			await expectNoSidewaysScroll(page);
 			await shoot(page, `calendar-year-${vp.name}`);
 		});

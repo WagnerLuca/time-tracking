@@ -1,5 +1,12 @@
-import { expect, test } from '@playwright/test';
-import { API, apiToken, login } from './helpers';
+import { expect, test, type Locator } from '@playwright/test';
+import { API, apiToken, login, openEntry } from './helpers';
+
+/** The form for a further entry of the opened day (an empty day opens it by itself). */
+async function openNewEntry(details: Locator) {
+	const another = details.getByRole('button', { name: 'Weiterer Eintrag' });
+	await expect(details.getByTestId('entry-form').or(another).first()).toBeVisible();
+	if (await another.isVisible()) await another.click();
+}
 
 /**
  * History: add a forgotten entry for the selected day (Tom's org allows editing past
@@ -13,7 +20,6 @@ test('history: add a missed entry for the selected day', async ({ page }) => {
 	const pad = (n: number) => String(n).padStart(2, '0');
 
 	await login(page, 'tom.weber@example.com');
-	await page.goto('/history');
 	// Last month is always in the past
 	await page.getByRole('button', { name: 'Vorheriger Monat' }).click();
 	const day = await page.evaluate(() => {
@@ -23,26 +29,23 @@ test('history: add a missed entry for the selected day', async ({ page }) => {
 	});
 	await page.locator(`[data-day="${day}"]`).click();
 	const details = page.getByTestId('day-details');
-	await details.getByRole('button', { name: 'Eintrag nachtragen' }).click();
+	await openNewEntry(details);
 
-	const form = details.getByRole('form');
-	await form.getByLabel('Beginn').fill(`${day}T${pad(hour)}:${pad(minute)}`);
-	await form.getByLabel('Ende').fill(`${day}T${pad(hour)}:${pad(minute + 9)}`);
+	const form = details.getByTestId('entry-form');
+	await form.getByLabel('Von').fill(`${pad(hour)}:${pad(minute)}`);
+	await form.getByLabel('Bis').fill(`${pad(hour)}:${pad(minute + 9)}`);
 	await form.getByLabel('Notiz').fill(note);
 	await form.getByRole('button', { name: 'Speichern' }).click();
 
 	await expect(page.getByText('Zeiteintrag nachgetragen.')).toBeVisible();
-	const row = details.locator('li', { hasText: note });
-	await expect(row).toBeVisible();
 
-	// The editor shows the entry's history: created by Tom
-	await row.getByRole('button', { name: 'Zeiteintrag bearbeiten' }).click();
+	// Its form shows the entry's history: created by Tom
+	await openEntry(details, note);
 	await details.getByText('Verlauf').click();
 	await expect(details.getByText('Erstellt', { exact: false }).first()).toBeVisible();
-	await details.getByRole('button', { name: 'Abbrechen' }).click();
 
 	// Clean up
-	await details.locator('li', { hasText: note }).getByRole('button', { name: 'Zeiteintrag löschen' }).click();
+	await details.getByRole('button', { name: 'Löschen' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
 	await expect(details.getByText(note)).toHaveCount(0);
 });
@@ -54,6 +57,12 @@ test('member detail: the owner adds, corrects and deletes an entry of a member',
 	const token = await apiToken(request, 'max.mueller@example.com');
 	const org = await (await request.get(`${API}/organizations/mueller-software`, { headers: { Authorization: `Bearer ${token}` } })).json();
 	const tom = org.members.find((m: { email: string }) => m.email === 'tom.weber@example.com');
+	// Leftovers of an aborted run would overlap
+	const headers = { Authorization: `Bearer ${token}` };
+	const from = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 14);
+	const old = await (await request.get(`${API}/Organizations/mueller-software/member-entries/${tom.id}?from=${from.toISOString()}&to=${new Date(from.getTime() + 86_400_000).toISOString()}`, { headers })).json();
+	for (const e of (old.items ?? []) as { id: number; description?: string }[])
+		if (e.description?.startsWith('E2E Korrektur')) await request.delete(`${API}/organizations/mueller-software/members/${tom.id}/entries/${e.id}`, { headers });
 
 	await login(page, 'max.mueller@example.com');
 	await page.goto(`/organizations/mueller-software/members/${tom.id}`);
@@ -65,22 +74,20 @@ test('member detail: the owner adds, corrects and deletes an entry of a member',
 	});
 	await page.locator(`[data-day="${day}"]`).click();
 	const details = page.getByTestId('day-details');
-	await details.getByRole('button', { name: 'Eintrag hinzufügen' }).click();
-	const form = details.getByRole('form');
-	await form.getByLabel('Beginn').fill(`${day}T05:${pad(minute)}`);
-	await form.getByLabel('Ende').fill(`${day}T05:${pad(minute + 5)}`);
+	await openNewEntry(details);
+	const form = details.getByTestId('entry-form');
+	await form.getByLabel('Von').fill(`05:${pad(minute)}`);
+	await form.getByLabel('Bis').fill(`05:${pad(minute + 5)}`);
 	await form.getByLabel('Notiz').fill(note);
 	await form.getByRole('button', { name: 'Speichern' }).click();
-	const row = details.locator('li', { hasText: note });
-	await expect(row).toBeVisible();
-
-	await row.getByRole('button', { name: 'Zeiteintrag bearbeiten' }).click();
+	await expect(page.getByText('Zeiteintrag nachgetragen.')).toBeVisible();
+	await openEntry(details, note);
 	await details.getByLabel('Notiz').fill(`${note} korrigiert`);
 	await details.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Zeiteintrag gespeichert.')).toBeVisible();
-	await expect(details.getByText(`${note} korrigiert`)).toBeVisible();
+	await openEntry(details, `${note} korrigiert`);
 
-	await details.locator('li', { hasText: note }).getByRole('button', { name: 'Zeiteintrag löschen' }).click();
+	await details.getByRole('button', { name: 'Löschen' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
 	await expect(details.getByText(note)).toHaveCount(0);
 });
@@ -112,10 +119,10 @@ test('member detail: a group admin corrects entries only with the time-edit righ
 		};
 		const details = await openDay();
 		await expect(details).toBeVisible();
-		await expect(details.getByRole('button', { name: 'Eintrag hinzufügen' })).toHaveCount(0);
+		await expect(details.getByTestId('entry-form').or(details.getByRole('button', { name: 'Weiterer Eintrag' }))).toHaveCount(0);
 
 		expect((await perms({ groupAdminCanApproveTimeEdits: true })).ok()).toBeTruthy();
-		await expect((await openDay()).getByRole('button', { name: 'Eintrag hinzufügen' })).toBeVisible();
+		await expect((await openDay()).getByTestId('entry-form')).toBeVisible();
 	} finally {
 		await request.delete(`${API}/organizations/${SLUG}/groups/${group.id}`, { headers });
 	}
@@ -130,6 +137,7 @@ test('member detail: the owner sets and clears a personnel number', async ({ pag
 
 	await login(page, 'max.mueller@example.com');
 	await page.goto(`/organizations/mueller-software/members/${tom.id}`);
+	await page.getByTestId('line-number').getByRole('button').first().click();
 	const card = page.locator('section', { has: page.getByRole('heading', { name: 'Personalnummer' }) });
 	await card.getByRole('button', { name: 'Bearbeiten' }).click();
 	await card.getByLabel('Personalnummer').fill(number);
