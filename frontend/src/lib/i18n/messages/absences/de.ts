@@ -1,8 +1,5 @@
 /** Strings for the absences area (team calendar, add-absence dialog). Add keys to both objects; `en` is typed against `de`. */
 export const de = {
-	hintSelect: 'Klick: Tag auswählen',
-	hintOpen: 'Rechtsklick oder lange drücken: Tag bearbeiten/Abwesenheit',
-	dayDetails: 'Tagesdetails',
 	title: 'Abwesenheiten',
 	notFound: 'Organisation nicht gefunden.',
 	loadOrgFailed: 'Organisation konnte nicht geladen werden.',
@@ -19,33 +16,29 @@ export const de = {
 	saved: 'Abwesenheit gespeichert.',
 	prevMonth: 'Vorheriger Monat',
 	nextMonth: 'Nächster Monat',
-	today: 'Heute',
+	prevDay: 'Vorheriger Tag',
+	nextDay: 'Nächster Tag',
+	showAll: 'Alle Personen zeigen',
+	showAway: 'Nur wer weg ist',
+	onlyPerson: 'Nur {name}, alle zeigen',
 	show: 'Anzeigen',
 	allMembers: 'Alle Mitglieder',
 	group: 'Gruppe',
 	allGroups: 'Alle Gruppen',
-	clearFilter: 'Zurücksetzen',
 	youSuffix: ' (du)',
 	requestAbsence: 'Abwesenheit beantragen',
 	addAbsence: 'Abwesenheit eintragen',
-	emptyMonth: 'Keine Abwesenheiten oder Feiertage in diesem Monat.',
-	emptyDay: 'An diesem Tag ist niemand abwesend.',
+	emptyMonth: 'In diesem Monat ist niemand weg.',
+	emptyDay: 'Niemand ist weg.',
 	halfDay: 'Halber Tag',
 	days: { one: '1 Tag', other: '{count} Tage' },
-	legend: {
-		vacationHint: 'Urlaubsfarben je Person'
-	},
 	balance: {
 		value: 'wie viel jede Person noch hat',
 		title: 'Urlaubsanspruch',
-		taken: 'Genommen',
 		planned: 'Geplant',
 		none: 'Für keine Mitglieder sind Urlaubstage hinterlegt.',
-		noneSelected: 'Für das ausgewählte Mitglied sind keine Urlaubstage hinterlegt.',
-		barTitle: '{taken} Tage genommen, {planned} Tage geplant',
-		used: '{taken} von {total} Tagen genommen',
-		plannedSuffix: ' · {planned} geplant',
-		left: 'noch {remaining}'
+		plannedSuffix: '{planned} geplant',
+		left: 'noch {remaining} von {total} Tagen'
 	},
 	list: {
 		value: 'suchen und löschen',
@@ -56,8 +49,6 @@ export const de = {
 		allTypes: 'Alle Arten',
 		empty: 'Keine Abwesenheiten in {year}.',
 		halfDay: '½ Tag',
-		entries: { one: '1 Eintrag', other: '{count} Einträge' },
-		totalDays: { one: '(1 Tag insgesamt)', other: '({count} Tage insgesamt)' }
 	},
 	dialog: {
 		existing: 'Abwesenheiten an diesem Tag',

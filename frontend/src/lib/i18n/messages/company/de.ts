@@ -1,6 +1,7 @@
 /** The "Firma" page: every setting as a line that says its value (also used on a person's page). */
 export const de = {
 	each: 'Einzeln festlegen',
+	parts: { team: 'Team', work: 'Arbeitszeit', off: 'Urlaub und freie Tage', admin: 'Verwaltung', company: 'Firma' },
 	mode: { self: 'selbst', ask: 'mit Genehmigung', never: 'gar nicht' },
 	membersDo: 'Mitglieder {mode}',
 	people: { title: 'Personen' },

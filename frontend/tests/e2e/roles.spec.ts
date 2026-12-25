@@ -44,6 +44,12 @@ test('member: clock by keyboard, forgotten day, team, own company, requests, pho
 	await expect(page.getByTestId('team-person').first()).toBeVisible();
 	await page.getByRole('navigation', { name: 'Team' }).getByRole('link', { name: 'Kalender' }).click();
 	await expect(page).toHaveURL(/\/absences$/);
+	const chosen = page.getByTestId('day-details').getByRole('heading');
+	const before = await chosen.innerText();
+	await page.getByRole('button', { name: 'Nächster Tag' }).click();
+	await expect(chosen).not.toHaveText(before);
+	await page.getByRole('button', { name: 'Alle Personen zeigen' }).click();
+	await expect(page.locator('[data-testid^="month-row-"]').filter({ hasText: 'Tom Weber' })).toBeVisible();
 
 	// What applies to me, in plain language
 	await openFromMenu(page, 'Meine Firma');

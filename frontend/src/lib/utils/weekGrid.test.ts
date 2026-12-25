@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { locale } from '$lib/stores/locale.svelte';
 import { appointmentLabel, buildWeekRows, isoWeek, weekDayKeys, weekStart } from './weekGrid';
-import { absenceChipClass, absenceChipStyle } from './colors';
 import { dateKey } from './dateHelpers';
 import type { OrganizationMemberResponse } from '$lib/api';
 
@@ -59,12 +58,4 @@ describe('week grid', () => {
 		expect(kitchen.map((r) => r.member.id)).toEqual([5]);
 	});
 
-	it('colours absence chips like the month view', () => {
-		expect(absenceChipStyle({ customTypeName: 'Schule', customTypeColor: '#123456' })).toContain('#123456');
-		expect(absenceChipStyle({ type: 'Vacation', userId: 2 })).toContain('--accent-');
-		expect(absenceChipStyle({ type: 'SickDay' })).toBe('');
-		expect(absenceChipClass({ type: 'SickDay' })).toContain('bg-error/10');
-		expect(absenceChipClass({ type: 'Other' })).toContain('bg-base-content/10');
-		expect(absenceChipClass({ type: 'Vacation' })).toBe('');
-	});
 });

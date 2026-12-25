@@ -161,12 +161,12 @@
 		{/if}
 
 		{#if isAdmin}
-			<section class="mt-5"><CompanySettings {org} isOwner={myRole === 'Owner'} onsaved={reloadOrg} /></section>
+			<CompanySettings {org} isOwner={myRole === 'Owner'} onsaved={reloadOrg} />
 		{/if}
 
 		{#if myMember}
-			<section class="mt-5" aria-label={t('company.mine.title')}>
-				{#if isAdmin}<h2 class="m-0 mt-10 mb-1 text-lg font-semibold">{t('company.mine.title')}</h2>{/if}
+			<section class="line-group" aria-labelledby="part-mine">
+				<h2 id="part-mine">{t('company.mine.title')}</h2>
 				<UnfoldLine id="schedule" title={t('company.mine.schedule')} value={workSchedule?.weeklyWorkHours ? t('common.perWeek', { value: formatNumber(workSchedule.weeklyWorkHours) }) : scheduleLoaded ? t('company.mine.noSchedule') : ''}>
 					{#if scheduleError}<div class="alert alert-error text-sm">{scheduleError}</div>{/if}
 					<WorkSchedulePlan {orgSlug} mode={workSchedule?.workScheduleChangeMode} onchanged={loadSchedule} />
@@ -204,13 +204,16 @@
 						{#if !isAdmin}<a class="quiet-link" href="/organizations/{orgSlug}/settings">{t('company.mine.allRules')}</a>{/if}
 					</UnfoldLine>
 				{/if}
-				{#if !isAdmin}
+			</section>
+			{#if !isAdmin}
+				<section class="line-group" aria-labelledby="part-company">
+					<h2 id="part-company">{t('company.parts.company')}</h2>
 					<UnfoldLine id="days-off" title={t('company.daysOff.title')} value={org.holidayRegion ? t('company.daysOff.value', { region: holidayRegionLabel(org.holidayRegion) }) : t('company.daysOff.none')} href="/organizations/{orgSlug}/holidays" />
 					<UnfoldLine id="people" title={t('company.people.title')} value={tp('orgs.members', org.members?.length ?? 0)} href="/organizations/{orgSlug}/members" />
 					<UnfoldLine id="groups" title={t('company.groups.title')} value={t('company.groups.value')} href="/organizations/{orgSlug}/groups" />
 					<UnfoldLine id="export" title={t('company.export.title')} value={t('company.export.value')} href="/organizations/{orgSlug}/export" />
-				{/if}
-			</section>
+				</section>
+			{/if}
 		{/if}
 	{/if}
 </div>

@@ -54,11 +54,24 @@ function groupName(m: OrganizationMemberResponse): string | null {
 	return (groups.find((g) => !g.viaGroupName) ?? groups[0])?.name ?? null;
 }
 
+const fullName = (m: OrganizationMemberResponse) => `${m.firstName ?? ''} ${m.lastName ?? ''}`.trim();
+
 /**
- * One row per member for the week view: own row first, then by group (members without a group
- * last) and name. `groupId` keeps only members of that group or its sub-groups (inherited
- * memberships list the ancestor groups too). Appointments in a cell: all-day first, then by start.
+ * The members in the order both calendar views show them: oneself first, then by group (without a group last) and
+ * name. `groupId` keeps only members of that group or its sub-groups (inherited memberships list the ancestors too).
  */
+export function calendarRows(members: OrganizationMemberResponse[], me: number | null | undefined, groupId?: number | null): Omit<WeekRow, 'cells'>[] {
+	return members
+		.filter((m) => !groupId || (m.groups ?? []).some((g) => g.groupId === groupId))
+		.map((member) => ({ member, isMe: member.id === me, group: groupName(member) }))
+		.sort((a, b) =>
+			Number(b.isMe) - Number(a.isMe) ||
+			Number(a.group === null) - Number(b.group === null) ||
+			(a.group ?? '').localeCompare(b.group ?? '') ||
+			fullName(a.member).localeCompare(fullName(b.member)));
+}
+
+/** One row per member for the week view. Appointments in a cell: all-day first, then by start. */
 export function buildWeekRows(input: {
 	members: OrganizationMemberResponse[];
 	me: number | null | undefined;
@@ -68,23 +81,12 @@ export function buildWeekRows(input: {
 	groupId?: number | null;
 }): WeekRow[] {
 	const { members, me, days, absences, appointments, groupId } = input;
-	const name = (m: OrganizationMemberResponse) => `${m.firstName ?? ''} ${m.lastName ?? ''}`.trim();
-	const rows = members
-		.filter((m) => !groupId || (m.groups ?? []).some((g) => g.groupId === groupId))
-		.map((member): WeekRow => ({
-			member,
-			isMe: member.id === me,
-			group: groupName(member),
-			cells: Object.fromEntries(days.map((d) => [d, { absences: [], appointments: [] }]))
-		}));
+	const rows = calendarRows(members, me, groupId)
+		.map((row): WeekRow => ({ ...row, cells: Object.fromEntries(days.map((d) => [d, { absences: [], appointments: [] }])) }));
 	const byUser = new Map(rows.map((r) => [r.member.id, r]));
 	for (const a of absences) byUser.get(a.userId)?.cells[a.date ?? '']?.absences.push(a);
 	for (const a of appointments) byUser.get(a.userId)?.cells[a.date ?? '']?.appointments.push(a);
 	const startOf = (a: AppointmentResponse) => (a.allDay || !a.startTime ? '' : a.startTime);
 	for (const r of rows) for (const c of Object.values(r.cells)) c.appointments.sort((a, b) => startOf(a).localeCompare(startOf(b)));
-	return rows.sort((a, b) =>
-		Number(b.isMe) - Number(a.isMe) ||
-		Number(a.group === null) - Number(b.group === null) ||
-		(a.group ?? '').localeCompare(b.group ?? '') ||
-		name(a.member).localeCompare(name(b.member)));
+	return rows;
 }

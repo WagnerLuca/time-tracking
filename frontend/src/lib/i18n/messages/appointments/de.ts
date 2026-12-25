@@ -14,9 +14,9 @@ export const de = {
 		prev: 'Vorherige Woche',
 		next: 'Nächste Woche',
 		hideWeekend: 'Wochenende ausblenden',
+		showWeekend: 'Wochenende zeigen',
 		member: 'Mitglied',
 		noGroup: 'Ohne Gruppe',
-		you: '(du)',
 		empty: 'Niemand zu sehen.',
 		loadFailed: 'Die Termine konnten nicht geladen werden.'
 	},

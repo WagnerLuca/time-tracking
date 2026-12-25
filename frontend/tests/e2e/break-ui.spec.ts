@@ -175,6 +175,27 @@ for (const vp of WIDTHS) {
 			});
 		}
 
+		test('team calendar, month and week', async ({ page }) => {
+			const day = `${new Date().toLocaleDateString('en-CA').slice(0, 8)}`;
+			await mockJson(page, new RegExp(`/api/v1/Organizations/${slug}(\\?|$)`), orgDetail(500));
+			await mockJson(page, /\/absences\?/, {
+				items: Array.from({ length: 180 }, (_, i) => ({ id: i + 1, userId: 10_000 + (i % 60), ...person(i % 60), userFirstName: person(i % 60).firstName, userLastName: person(i % 60).lastName, date: `${day}${String(1 + Math.floor(i / 60) * 9).padStart(2, '0')}`, type: ['Vacation', 'SickDay', 'Other'][i % 3], note: 'Arbeitszeitkontoausgleichsvereinbarung'.repeat(4) })),
+				totalCount: 180, limit: 200, offset: 0, hasMore: false
+			});
+			await login(page, OWNER);
+			await page.goto(`/organizations/${slug}/absences`);
+			await expect(page.getByTestId('month-bar').first()).toBeAttached();
+			await expectNoSidewaysScroll(page);
+			await shoot(page, `team-month-${vp.name}`);
+			await page.getByRole('button', { name: 'Alle Personen zeigen' }).click();
+			await expect(page.locator('[data-testid^="month-row-"]')).toHaveCount(500);
+			await expectNoSidewaysScroll(page);
+			await page.getByTestId('view-toggle-week').click();
+			await expect(page.getByTestId('week-view')).toBeVisible();
+			await expectNoSidewaysScroll(page);
+			await shoot(page, `team-week-${vp.name}`);
+		});
+
 		test('org chart', async ({ page }) => {
 			const chart: OrgChartResponse = {
 				organizationName: LONG_ORG,

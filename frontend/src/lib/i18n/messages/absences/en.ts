@@ -1,9 +1,6 @@
 import type { de } from './de';
 
 export const en: typeof de = {
-	hintSelect: 'Click: select day',
-	hintOpen: 'Right-click or long press: edit day/absence',
-	dayDetails: 'Day details',
 	title: 'Absences',
 	notFound: 'Organization not found.',
 	loadOrgFailed: 'Could not load the organization.',
@@ -20,33 +17,29 @@ export const en: typeof de = {
 	saved: 'Absence saved.',
 	prevMonth: 'Previous month',
 	nextMonth: 'Next month',
-	today: 'Today',
+	prevDay: 'Previous day',
+	nextDay: 'Next day',
+	showAll: 'Show everyone',
+	showAway: 'Only who is away',
+	onlyPerson: 'Only {name}, show everyone',
 	show: 'Show',
 	allMembers: 'All members',
 	group: 'Group',
 	allGroups: 'All groups',
-	clearFilter: 'Clear',
 	youSuffix: ' (you)',
 	requestAbsence: 'Request absence',
 	addAbsence: 'Add absence',
-	emptyMonth: 'No absences or holidays this month.',
-	emptyDay: 'Nobody is absent on this day.',
+	emptyMonth: 'Nobody is away this month.',
+	emptyDay: 'Nobody is away.',
 	halfDay: 'Half day',
 	days: { one: '1 day', other: '{count} days' },
-	legend: {
-		vacationHint: 'Vacation colours vary by person'
-	},
 	balance: {
 		value: 'how much everyone has left',
 		title: 'Vacation days balance',
-		taken: 'Taken',
 		planned: 'Planned',
 		none: 'No members have vacation days configured.',
-		noneSelected: 'The selected member has no vacation days configured.',
-		barTitle: '{taken} days taken, {planned} days planned',
-		used: '{taken} of {total} days taken',
-		plannedSuffix: ' · {planned} planned',
-		left: '{remaining} left'
+		plannedSuffix: '{planned} planned',
+		left: '{remaining} of {total} days left'
 	},
 	list: {
 		value: 'search and delete',
@@ -57,8 +50,6 @@ export const en: typeof de = {
 		allTypes: 'All types',
 		empty: 'No absences found for {year}.',
 		halfDay: '½ day',
-		entries: { one: '1 entry', other: '{count} entries' },
-		totalDays: { one: '(1 day total)', other: '({count} days total)' }
 	},
 	dialog: {
 		existing: 'Absences on this day',

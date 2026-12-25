@@ -15,9 +15,9 @@ export const en: typeof de = {
 		prev: 'Previous week',
 		next: 'Next week',
 		hideWeekend: 'Hide weekend',
+		showWeekend: 'Show weekend',
 		member: 'Member',
 		noGroup: 'No group',
-		you: '(you)',
 		empty: 'Nobody to show.',
 		loadFailed: 'The appointments could not be loaded.'
 	},

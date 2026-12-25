@@ -72,7 +72,7 @@ test('usage: the owner sees counts per day, admins have no such tab', async ({ p
 
 	await login(page, 'anna.schmidt@example.com');
 	await page.goto('/organizations/mueller-software');
-	await expect(page.getByRole('link', { name: 'Export' })).toBeVisible();
+	await expect(page.getByTestId('line-export')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Nutzung' })).toHaveCount(0);
 	await page.goto('/organizations/mueller-software/usage');
 	await expect(page.getByRole('alert')).toContainText('nur der Inhaber');

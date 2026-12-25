@@ -2,6 +2,7 @@ import type { de } from './de';
 
 export const en: typeof de = {
 	each: 'Set one by one',
+	parts: { team: 'Team', work: 'Working time', off: 'Vacation and days off', admin: 'Administration', company: 'Company' },
 	mode: { self: 'on their own', ask: 'with approval', never: 'not at all' },
 	membersDo: 'Members {mode}',
 	people: { title: 'People' },
