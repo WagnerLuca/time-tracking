@@ -11,7 +11,7 @@
 	import { invalidateOrgDetail } from '$lib/stores/orgDetail';
 	import { requestsApi } from '$lib/apiClient';
 	import type { NotificationResponse, OrgRequestResponse } from '$lib/api';
-	import { noticeTarget, noticeText, noticeTitle } from '$lib/utils/noticeTexts';
+	import { noticeLines, noticeTarget, noticeTitle } from '$lib/utils/noticeTexts';
 	import { dateKey } from '$lib/utils/dateHelpers';
 	import { formatDateTime, formatRequestStatus, formatRequestType, formatTimeAgo, parseRequestData, statusBadgeClass } from '$lib/utils/formatters';
 	import { t } from '$lib/i18n';
@@ -200,7 +200,7 @@
 					<li class="card flex-row flex-wrap items-center justify-between gap-3 border border-base-300 bg-base-100 p-4 border-l-4 {n.type === 'CoreHoursViolation' || n.type === 'TimerReminder' ? 'border-l-warning' : 'border-l-info'}">
 						<div class="min-w-0 flex-1">
 							<p class="m-0 font-semibold">{noticeTitle(n)}</p>
-							<p class="m-0 text-sm text-base-content/70 break-words">{noticeText(n, target.date, auth.user?.id)}</p>
+							{#each noticeLines(n, target.date, auth.user?.id) as line, i (i)}<p class="m-0 text-sm text-base-content/70 break-words">{line}</p>{/each}
 							<p class="m-0 text-xs text-base-content/70">{formatTimeAgo(n.createdAt)}</p>
 						</div>
 						<div class="flex gap-2 max-sm:w-full">

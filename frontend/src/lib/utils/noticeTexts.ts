@@ -1,14 +1,18 @@
 import type { NotificationResponse } from '$lib/api';
-import { t } from '$lib/i18n';
+import { t, tp } from '$lib/i18n';
 import { formatDate, formatNumber } from './formatters';
 import { coreHoursNotice, notificationTarget, vacationExpiryNotice } from './notifications';
+import { ruleChangeLine } from './ruleChanges';
 
 /** A notice in the user's language (the server's texts are English): shared by the inbox and the start page. */
-export function noticeTitle(n: Pick<NotificationResponse, 'type' | 'title'>): string {
+export function noticeTitle(n: Pick<NotificationResponse, 'type' | 'title' | 'ruleChanges'>): string {
 	switch (n.type) {
 		case 'FailureEntry': return t('nav.notifications.failureTitle');
 		case 'TimerReminder': return t('nav.notifications.reminderTitle');
-		case 'SettingsChanged': return t('nav.notifications.settingsTitle');
+		case 'SettingsChanged': {
+			const name = n.ruleChanges?.[0]?.changedBy;
+			return name ? t('nav.notifications.settingsBy', { name }) : t('nav.notifications.settingsTitle');
+		}
 		case 'CoreHoursViolation': return t('nav.notifications.coreHoursTitle');
 		case 'VacationExpiry': return t('nav.notifications.vacationExpiryTitle');
 		default: return n.title ?? '';
@@ -33,6 +37,14 @@ export function noticeText(n: Pick<NotificationResponse, 'type' | 'message' | 'r
 		if (v) return t('nav.notifications.vacationExpiryText', { left: formatNumber(v.left), lapsing: formatNumber(v.lapsing), date: formatDate(v.date) });
 	}
 	return n.message ?? '';
+}
+
+/** The notice line by line: changed rules one per line (the first three), everything else as one text. */
+export function noticeLines(n: Pick<NotificationResponse, 'type' | 'message' | 'relatedEntityId' | 'ruleChanges'>, date: string | null, userId: number | null | undefined): string[] {
+	const changes = n.ruleChanges ?? [];
+	if (changes.length === 0) return [noticeText(n, date, userId)];
+	const shown = changes.slice(0, changes.length === 4 ? 4 : 3).map(ruleChangeLine);
+	return changes.length > shown.length ? [...shown, tp('nav.notifications.settingsMore', changes.length - shown.length)] : shown;
 }
 
 export function noticeTarget(

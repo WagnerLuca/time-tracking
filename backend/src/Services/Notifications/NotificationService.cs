@@ -41,9 +41,19 @@ public class NotificationService : INotificationService
                 IsRead = n.IsRead,
                 CreatedAt = n.CreatedAt,
                 OrganizationId = n.OrganizationId,
-                RelatedEntityId = n.RelatedEntityId
+                RelatedEntityId = n.RelatedEntityId,
+                RuleChangeIds = n.RuleChangeIds
             })
             .ToListAsync();
+
+        var ids = notifications.SelectMany(n => n.RuleChangeIds ?? []).Distinct().ToList();
+        if (ids.Count > 0)
+        {
+            var changes = await _context.RuleChanges.AsNoTracking().Include(r => r.ChangedByUser)
+                .Where(r => ids.Contains(r.Id)).ToDictionaryAsync(r => r.Id);
+            foreach (var n in notifications.Where(n => n.RuleChangeIds != null))
+                n.RuleChanges = RuleHistory.NetResponses(n.RuleChangeIds!.Where(changes.ContainsKey).Select(id => changes[id]));
+        }
 
         return ServiceResult.Ok(new PaginatedResponse<NotificationResponse>
         {

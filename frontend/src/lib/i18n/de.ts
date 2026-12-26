@@ -25,6 +25,7 @@ import { de as inbox } from './messages/inbox/de';
 import { de as closedPeriods } from './messages/closedPeriods/de';
 import { de as orgChart } from './messages/orgChart/de';
 import { de as pwa } from './messages/pwa/de';
+import { de as ruleChanges } from './messages/ruleChanges/de';
 import { de as accounting } from './messages/accounting/de';
 import { de as vacation } from './messages/vacation/de';
 import { de as me } from './messages/me/de';
@@ -66,7 +67,8 @@ export const de = {
 	me,
 	team,
 	company,
-	appointments
+	appointments,
+	ruleChanges
 };
 
 export type Dictionary = typeof de;

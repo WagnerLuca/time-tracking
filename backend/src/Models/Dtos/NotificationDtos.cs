@@ -12,6 +12,10 @@ public record NotificationResponse
     public int? OrganizationId { get; init; }
     /// <summary>Time entry id (FailureEntry, TimerReminder) , request id (RequestAccepted, RequestDeclined) or the affected member's user id (CoreHoursViolation) for deep links.</summary>
     public int? RelatedEntityId { get; init; }
+    /// <summary>SettingsChanged: what changed, from what to what (null on notices from before the change history).</summary>
+    public List<RuleChangeResponse>? RuleChanges { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<int>? RuleChangeIds { get; init; }
 }
 
 /// <summary>Number of unread notifications.</summary>

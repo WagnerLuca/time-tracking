@@ -13,7 +13,7 @@
 	import { dateKey, toLocalDateTimeInput } from '$lib/utils/dateHelpers';
 	import { toastEntryWarnings } from '$lib/utils/entryEditor.svelte';
 	import { formatDate, formatDateShort, formatRequestType, formatTime, parseRequestData } from '$lib/utils/formatters';
-	import { noticeTarget, noticeText, noticeTitle } from '$lib/utils/noticeTexts';
+	import { noticeLines, noticeTarget, noticeTitle } from '$lib/utils/noticeTexts';
 	import { canUseAccounting, isOrgAdmin } from '$lib/utils/orgRules';
 	import { requestDays } from '$lib/utils/requestDays';
 	import { endAfter } from '$lib/utils/workday';
@@ -182,7 +182,7 @@
 		{:else if need.kind === 'notice'}
 			{@const notice = need.notice}
 			{@const target = noticeTarget(notice, inbox.failures, auth.user?.id, slugOf)}
-			{@render body(noticeTitle(notice), [noticeText(notice, target.date, auth.user?.id)])}
+			{@render body(noticeTitle(notice), noticeLines(notice, target.date, auth.user?.id))}
 			<div class="flex gap-2 max-sm:w-full">
 				{#if target.href && target.href !== '/'}<a class="btn max-sm:flex-1" href={target.href} onclick={() => inbox.markRead([notice.id!]).catch(() => {})}>{t('inbox.notices.open')}</a>{/if}
 				<button type="button" class="btn max-sm:flex-1" disabled={busy} onclick={() => act(() => inbox.markRead([notice.id!]), t('inbox.notices.failed'))}>{t('inbox.notices.done')}</button>

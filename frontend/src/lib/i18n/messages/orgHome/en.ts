@@ -8,10 +8,6 @@ export const en: typeof de = {
 	scheduleFailed: 'Could not load your work schedule.',
 	permissionsFailed: 'Could not load your permissions.',
 	absenceTypesFailed: 'Could not load the absence types.',
-	markReadFailed: 'Could not mark the notification as read.',
-	rulesChangedBefore: 'The organization rules have changed. See',
-	rulesChangedLink: 'Settings',
-	rulesChangedAfter: ' for details.',
 	myAbsences: 'My absences',
 	edit: {
 		name: 'Name',

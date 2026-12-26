@@ -36,6 +36,7 @@ public static partial class PushTexts
     [GeneratedRegex(@"(\d{2})\.(\d{2})\.(\d{4})")] private static partial Regex DateRx();
     [GeneratedRegex(@"\b(\d{2}:\d{2})\b")] private static partial Regex TimeRx();
     [GeneratedRegex(@"^(.+?) did not keep the core working hours")] private static partial Regex NameRx();
+    [GeneratedRegex(@"^(.+?) changed the rules of ")] private static partial Regex RulesRx();
     [GeneratedRegex(@"^([\d.]+) vacation days left, ([\d.]+) lapse after (\d{2}\.\d{2}\.\d{4})")] private static partial Regex VacationRx();
 
     public static PushMessage From(Notification n)
@@ -79,10 +80,11 @@ public static partial class PushTexts
                         "Resturlaub verfällt", $"{figures.Groups[2].Value.Replace('.', ',')} Urlaubstage verfallen nach dem {figures.Groups[3].Value}, wenn du sie nicht nimmst.",
                         "Vacation days will lapse", $"{figures.Groups[2].Value} vacation days lapse after {figures.Groups[3].Value} unless taken.")
                     : new(n.UserId, PushCategory.Reminders, tag, "/", "Resturlaub verfällt", n.Message, n.Title, n.Message);
-            case "SettingsChanged":
+            case RuleHistory.NotificationType:
+                var who = RulesRx().Match(n.Message) is { Success: true } by ? by.Groups[1].Value : null;
                 return new(n.UserId, PushCategory.Organization, tag, "/inbox",
-                    "Regeln aktualisiert", "Ein Administrator hat die Regeln deiner Organisation geändert.",
-                    "Rules updated", "An administrator changed the rules of your organization.");
+                    "Regeln aktualisiert", $"{who ?? "Ein Administrator"} hat die Regeln deiner Organisation geändert.",
+                    "Rules updated", $"{who ?? "An administrator"} changed the rules of your organization.");
             default:
                 return new(n.UserId, PushCategory.Organization, tag, "/inbox", n.Title, n.Message, n.Title, n.Message);
         }

@@ -636,27 +636,6 @@ public class OrganizationService : IOrganizationService
 
         _logger.LogInformation("Settings updated for organization {Slug} by user {UserId}", slug, callerUserId);
 
-        // Notify all org members except the caller
-        var memberUserIds = await _context.UserOrganizations
-            .Where(uo => uo.OrganizationId == org.Id && uo.UserId != callerUserId)
-            .Select(uo => uo.UserId)
-            .ToListAsync();
-
-        if (memberUserIds.Count > 0)
-        {
-            var notifications = memberUserIds.Select(uid => new Notification
-            {
-                UserId = uid,
-                OrganizationId = org.Id,
-                Title = "Organization rules updated",
-                Message = $"The rules for \"{org.Name}\" have been updated by an administrator.",
-                Type = "SettingsChanged"
-            }).ToList();
-
-            _context.Notifications.AddRange(notifications);
-            await _context.SaveChangesAsync();
-        }
-
         return ServiceResult.Ok(new OrganizationSettingsResponse
         {
             AutoPauseEnabled = org.AutoPauseEnabled,

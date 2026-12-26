@@ -26,6 +26,7 @@ import { en as inbox } from './messages/inbox/en';
 import { en as closedPeriods } from './messages/closedPeriods/en';
 import { en as orgChart } from './messages/orgChart/en';
 import { en as pwa } from './messages/pwa/en';
+import { en as ruleChanges } from './messages/ruleChanges/en';
 import { en as accounting } from './messages/accounting/en';
 import { en as vacation } from './messages/vacation/en';
 import { en as me } from './messages/me/en';
@@ -67,5 +68,6 @@ export const en: Dictionary = {
 	me,
 	team,
 	company,
-	appointments
+	appointments,
+	ruleChanges
 };

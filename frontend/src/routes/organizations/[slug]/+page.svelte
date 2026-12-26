@@ -6,7 +6,7 @@
 	import { auth } from '$lib/stores/auth.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { t, tp } from '$lib/i18n';
-	import { workScheduleApi, absenceDayApi, notificationsApi, groupApi } from '$lib/apiClient';
+	import { workScheduleApi, absenceDayApi, groupApi } from '$lib/apiClient';
 	import { extractErrorMessage, getErrorStatus } from '$lib/utils/errorHandler';
 	import { formatNumber, holidayRegionLabel } from '$lib/utils/formatters';
 	import { vacationTotal } from '$lib/utils/vacation';
@@ -44,7 +44,6 @@
 	let canAddAbsence = $derived(isAdmin || (absenceMode !== null && absenceMode !== 'Disabled'));
 
 	// Unread "organization rules changed" notifications
-	let settingsNotificationIds = $state<number[]>([]);
 
 	$effect(() => {
 		if (!orgSlug) return;
@@ -55,7 +54,6 @@
 		loading = true;
 		error = '';
 		perms = null;
-		settingsNotificationIds = [];
 		try {
 			const data = await getOrgDetail(orgSlug);
 			org = data;
@@ -68,7 +66,6 @@
 		loadSchedule();
 		loadPerms();
 		loadAbsenceTypes();
-		loadSettingsNotifications();
 	}
 
 	/** Reload org data without the page spinner (keeps the scroll position). */
@@ -112,28 +109,6 @@
 			toast.error(err, t('orgHome.absenceTypesFailed'));
 		}
 	}
-
-	async function loadSettingsNotifications() {
-		const orgId = org?.id;
-		try {
-			const { data } = await notificationsApi.apiV1NotificationsGet(true, 100);
-			settingsNotificationIds = (data.items ?? [])
-				.filter((n) => n.type === 'SettingsChanged' && n.organizationId === orgId && !n.isRead && n.id != null)
-				.map((n) => n.id!);
-		} catch {
-			// Optional hint banner only; the notification bell in the layout reports its own errors
-			settingsNotificationIds = [];
-		}
-	}
-
-	async function dismissSettingsNotifications() {
-		const ids = settingsNotificationIds;
-		settingsNotificationIds = [];
-		const results = await Promise.allSettled(ids.map((id) => notificationsApi.apiV1NotificationsIdReadPut(id)));
-		const failed = results.find((r) => r.status === 'rejected');
-		if (failed) toast.error((failed as PromiseRejectedResult).reason, t('orgHome.markReadFailed'));
-	}
-
 </script>
 
 <svelte:head>
@@ -151,13 +126,6 @@
 		<!-- Only http(s) becomes a link: a javascript:/data: URL must never be clickable -->
 		{#if org.website && /^https?:\/\//i.test(org.website)}
 			<a href={org.website} target="_blank" rel="noopener noreferrer" class="quiet-link break-all">{org.website}</a>
-		{/if}
-
-		{#if settingsNotificationIds.length > 0}
-			<div role="status" class="my-4 flex flex-wrap items-center gap-3 rounded-box bg-base-200 p-4">
-				<p class="m-0 flex-1">{t('orgHome.rulesChangedBefore')} <a href="/organizations/{orgSlug}/settings" class="link font-semibold" onclick={dismissSettingsNotifications}>{t('orgHome.rulesChangedLink')}</a>{t('orgHome.rulesChangedAfter')}</p>
-				<button type="button" class="btn" onclick={dismissSettingsNotifications}>{t('inbox.decisions.dismiss')}</button>
-			</div>
 		{/if}
 
 		{#if isAdmin}

@@ -154,6 +154,9 @@ docs/RespondToOrgRequestRequest.md
 docs/ResponseTimeFigures.md
 docs/ResponseTimePoint.md
 docs/ResponseTimesResponse.md
+docs/RuleChangeResponse.md
+docs/RuleChangesApi.md
+docs/RuleChangesResponse.md
 docs/RuleMode.md
 docs/SaveAppointmentRequest.md
 docs/SetAccountantRequest.md

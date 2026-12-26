@@ -28,6 +28,8 @@ export const de = {
 		reminderText: 'Dein Timer läuft noch und wird zum Ende des Geschäftstags automatisch gestoppt. Jetzt stoppen?',
 		settingsTitle: 'Einstellungen der Organisation geändert',
 		settingsText: 'Die Regeln von „{name}“ wurden geändert.',
+		settingsBy: '{name} hat Regeln geändert',
+		settingsMore: { one: 'und 1 weitere Änderung', other: 'und {count} weitere Änderungen' },
 		coreHoursTitle: 'Kernarbeitszeit nicht eingehalten',
 		coreHoursOwn: 'Deine erfassten Zeiten am {date} decken die Kernarbeitszeit nicht ab.',
 		coreHoursOther: '{name} hat am {date} die Kernarbeitszeit nicht eingehalten.',

@@ -7,10 +7,6 @@ export const de = {
 	scheduleFailed: 'Dein Arbeitszeitmodell konnte nicht geladen werden.',
 	permissionsFailed: 'Deine Berechtigungen konnten nicht geladen werden.',
 	absenceTypesFailed: 'Die Abwesenheitsarten konnten nicht geladen werden.',
-	markReadFailed: 'Die Benachrichtigung konnte nicht als gelesen markiert werden.',
-	rulesChangedBefore: 'Die Regeln der Organisation wurden geändert. Details unter',
-	rulesChangedLink: 'Einstellungen',
-	rulesChangedAfter: '.',
 	myAbsences: 'Meine Abwesenheiten',
 	edit: {
 		name: 'Name',

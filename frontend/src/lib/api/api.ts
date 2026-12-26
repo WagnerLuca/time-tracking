@@ -1211,6 +1211,10 @@ export interface NotificationResponse {
      * Time entry id (FailureEntry, TimerReminder) , request id (RequestAccepted, RequestDeclined) or the affected member\'s user id (CoreHoursViolation) for deep links.
      */
     'relatedEntityId'?: number | null;
+    /**
+     * SettingsChanged: what changed, from what to what (null on notices from before the change history).
+     */
+    'ruleChanges'?: Array<RuleChangeResponse> | null;
 }
 /**
  * Standard paginated response wrapper for list endpoints.
@@ -2030,6 +2034,32 @@ export interface ResponseTimesResponse {
      * Every endpoint called in the period, the slowest (p95) first; not narrowed by method and route.
      */
     'endpoints'?: Array<EndpointResponseTimes> | null;
+}
+/**
+ * One changed rule: who, when, from what to what (machine-readable values, null = inherited / none).
+ */
+export interface RuleChangeResponse {
+    'id'?: number;
+    'at'?: string;
+    /**
+     * Null when the account no longer exists.
+     */
+    'changedBy'?: string | null;
+    /**
+     * The group whose rule changed; null = the whole organization.
+     */
+    'groupId'?: number | null;
+    'groupName'?: string | null;
+    'key': string | null;
+    'oldValue'?: string | null;
+    'newValue'?: string | null;
+}
+export interface RuleChangesResponse {
+    'items': Array<RuleChangeResponse> | null;
+    /**
+     * Older changes exist: ask again with `before` = the last item\'s id.
+     */
+    'hasMore'?: boolean;
 }
 /**
  * Tri-state rule mode for organization settings. Disabled = feature off entirely. RequiresApproval = user must request, admin approves. Allowed = user can do it themselves.
@@ -15241,6 +15271,135 @@ export class RequestsApi extends BaseAPI {
      */
     public apiV1OrganizationsUserNotificationsMarkSeenPost(requestBody?: Array<number>, options?: RawAxiosRequestConfig) {
         return RequestsApiFp(this.configuration).apiV1OrganizationsUserNotificationsMarkSeenPost(requestBody, options).then((request) => request(this.axios, this.basePath));
+    }
+}
+
+
+
+/**
+ * RuleChangesApi - axios parameter creator
+ */
+export const RuleChangesApiAxiosParamCreator = function (configuration?: Configuration) {
+    return {
+        /**
+         * 
+         * @summary Who changed which rule from what to what, newest first.
+         * @param {string} slug Organization.
+         * @param {boolean} [recent] Only changes of the last four weeks that matter to members.
+         * @param {number} [before] Continue after this change id.
+         * @param {number} [limit] 1 to 100.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugRuleChangesGet: async (slug: string, recent?: boolean, before?: number, limit?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'slug' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugRuleChangesGet', 'slug', slug)
+            const localVarPath = `/api/v1/organizations/{slug}/rule-changes`
+                .replace(`{${"slug"}}`, encodeURIComponent(String(slug)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (recent !== undefined) {
+                localVarQueryParameter['recent'] = recent;
+            }
+
+            if (before !== undefined) {
+                localVarQueryParameter['before'] = before;
+            }
+
+            if (limit !== undefined) {
+                localVarQueryParameter['limit'] = limit;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+    }
+};
+
+/**
+ * RuleChangesApi - functional programming interface
+ */
+export const RuleChangesApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = RuleChangesApiAxiosParamCreator(configuration)
+    return {
+        /**
+         * 
+         * @summary Who changed which rule from what to what, newest first.
+         * @param {string} slug Organization.
+         * @param {boolean} [recent] Only changes of the last four weeks that matter to members.
+         * @param {number} [before] Continue after this change id.
+         * @param {number} [limit] 1 to 100.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1OrganizationsSlugRuleChangesGet(slug: string, recent?: boolean, before?: number, limit?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<RuleChangesResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OrganizationsSlugRuleChangesGet(slug, recent, before, limit, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['RuleChangesApi.apiV1OrganizationsSlugRuleChangesGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+    }
+};
+
+/**
+ * RuleChangesApi - factory interface
+ */
+export const RuleChangesApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = RuleChangesApiFp(configuration)
+    return {
+        /**
+         * 
+         * @summary Who changed which rule from what to what, newest first.
+         * @param {string} slug Organization.
+         * @param {boolean} [recent] Only changes of the last four weeks that matter to members.
+         * @param {number} [before] Continue after this change id.
+         * @param {number} [limit] 1 to 100.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugRuleChangesGet(slug: string, recent?: boolean, before?: number, limit?: number, options?: RawAxiosRequestConfig): AxiosPromise<RuleChangesResponse> {
+            return localVarFp.apiV1OrganizationsSlugRuleChangesGet(slug, recent, before, limit, options).then((request) => request(axios, basePath));
+        },
+    };
+};
+
+/**
+ * RuleChangesApi - object-oriented interface
+ */
+export class RuleChangesApi extends BaseAPI {
+    /**
+     * 
+     * @summary Who changed which rule from what to what, newest first.
+     * @param {string} slug Organization.
+     * @param {boolean} [recent] Only changes of the last four weeks that matter to members.
+     * @param {number} [before] Continue after this change id.
+     * @param {number} [limit] 1 to 100.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1OrganizationsSlugRuleChangesGet(slug: string, recent?: boolean, before?: number, limit?: number, options?: RawAxiosRequestConfig) {
+        return RuleChangesApiFp(this.configuration).apiV1OrganizationsSlugRuleChangesGet(slug, recent, before, limit, options).then((request) => request(this.axios, this.basePath));
     }
 }
 

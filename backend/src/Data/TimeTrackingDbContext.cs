@@ -60,6 +60,7 @@ public class TimeTrackingDbContext : DbContext
     public DbSet<FrozenMonth> FrozenMonths { get; set; }
     public DbSet<FrozenDay> FrozenDays { get; set; }
     public DbSet<Appointment> Appointments { get; set; }
+    public DbSet<RuleChange> RuleChanges { get; set; }
     public DbSet<RequestMetric> RequestMetrics { get; set; }
     public DbSet<UsageDay> UsageDays { get; set; }
     public DbSet<UsageMark> UsageMarks { get; set; }
@@ -92,6 +93,10 @@ public class TimeTrackingDbContext : DbContext
         // input (a description, a timer that is still running)
         var refreeze = admin?.Months ?? [];
         balance = Services.BalanceInvalidation.WithRefrozen(balance, refreeze);
+        // Rule changes: their history rows go into this save, the notices follow it (see RuleHistory)
+        var rules = _rls is { IsSystem: false, AuthenticatedUserId: { } actor }
+            ? await Services.RuleHistory.CollectAsync(this, actor, cancellationToken)
+            : null;
         int saved;
         if (balance == null)
         {
@@ -121,6 +126,7 @@ public class TimeTrackingDbContext : DbContext
             try { await Services.CompanyLeaves.ApplyAsync(this, leaveTriggers, cancellationToken); }
             finally { _syncingLeaves = false; }
         }
+        foreach (var pending in rules ?? []) await Services.RuleHistory.NotifyAsync(this, pending, cancellationToken);
         return saved;
     }
 
@@ -802,6 +808,19 @@ public class TimeTrackingDbContext : DbContext
             entity.HasOne(e => e.Organization).WithMany().HasForeignKey(e => e.OrganizationId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.SetNull);
             entity.HasOne(e => e.MemberUser).WithMany().HasForeignKey(e => e.MemberUserId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasQueryFilter(e => e.Organization.IsActive);
+        });
+
+        modelBuilder.Entity<RuleChange>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Key).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.GroupName).HasMaxLength(200);
+            entity.Property(e => e.OldValue).HasMaxLength(RuleChange.ValueMaxLength);
+            entity.Property(e => e.NewValue).HasMaxLength(RuleChange.ValueMaxLength);
+            entity.HasIndex(e => new { e.OrganizationId, e.Id });
+            entity.HasOne(e => e.Organization).WithMany().HasForeignKey(e => e.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.ChangedByUser).WithMany().HasForeignKey(e => e.ChangedByUserId).OnDelete(DeleteBehavior.SetNull);
             entity.HasQueryFilter(e => e.Organization.IsActive);
         });
 

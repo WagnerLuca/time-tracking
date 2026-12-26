@@ -17,6 +17,8 @@
 	} from '$lib/utils/orgRules';
 	import { previewSentence, type VisibilityKind } from '$lib/utils/visibility';
 	import ModeSelector from '$lib/components/ModeSelector.svelte';
+	import RuleHistory from '$lib/components/RuleHistory.svelte';
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import VisibilityMatrix from '$lib/components/VisibilityMatrix.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import CoreHoursBackfill from '$lib/components/CoreHoursBackfill.svelte';
@@ -481,6 +483,8 @@
 				<a href="#topic-{id}" class="btn btn-outline btn-sm rounded-full">{t(`orgSettings.topics.${id}.title`)}</a>
 			{/each}
 		</nav>
+
+		<RuleHistory {orgSlug} recent />
 
 		{#snippet topicHeader(id: TopicId)}
 			<h2 id="topic-{id}" class="text-lg font-bold text-base-content m-0 scroll-mt-20">{t(`orgSettings.topics.${id}.title`)}</h2>
@@ -953,5 +957,7 @@
 				{/if}
 			</section>
 		{/if}
+
+		<UnfoldLine id="changes" title={t('ruleChanges.title')} value={t('ruleChanges.value')}><RuleHistory {orgSlug} /></UnfoldLine>
 	{/if}
 </div>

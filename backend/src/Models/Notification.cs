@@ -40,6 +40,9 @@ public class Notification
     /// the affected member's user id for "CoreHoursViolation".
     /// </summary>
     public int? RelatedEntityId { get; set; }
+
+    /// <summary>"SettingsChanged": the <see cref="RuleChange"/>s it is about (several by one admin within minutes are one notice).</summary>
+    public List<int>? RuleChangeIds { get; set; }
     
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     

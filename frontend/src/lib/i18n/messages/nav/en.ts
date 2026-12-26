@@ -29,6 +29,8 @@ export const en: typeof de = {
 		reminderText: 'Your timer is still running and will be stopped automatically at the end of the business day. Stop it now?',
 		settingsTitle: 'Organization settings changed',
 		settingsText: 'The rules of “{name}” were changed.',
+		settingsBy: '{name} changed rules',
+		settingsMore: { one: 'and 1 more change', other: 'and {count} more changes' },
 		coreHoursTitle: 'Core working hours missed',
 		coreHoursOwn: 'Your tracked time on {date} does not cover the core working hours.',
 		coreHoursOther: '{name} did not keep the core working hours on {date}.',

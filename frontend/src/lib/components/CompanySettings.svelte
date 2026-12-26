@@ -7,6 +7,7 @@
 	import { parseRuleMode, settingTopics, type SettingKey } from '$lib/utils/orgRules';
 	import { carryOverModeValue, formatExpiry } from '$lib/utils/vacation';
 	import { presetOf, presetRows, VISIBILITY_PRESETS, type VisibilityPreset } from '$lib/utils/visibility';
+	import RuleHistory from './RuleHistory.svelte';
 	import UnfoldLine from './UnfoldLine.svelte';
 	import { t, tp } from '$lib/i18n';
 
@@ -158,5 +159,6 @@
 		<UnfoldLine id="export" title={t('company.export.title')} value={t('company.export.value')} href="{base}/export" />
 		{#if isOwner}<UnfoldLine id="usage" title={t('company.usage.title')} value={t('company.usage.value')} href="{base}/usage" />{/if}
 		<UnfoldLine id="general" title={t('company.general.title')} value={t('company.general.value', { name: org.name ?? '', time: org.businessDayEnd ?? '00:00' })} href="{base}/general" />
+		<UnfoldLine id="changes" title={t('ruleChanges.title')} value={t('ruleChanges.value')}><RuleHistory orgSlug={org.slug!} /></UnfoldLine>
 	</section>
 </div>
