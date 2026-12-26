@@ -111,9 +111,9 @@
 	}
 </script>
 
-<section class="card bg-base-100 border border-base-300 p-4 sm:p-5 flex flex-col gap-4 mt-8 max-w-2xl" aria-labelledby="closed-periods" data-testid="closed-periods">
+<section class="mt-10 flex max-w-2xl flex-col gap-5" aria-labelledby="closed-periods" data-testid="closed-periods">
 	<div>
-		<h2 id="closed-periods" class="text-base font-semibold m-0">{t('closedPeriods.title')}</h2>
+		<h2 id="closed-periods" class="m-0 text-lg font-semibold">{t('closedPeriods.title')}</h2>
 		<p class="text-sm text-base-content/70 mt-1 mb-0">{t('closedPeriods.intro')}</p>
 		<p class="text-xs text-base-content/70 mt-1 mb-0">{t('closedPeriods.rules')}</p>
 	</div>
@@ -160,7 +160,7 @@
 			{#if events.length === 0}
 				<p class="text-sm text-base-content/70 m-0">{t('closedPeriods.auditEmpty')}</p>
 			{:else}
-				<ul class="m-0 p-0 list-none flex flex-col divide-y divide-base-300 text-sm" data-testid="closed-periods-log">
+				<ul class="plain-list text-sm" data-testid="closed-periods-log">
 					{#each events as event (event.id)}
 						<li class="py-2 flex flex-col gap-0.5">
 							<div class="flex flex-wrap gap-x-2">

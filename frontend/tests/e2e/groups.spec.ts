@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { API, apiToken, futureWorkday, login, removeAbsences } from './helpers';
+import { API, apiToken, futureWorkday, login, removeAbsences, openLine } from './helpers';
 
 const SLUG = 'mueller-software';
 
@@ -41,7 +41,7 @@ test('a group override lets a member enter absences directly, "Erben" clears it'
 		await login(page, 'max.mueller@example.com');
 		await page.goto(`/organizations/${SLUG}/groups`);
 		await page.getByRole('button', { name: groupName }).click();
-		await page.getByRole('tab', { name: 'Berechtigungen' }).click();
+		await openLine(page, 'perm-rules');
 		const row = permRow(page, 'Abwesenheiten & Urlaub');
 		await expect(row.getByRole('button', { name: 'Erben' })).toHaveAttribute('aria-pressed', 'true');
 		await row.getByRole('button', { name: 'Erlaubt' }).click();
@@ -63,7 +63,7 @@ test('a group override lets a member enter absences directly, "Erben" clears it'
 		await switchUser(page, 'max.mueller@example.com');
 		await page.goto(`/organizations/${SLUG}/groups`);
 		await page.getByRole('button', { name: groupName }).click();
-		await page.getByRole('tab', { name: 'Berechtigungen' }).click();
+		await openLine(page, 'perm-rules');
 		await row.getByRole('button', { name: 'Erben' }).click();
 		await expect(row.getByRole('button', { name: 'Erben' })).toHaveAttribute('aria-pressed', 'true');
 		const perms = await request.get(`${API}/organizations/${SLUG}/groups/${groupId}/permissions`, { headers });

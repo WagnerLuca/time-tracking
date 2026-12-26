@@ -64,11 +64,8 @@
 	}
 </script>
 
-<div class="bg-base-200/50 rounded-lg p-4 mt-4 border border-base-300" data-testid="carry-over-settings">
-	<div class="min-w-0">
-		<div class="font-semibold text-base-content mb-0.5">{t('orgSettings.carryOver.label')}</div>
-		<div class="text-sm text-base-content/70 max-w-[560px]">{t('orgSettings.carryOver.description')}</div>
-	</div>
+<div data-testid="carry-over-settings">
+	<p class="line-hint">{t('orgSettings.carryOver.description')}</p>
 	<div class="flex flex-col gap-3 mt-3 text-sm">
 		<label class="flex items-center gap-2 flex-wrap">
 			<span class="text-base-content/70 w-40">{t('orgSettings.carryOver.mode')}</span>

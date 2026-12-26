@@ -1,7 +1,9 @@
 /** Strings for org invitations (members page panel + /invite accept page). Add keys to both objects. */
 export const de = {
-	title: 'Mitglieder einladen',
+	title: 'Einladen',
 	intro: 'Die Person erhält eine E-Mail mit einem Link. Sie tritt bei, sobald sie sich mit genau dieser Adresse anmeldet oder registriert und den Link öffnet.',
+	open: { one: '1 Einladung offen', other: '{count} Einladungen offen' },
+	byMail: 'per E-Mail',
 	email: 'E-Mail-Adresse',
 	emailInvalid: 'Bitte eine gültige E-Mail-Adresse eingeben.',
 	role: 'Rolle',

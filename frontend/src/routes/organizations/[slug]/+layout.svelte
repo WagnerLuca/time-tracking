@@ -19,7 +19,7 @@
 </script>
 
 {#if isSection}
-	<a href="/organizations/{slug}" class="mx-auto mb-3 flex min-h-11 w-full max-w-5xl items-center gap-1 font-medium text-base-content/75 no-underline hover:text-base-content sm:px-6"><span aria-hidden="true">‹</span> {membership?.name ?? t('nav.company')}</a>
+	<a href="/organizations/{slug}" class="mx-auto mb-3 flex min-h-11 w-full items-center gap-1 font-medium text-base-content/75 no-underline hover:text-base-content {currentPath.endsWith('/chart') ? 'max-w-5xl' : 'max-w-3xl'}"><span aria-hidden="true">‹</span> {membership?.name ?? t('nav.company')}</a>
 {/if}
 
 {@render children()}

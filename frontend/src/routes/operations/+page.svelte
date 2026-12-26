@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import { untrack } from 'svelte';
 	import { operationsApi } from '$lib/apiClient';
 	import type { EndpointResponseTimes, ResponseTimesResponse } from '$lib/api';
@@ -63,10 +64,13 @@
 	function toggle(e: EndpointResponseTimes) {
 		only = isOnly(e) ? null : { method: e.method!, route: e.route! };
 	}
+
+	const slowest = $derived([...(data?.endpoints ?? [])].sort((a, b) => (b.p95 ?? 0) - (a.p95 ?? 0))[0]);
 </script>
 
 <svelte:head><title>{t('operations.title')}</title></svelte:head>
 
+<div class="mx-auto max-w-3xl pb-6">
 <h1 class="m-0 text-2xl font-bold">{t('operations.title')}</h1>
 <p class="mt-1 text-sm text-base-content/70">{t('operations.intro')}</p>
 
@@ -91,28 +95,28 @@
 		<div class="mt-4"><EmptyState text={t('operations.empty')} /></div>
 	{:else}
 		<!-- A reload keeps the last figures, dimmed -->
-		<div class="mt-4 flex flex-col gap-4 transition-opacity" class:opacity-60={loading} aria-busy={loading}>
-			<div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="response-figures">
+		<div class="mt-7 flex flex-col gap-10 transition-opacity" class:opacity-60={loading} aria-busy={loading}>
+			<div class="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4" data-testid="response-figures">
 				<StatTile label={t('operations.figures.requests')} value={count(total?.requests)} hint={t('operations.figures.clientErrors', { count: count(total?.clientErrors) })} />
 				<StatTile label={t('operations.figures.errorRate')} value={formatRate(serverErrorRate(total))} hint={tp('operations.figures.errors', total?.serverErrors ?? 0)} />
 				<StatTile label={t('operations.figures.p50')} value={formatMs(total?.p50)} hint={t('operations.figures.p50Hint')} />
 				<StatTile label={t('operations.figures.p95')} value={formatMs(total?.p95)} hint={t('operations.figures.p95Hint')} />
 			</div>
 
-			<div class="grid gap-4 lg:grid-cols-2">
-				<div class="card min-w-0 border border-base-300 bg-base-100"><div class="card-body p-4">
+			<div class="grid gap-10">
+				<div class="min-w-0"><div>
 					<TrendChart title={t('operations.times')} kind="lines" {labels} {shortLabels} format={formatMs} missing={() => t('operations.noRequests')} testid="chart-times"
 						series={[{ name: 'p95', values: points.map((p) => p.p95 ?? null) }, { name: 'p50', values: points.map((p) => p.p50 ?? null), context: true }]} />
 				</div></div>
-				<div class="card min-w-0 border border-base-300 bg-base-100"><div class="card-body p-4">
+				<div class="min-w-0"><div>
 					<TrendChart title={t('operations.figures.requests')} kind="columns" {labels} {shortLabels} format={count} testid="chart-requests"
 						series={[{ name: t('operations.figures.requests'), values: points.map((p) => p.requests ?? 0) }]} />
 				</div></div>
 			</div>
 
-			<section class="card border border-base-300 bg-base-100" aria-labelledby="endpoints-title">
-				<div class="card-body gap-3 p-4">
-					<h2 id="endpoints-title" class="m-0 text-base font-semibold">{t('operations.endpoints.title')}</h2>
+			<div class="line-group mt-0!">
+				<UnfoldLine id="endpoints" title={t('operations.endpoints.title')} value={slowest ? t('operations.endpoints.slowest', { name: name(slowest), time: formatMs(slowest.p95) }) : ''}>
+				<div class="grid gap-3">
 					<p class="m-0 text-sm text-base-content/70">{t('operations.endpoints.hint')}</p>
 					<div class="flex flex-wrap items-end gap-3">
 						<label class="min-w-0 flex-1 basis-48">
@@ -161,7 +165,9 @@
 						</div>
 					{/if}
 				</div>
-			</section>
+				</UnfoldLine>
+			</div>
 		</div>
 	{/if}
 {/if}
+</div>

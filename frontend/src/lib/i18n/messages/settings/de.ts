@@ -2,12 +2,8 @@
 export const de = {
 	pageTitle: 'Einstellungen',
 	title: 'Einstellungen',
-	tabsLabel: 'Bereiche der Einstellungen',
-	tabs: {
-		profile: 'Profil',
-		organization: 'Organisation',
-		appearance: 'App & Darstellung'
-	},
+	parts: { me: 'Ich', work: 'Arbeit', app: 'App und Konto' },
+	schedule: 'Arbeitszeit',
 	profile: {
 		title: 'Profil',
 		firstName: 'Vorname',
@@ -27,7 +23,7 @@ export const de = {
 		pendingEmail: 'Ausstehende Änderung auf {email} – noch nicht bestätigt.'
 	},
 	password: {
-		title: 'Passwort ändern',
+		line: 'Passwort',
 		current: 'Aktuelles Passwort',
 		new: 'Neues Passwort',
 		repeat: 'Neues Passwort wiederholen',
@@ -69,6 +65,7 @@ export const de = {
 		disableCodeRequired: 'Bitte einen Code aus der App oder einen Backup-Code eingeben.'
 	},
 	account: {
+		value: 'Daten laden, abmelden, löschen',
 		title: 'Konto',
 		intro: 'Auf diesem Gerät abmelden, alle über dich gespeicherten Daten herunterladen oder das Konto dauerhaft löschen.',
 		signOut: 'Abmelden',
@@ -92,7 +89,6 @@ export const de = {
 		createOne: 'Organisation anlegen',
 		browse: 'Organisationen durchsuchen',
 		create: '+ Organisation erstellen',
-		scheduleIn: 'Dein Arbeitszeitmodell in',
 		scheduleFailed: 'Dein Arbeitszeitmodell konnte nicht geladen werden.'
 	},
 	appearance: {

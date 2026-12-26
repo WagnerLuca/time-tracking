@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { API } from './helpers';
+import { API, openLine } from './helpers';
 
 /** A fresh user + org (keeps the seeded org free of core hours and their notifications), signed in. */
 async function freshOrg(page: Page, request: APIRequestContext, name: string) {
@@ -68,7 +68,7 @@ test('core hours: enable in settings, a missed window gets a calendar marker', a
 		localStorage.setItem('refreshToken', s.refreshToken);
 		localStorage.setItem('authUser', JSON.stringify(s.user));
 	}, session);
-	await page.goto(`/organizations/${slug}/settings`);
+	await page.goto(`/organizations/${slug}/settings#core-hours`);
 
 	// The upcoming one-minute window, no tolerance; then on, with the backfill option ticked
 	const box = page.getByTestId('core-hours-settings');
@@ -130,7 +130,7 @@ test('core hours: group tolerance is inherited, a night window ends the next day
 	await page.goto(`/organizations/${slug}/groups`);
 	const header = (name: string) => page.getByTestId('group-header').filter({ hasText: name });
 	await header('Schicht').click();
-	await page.getByRole('tab', { name: 'Berechtigungen' }).click();
+	await openLine(page, 'perm-core');
 	const tolerance = page.getByTestId('group-core-tolerance');
 	await expect(tolerance.getByText('geerbt von der Organisation: 5 min')).toBeVisible();
 	await tolerance.getByRole('button', { name: 'Eigene' }).click();
@@ -139,7 +139,7 @@ test('core hours: group tolerance is inherited, a night window ends the next day
 	await expect(page.getByText('Berechtigung gespeichert.').first()).toBeVisible();
 
 	await header('Nacht').click();
-	await page.getByRole('tab', { name: 'Berechtigungen' }).click();
+	await openLine(page, 'perm-core');
 	await expect(tolerance.getByText('geerbt von Schicht: 20 min')).toBeVisible();
 	const core = page.getByTestId('group-core-hours');
 	await core.getByRole('button', { name: 'Eigene' }).click();

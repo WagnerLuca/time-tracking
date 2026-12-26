@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import { onMount } from 'svelte';
 	import { auth } from '$lib/stores/auth.svelte';
@@ -103,11 +104,11 @@
 	<title>{t('common.pageTitle', { page: t('orgs.title') })}</title>
 </svelte:head>
 
-<div class="page space-y-8">
+<div class="mx-auto max-w-3xl pb-6">
 	<div class="flex flex-wrap items-center justify-between gap-3">
-		<h1 class="text-2xl font-bold">{t('orgs.title')}</h1>
+		<h1 class="m-0 text-2xl font-bold">{t('orgs.title')}</h1>
 		{#if !loading && myOrgs.length > 0}
-			<a href="/organizations/new" class="btn btn-primary btn-sm">{t('orgs.newOrg')}</a>
+			<a href="/organizations/new" class="btn btn-primary">{t('orgs.newOrg')}</a>
 		{/if}
 	</div>
 
@@ -121,99 +122,62 @@
 	{:else}
 		{#if myOrgs.length === 0}
 			<!-- First-time experience -->
-			<section class="card bg-base-100 border border-base-300" aria-labelledby="welcomeHeading">
-				<div class="card-body gap-4">
-					<div>
-						<h2 id="welcomeHeading" class="text-lg font-semibold">{t('orgs.welcome.title')}</h2>
-						<p class="text-sm text-base-content/70 mt-1">{t('orgs.welcome.text')}</p>
-					</div>
-					<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-						<div class="rounded-xl border border-base-300 p-4 flex flex-col gap-3">
-							<h3 class="font-semibold">{t('orgs.welcome.createTitle')}</h3>
-							<p class="text-sm text-base-content/70 flex-1">{t('orgs.welcome.createText')}</p>
-							<a href="/organizations/new" class="btn btn-primary btn-sm self-start">{t('orgs.welcome.create')}</a>
-						</div>
-						{@render joinForm()}
-					</div>
-				</div>
+			<section class="mt-6" aria-labelledby="welcomeHeading">
+				<h2 id="welcomeHeading" class="m-0 text-lg font-semibold">{t('orgs.welcome.title')}</h2>
+				<p class="line-hint mt-1!">{t('orgs.welcome.text')}</p>
+				<a href="/organizations/new" class="btn btn-primary">{t('orgs.welcome.create')}</a>
+				<div class="mt-8">{@render joinForm()}</div>
 			</section>
 		{:else}
-			<section class="space-y-3" aria-labelledby="myOrgsHeading">
-				<h2 id="myOrgsHeading" class="text-lg font-semibold">{t('orgs.mine')}</h2>
-				<div class="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
+			<section class="line-group" aria-labelledby="myOrgsHeading">
+				<h2 id="myOrgsHeading">{t('orgs.mine')}</h2>
+				<ul class="m-0 list-none p-0">
 					{#each myOrgs as org (org.organizationId)}
-						<button
-							type="button"
-							class="text-left bg-base-100 rounded-xl border p-5 transition-[border-color,box-shadow,background-color] hover:shadow-md hover:border-primary {org.organizationId === orgContext.selectedOrgId ? 'border-primary' : 'border-base-300'}"
-							onclick={() => openOrg(org)}
-						>
-							<div class="flex items-start justify-between gap-2">
-								<div class="min-w-0">
-									<div class="font-semibold text-base truncate">{org.name}</div>
-									<div class="text-base-content/70 text-xs truncate">/{org.slug}</div>
-								</div>
-								<span class="badge badge-sm badge-ghost shrink-0">{roleLabel(org.role)}</span>
-							</div>
-							{#if org.description}
-								<div class="text-base-content/70 text-sm mt-2 line-clamp-2">{org.description}</div>
-							{/if}
-							<div class="text-xs text-base-content/70 mt-3 pt-2 border-t border-base-200">
-								{tp('orgs.members', org.memberCount ?? 0)}
-								{#if org.organizationId === orgContext.selectedOrgId}
-									· <span class="text-primary font-medium">{t('orgs.selected')}</span>
-								{/if}
-							</div>
-						</button>
+						<li>
+							<button type="button" class="line-row group-row" onclick={() => openOrg(org)}>
+								<span class="min-w-0">
+									<span class="block font-semibold break-words">{org.name}</span>
+									<span class="block text-[0.9375rem] break-words text-base-content/70">{[roleLabel(org.role), org.description].filter(Boolean).join(' · ')}</span>
+								</span>
+								<span class="line-value">{org.organizationId === orgContext.selectedOrgId ? `${t('orgs.selected')} · ` : ''}{tp('orgs.members', org.memberCount ?? 0)}</span>
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+							</button>
+						</li>
 					{/each}
-				</div>
-			</section>
-			<section class="max-w-md">
-				{@render joinForm()}
+				</ul>
+				<UnfoldLine id="join" title={t('orgs.join.title')} value={t('orgs.join.value')}>{@render joinForm()}</UnfoldLine>
 			</section>
 		{/if}
 
 		{#if otherOrgs.length > 0}
-			<section class="space-y-3" aria-labelledby="directoryHeading">
-				<h2 id="directoryHeading" class="text-lg font-semibold">{t('orgs.others')}</h2>
-				<div class="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
+			<section class="line-group" aria-labelledby="directoryHeading">
+				<h2 id="directoryHeading">{t('orgs.others')}</h2>
+				<ul class="plain-list">
 					{#each otherOrgs as org (org.id)}
-						<div class="flex flex-col bg-base-100 rounded-xl border border-base-300 p-5 gap-2">
-							<div class="min-w-0">
-								<div class="font-semibold text-base truncate">{org.name}</div>
-								<div class="text-base-content/70 text-xs truncate">/{org.slug}</div>
-							</div>
-							{#if org.description}
-								<div class="text-base-content/70 text-sm line-clamp-2">{org.description}</div>
+						<li class="flex min-h-15 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
+							<span class="min-w-0 flex-[1_1_14rem]">
+								<span class="block font-semibold break-words">{org.name}</span>
+								{#if org.description}<span class="block text-[0.9375rem] break-words text-base-content/70">{org.description}</span>{/if}
+							</span>
+							{#if pendingJoinSlugs.has(org.slug!)}
+								<span class="text-base-content/70">{t('orgs.join.pending')}</span>
+							{:else if org.joinPolicy !== 'Disabled'}
+								<button type="button" class="btn btn-sm" onclick={() => join(org.slug!)} disabled={joiningSlug !== null}>
+									{joiningSlug === org.slug ? t('orgs.join.joining') : org.joinPolicy === 'Allowed' ? t('orgs.join.submit') : t('orgs.join.request')}
+								</button>
+							{:else}
+								<span class="text-base-content/70">{t('orgs.join.inviteOnly')}</span>
 							{/if}
-							<div class="flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/70 mt-auto pt-2 border-t border-base-200">
-								<!-- No member count for organizations you are not in (the API sends none) -->
-								<span>{org.memberCount != null ? tp('orgs.members', org.memberCount) : ''}</span>
-								{#if pendingJoinSlugs.has(org.slug!)}
-									<span class="badge badge-warning badge-sm">{t('orgs.join.pending')}</span>
-								{:else if org.joinPolicy !== 'Disabled'}
-									<button
-										type="button"
-										class="btn btn-primary btn-xs"
-										onclick={() => join(org.slug!)}
-										disabled={joiningSlug !== null}
-									>
-										{joiningSlug === org.slug ? t('orgs.join.joining') : org.joinPolicy === 'Allowed' ? t('orgs.join.submit') : t('orgs.join.request')}
-									</button>
-								{:else}
-									<span>{t('orgs.join.inviteOnly')}</span>
-								{/if}
-							</div>
-						</div>
+						</li>
 					{/each}
-				</div>
+				</ul>
 			</section>
 		{/if}
 	{/if}
 </div>
 
 {#snippet joinForm()}
-	<form class="rounded-xl border border-base-300 bg-base-100 p-4 flex flex-col gap-3" onsubmit={joinBySlug} novalidate>
-		<h3 class="font-semibold">{t('orgs.join.title')}</h3>
+	<form class="flex max-w-md flex-col gap-3" onsubmit={joinBySlug} novalidate>
 		<p class="text-sm text-base-content/70">{t('orgs.join.text')}</p>
 		<div class="flex flex-col sm:flex-row gap-2">
 			<label for="joinSlug" class="sr-only">{t('orgs.join.label')}</label>

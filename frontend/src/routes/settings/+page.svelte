@@ -1,13 +1,13 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import QRCode from 'qrcode';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { orgContext } from '$lib/stores/orgContext.svelte';
 	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
 	import { authApi, workScheduleApi } from '$lib/apiClient';
 	import type { WorkScheduleResponse, UpdateProfileRequest, TwoFactorSetupResponse } from '$lib/api';
 	import { extractErrorMessage, getErrorStatus } from '$lib/utils/errorHandler';
-	import { roleLabel } from '$lib/utils/formatters';
+	import { formatNumber, roleLabel } from '$lib/utils/formatters';
 	import { theme } from '$lib/stores/theme.svelte';
 	import { locale, type Locale } from '$lib/stores/locale.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -21,12 +21,6 @@
 
 	/** The backend's minimum (RegisterRequest / ChangePasswordRequest). */
 	const MIN_PASSWORD_LENGTH = 8;
-
-	let activeTab = $state<'profile' | 'organization' | 'appearance'>('profile');
-	// "App installieren" in the Mehr menu links to #app (install + push live on the appearance tab)
-	$effect(() => {
-		if (page.url.hash === '#app' || page.url.hash === '#push') activeTab = 'appearance';
-	});
 
 	// Profile
 	let profileFirstName = $state('');
@@ -297,33 +291,21 @@
 	}
 
 	const LOCALES: Locale[] = ['de', 'en'];
+
+	const weekHours = $derived(currentSchedule ? t('common.perWeek', { value: formatNumber(currentSchedule.weeklyWorkHours ?? 0) }) : '');
 </script>
 
 <svelte:head>
 	<title>{t('common.pageTitle', { page: t('settings.pageTitle') })}</title>
 </svelte:head>
 
-<div class="max-w-3xl mx-auto">
-	<h1 class="text-2xl font-bold mb-4">{t('settings.title')}</h1>
+<div class="mx-auto max-w-3xl pb-6">
+	<h1 class="m-0 text-2xl font-bold">{t('settings.title')}</h1>
 
-	<div class="tabs p-1 bg-base-200/70 mb-6 w-full md:w-fit flex-wrap" role="tablist" aria-label={t('settings.tabsLabel')}>
-		{#each ['profile', 'organization', 'appearance'] as const as tab}
-			<button
-				type="button"
-				role="tab"
-				class="tab {activeTab === tab ? 'tab-active' : ''}"
-				onclick={() => (activeTab = tab)}
-				aria-selected={activeTab === tab}
-			>
-				{t(`settings.tabs.${tab}`)}
-			</button>
-		{/each}
-	</div>
-
-	{#if activeTab === 'profile'}
-		<section class="card bg-base-100 border border-base-300 shadow-sm mb-5">
-			<form class="card-body" onsubmit={handleSaveProfile} novalidate>
-				<h2 class="card-title text-base">{t('settings.profile.title')}</h2>
+	<section class="line-group wide mt-6!" aria-labelledby="part-me">
+		<h2 id="part-me">{t('settings.parts.me')}</h2>
+		<UnfoldLine id="profile" title={t('settings.profile.title')} value={[`${auth.user?.firstName ?? ''} ${auth.user?.lastName ?? ''}`.trim(), auth.user?.email].filter(Boolean).join(', ')}>
+			<form class="grid max-w-xl gap-4" onsubmit={handleSaveProfile} novalidate>
 				{#if profileError}
 					<div class="alert alert-error text-sm">{profileError}</div>
 				{/if}
@@ -353,16 +335,14 @@
 					</div>
 				{/if}
 				<div>
-					<button type="submit" class="btn btn-primary btn-sm" disabled={profileSaving}>
+					<button type="submit" class="btn btn-primary" disabled={profileSaving}>
 						{profileSaving ? t('common.saving') : t('settings.profile.save')}
 					</button>
 				</div>
 			</form>
-		</section>
-
-		<section class="card bg-base-100 border border-base-300 shadow-sm mb-5">
-			<form class="card-body" onsubmit={handleChangePassword} novalidate>
-				<h2 class="card-title text-base">{t('settings.password.title')}</h2>
+		</UnfoldLine>
+		<UnfoldLine id="password" title={t('settings.password.line')} value="••••••••">
+			<form class="grid gap-4" onsubmit={handleChangePassword} novalidate>
 				{#if passwordError}
 					<div class="alert alert-error text-sm">{passwordError}</div>
 				{/if}
@@ -382,16 +362,14 @@
 					{#if confirmPasswordError}<p class="text-error text-xs mt-1">{confirmPasswordError}</p>{/if}
 				</div>
 				<div>
-					<button type="submit" class="btn btn-primary btn-sm" disabled={passwordSaving}>
+					<button type="submit" class="btn btn-primary" disabled={passwordSaving}>
 						{passwordSaving ? t('common.saving') : t('settings.password.submit')}
 					</button>
 				</div>
 			</form>
-		</section>
-
-		<section id="two-factor" class="card bg-base-100 border border-base-300 shadow-sm mb-5 scroll-mt-20">
-			<div class="card-body">
-				<h2 class="card-title text-base">{t('settings.twoFactor.title')}</h2>
+		</UnfoldLine>
+		<UnfoldLine id="two-factor" title={t('settings.twoFactor.title')} value={auth.user?.twoFactorEnabled ? t('format.on') : t('format.off')}>
+			<div class="grid gap-4">
 
 				{#if twoFactorError}
 					<div class="alert alert-error text-sm">{twoFactorError}</div>
@@ -436,7 +414,7 @@
 					{:else}
 						<p class="text-sm text-base-content/70">{t('settings.twoFactor.intro')}</p>
 						<div>
-							<button type="button" class="btn btn-primary btn-sm" onclick={handleSetup2FA} disabled={twoFactorSaving}>
+							<button type="button" class="btn btn-primary" onclick={handleSetup2FA} disabled={twoFactorSaving}>
 								{twoFactorSaving ? t('settings.twoFactor.settingUp') : t('settings.twoFactor.setup')}
 							</button>
 						</div>
@@ -476,7 +454,7 @@
 									disabled={twoFactorSaving}
 								/>
 							</div>
-							<button type="submit" class="btn btn-primary btn-sm" disabled={twoFactorSaving || twoFactorConfirmCode.length !== 6}>
+							<button type="submit" class="btn btn-primary" disabled={twoFactorSaving || twoFactorConfirmCode.length !== 6}>
 								{twoFactorSaving ? t('settings.twoFactor.verifying') : t('settings.twoFactor.verify')}
 							</button>
 						</form>
@@ -495,16 +473,121 @@
 						{/each}
 					</div>
 					<div>
-						<button type="button" class="btn btn-primary btn-sm" onclick={handleFinish2FASetup}>{t('settings.twoFactor.backupSaved')}</button>
+						<button type="button" class="btn btn-primary" onclick={handleFinish2FASetup}>{t('settings.twoFactor.backupSaved')}</button>
 					</div>
 				{/if}
 			</div>
-		</section>
+		</UnfoldLine>
+	</section>
 
-		<section class="card bg-base-100 border border-error/30 shadow-sm mb-5">
-			<div class="card-body gap-4">
-				<h2 class="card-title text-base">{t('settings.account.title')}</h2>
-				<p class="text-sm text-base-content/70 m-0">{t('settings.account.intro')}</p>
+	<section class="line-group wide" aria-labelledby="part-work">
+		<h2 id="part-work">{t('settings.parts.work')}</h2>
+		<UnfoldLine id="organization" title={t('settings.org.title')} value={orgContext.selectedOrg?.name ?? t('settings.org.personal')}>
+				<p class="line-hint">{t('settings.org.intro')}</p>
+
+				<div class="flex flex-col gap-2" role="radiogroup" aria-label={t('settings.org.title')}>
+					<button
+						type="button"
+						role="radio"
+						aria-checked={orgContext.selectedOrgId === null}
+						class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left w-full transition-colors hover:bg-base-200 {orgContext.selectedOrgId === null ? 'bg-base-200' : ''}"
+						onclick={() => orgContext.select(null)}
+					>
+						<input type="radio" class="radio radio-primary radio-sm pointer-events-none" checked={orgContext.selectedOrgId === null} tabindex="-1" aria-hidden="true" />
+						<span class="text-sm font-medium">{t('settings.org.personal')}</span>
+					</button>
+
+					{#each orgContext.organizations as org (org.organizationId)}
+						<button
+							type="button"
+							role="radio"
+							aria-checked={orgContext.selectedOrgId === org.organizationId}
+							class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left w-full transition-colors hover:bg-base-200 {orgContext.selectedOrgId === org.organizationId ? 'bg-base-200' : ''}"
+							onclick={() => orgContext.select(org.organizationId ?? null)}
+						>
+							<input type="radio" class="radio radio-primary radio-sm pointer-events-none" checked={orgContext.selectedOrgId === org.organizationId} tabindex="-1" aria-hidden="true" />
+							<span class="flex gap-2 items-center flex-wrap min-w-0">
+								<span class="text-sm font-medium break-words">{org.name}</span>
+								<span class="text-sm text-base-content/70">{roleLabel(org.role)}</span>
+							</span>
+						</button>
+					{/each}
+
+					{#if orgContext.organizations.length === 0 && !orgContext.loading}
+						<p class="text-sm text-base-content/70">{t('settings.org.none')} <a href="/organizations/new" class="link link-primary">{t('settings.org.createOne')}</a></p>
+					{/if}
+				</div>
+
+				<div class="flex gap-x-5 flex-wrap">
+					<a href="/organizations" class="quiet-link">{t('settings.org.browse')}</a>
+					<a href="/organizations/new" class="quiet-link">{t('settings.org.create')}</a>
+				</div>
+		</UnfoldLine>
+		{#if orgContext.selectedOrgSlug}
+			{#if scheduleError}
+				<div class="alert alert-error text-sm">{scheduleError}</div>
+			{/if}
+			<UnfoldLine id="schedule" title={t('settings.schedule')} value={weekHours}>
+				{#if currentSchedule}
+				{#key orgContext.selectedOrgSlug}
+					<WorkSchedulePlan
+						orgSlug={orgContext.selectedOrgSlug}
+						mode={currentSchedule.workScheduleChangeMode}
+						onchanged={() => orgContext.selectedOrgSlug && loadSchedule(orgContext.selectedOrgSlug)}
+					/>
+				{/key}
+				{:else if scheduleLoading}
+					<span class="loading loading-spinner loading-sm" aria-label={t('common.loading')}></span>
+				{/if}
+			</UnfoldLine>
+			{#if currentSchedule}
+			<UnfoldLine id="overtime" title={t('schedule.overtime.title')} value="{formatNumber(currentSchedule.initialOvertimeHours ?? 0)} h">
+				{#key orgContext.selectedOrgSlug}
+					<InitialOvertimeEditor
+						orgSlug={orgContext.selectedOrgSlug}
+						hours={currentSchedule.initialOvertimeHours ?? 0}
+						editable={currentSchedule.initialOvertimeMode === 'Allowed'}
+						mode={currentSchedule.initialOvertimeMode}
+						onsaved={() => orgContext.selectedOrgSlug && loadSchedule(orgContext.selectedOrgSlug)}
+					/>
+				{/key}
+			</UnfoldLine>
+			{/if}
+		{/if}
+	</section>
+
+	<section class="line-group wide" aria-labelledby="part-app">
+		<h2 id="part-app">{t('settings.parts.app')}</h2>
+		<AppSettings />
+		<UnfoldLine id="theme" title={t('settings.appearance.theme')} value={theme.isDark ? t('settings.appearance.dark') : t('settings.appearance.light')}>
+				<p class="line-hint">{t('settings.appearance.themeIntro')}</p>
+				<div class="join">
+					{#each [{ dark: false, label: t('settings.appearance.light') }, { dark: true, label: t('settings.appearance.dark') }] as opt}
+						<button
+							type="button"
+							class="btn btn-sm join-item {theme.isDark === opt.dark ? 'btn-neutral' : 'btn-ghost border-base-300'}"
+							onclick={() => theme.set(opt.dark)}
+							aria-pressed={theme.isDark === opt.dark}
+						>{opt.label}</button>
+					{/each}
+				</div>
+		</UnfoldLine>
+		<UnfoldLine id="language" title={t('settings.appearance.language')} value={t(`settings.appearance.${locale.current}`)}>
+				<p class="line-hint">{t('settings.appearance.languageIntro')}</p>
+				<div class="join">
+					{#each LOCALES as l}
+						<button
+							type="button"
+							lang={l}
+							class="btn btn-sm join-item {locale.current === l ? 'btn-neutral' : 'btn-ghost border-base-300'}"
+							onclick={() => locale.set(l)}
+							aria-pressed={locale.current === l}
+						>{t(`settings.appearance.${l}`)}</button>
+					{/each}
+				</div>
+		</UnfoldLine>
+		<UnfoldLine id="account" title={t('settings.account.title')} value={t('settings.account.value')}>
+				<p class="line-hint">{t('settings.account.intro')}</p>
 				<div class="flex flex-wrap gap-3">
 					<button type="button" class="btn btn-outline btn-sm" onclick={handleLogout}>{t('settings.account.signOut')}</button>
 					<button type="button" class="btn btn-outline btn-sm" onclick={handleExportData} disabled={exportingData}>
@@ -513,8 +596,8 @@
 					</button>
 					<button type="button" class="btn btn-error btn-sm" onclick={openDeleteAccount}>{t('settings.account.delete')}</button>
 				</div>
-			</div>
-		</section>
+		</UnfoldLine>
+	</section>
 
 		<Modal open={deleteOpen} title={t('settings.account.deleteTitle')} onclose={() => (deleteOpen = false)}>
 			<form id="deleteAccountForm" onsubmit={handleDeleteAccount} novalidate>
@@ -530,113 +613,4 @@
 				</button>
 			{/snippet}
 		</Modal>
-	{:else if activeTab === 'organization'}
-		<section class="card bg-base-100 border border-base-300 shadow-sm mb-5">
-			<div class="card-body">
-				<h2 class="card-title text-base">{t('settings.org.title')}</h2>
-				<p class="text-sm text-base-content/70 mb-2">{t('settings.org.intro')}</p>
-
-				<div class="flex flex-col gap-2" role="radiogroup" aria-label={t('settings.org.title')}>
-					<button
-						type="button"
-						role="radio"
-						aria-checked={orgContext.selectedOrgId === null}
-						class="flex items-center gap-3 border rounded-xl px-4 py-3 text-left w-full transition-colors hover:border-base-content/20 hover:bg-base-200 {orgContext.selectedOrgId === null ? 'border-primary bg-primary/5' : 'bg-base-200/50 border-base-300'}"
-						onclick={() => orgContext.select(null)}
-					>
-						<input type="radio" class="radio radio-primary radio-sm pointer-events-none" checked={orgContext.selectedOrgId === null} tabindex="-1" aria-hidden="true" />
-						<span class="text-sm font-medium">{t('settings.org.personal')}</span>
-					</button>
-
-					{#each orgContext.organizations as org (org.organizationId)}
-						<button
-							type="button"
-							role="radio"
-							aria-checked={orgContext.selectedOrgId === org.organizationId}
-							class="flex items-center gap-3 border rounded-xl px-4 py-3 text-left w-full transition-colors hover:border-base-content/20 hover:bg-base-200 {orgContext.selectedOrgId === org.organizationId ? 'border-primary bg-primary/5' : 'bg-base-200/50 border-base-300'}"
-							onclick={() => orgContext.select(org.organizationId ?? null)}
-						>
-							<input type="radio" class="radio radio-primary radio-sm pointer-events-none" checked={orgContext.selectedOrgId === org.organizationId} tabindex="-1" aria-hidden="true" />
-							<span class="flex gap-2 items-center flex-wrap min-w-0">
-								<span class="text-sm font-medium break-words">{org.name}</span>
-								<span class="text-[0.6875rem] text-base-content/70 uppercase font-semibold tracking-wide">{roleLabel(org.role)}</span>
-							</span>
-						</button>
-					{/each}
-
-					{#if orgContext.organizations.length === 0 && !orgContext.loading}
-						<p class="text-sm text-base-content/70">{t('settings.org.none')} <a href="/organizations/new" class="link link-primary">{t('settings.org.createOne')}</a></p>
-					{/if}
-				</div>
-
-				<div class="flex gap-4 mt-4 pt-4 border-t border-base-200 flex-wrap">
-					<a href="/organizations" class="text-sm link link-primary font-medium no-underline hover:underline">{t('settings.org.browse')}</a>
-					<a href="/organizations/new" class="text-sm link link-primary font-medium no-underline hover:underline">{t('settings.org.create')}</a>
-				</div>
-			</div>
-		</section>
-
-		{#if orgContext.selectedOrgSlug}
-			<p class="text-sm text-base-content/70 mb-3">{t('settings.org.scheduleIn')} <strong>{orgContext.selectedOrg?.name}</strong>:</p>
-			{#if scheduleLoading && !currentSchedule}
-				<p class="text-sm text-base-content/70 flex items-center gap-2 mb-5"><span class="loading loading-spinner loading-xs"></span> {t('common.loading')}</p>
-			{:else if scheduleError}
-				<div class="alert alert-error text-sm mb-5">{scheduleError}</div>
-			{:else if currentSchedule}
-				{#key orgContext.selectedOrgSlug}
-					<WorkSchedulePlan
-						class="mb-5"
-						orgSlug={orgContext.selectedOrgSlug}
-						mode={currentSchedule.workScheduleChangeMode}
-						onchanged={() => orgContext.selectedOrgSlug && loadSchedule(orgContext.selectedOrgSlug)}
-					/>
-					<InitialOvertimeEditor
-						class="mb-5"
-						orgSlug={orgContext.selectedOrgSlug}
-						hours={currentSchedule.initialOvertimeHours ?? 0}
-						editable={currentSchedule.initialOvertimeMode === 'Allowed'}
-						mode={currentSchedule.initialOvertimeMode}
-						onsaved={() => orgContext.selectedOrgSlug && loadSchedule(orgContext.selectedOrgSlug)}
-					/>
-				{/key}
-			{/if}
-		{/if}
-	{:else}
-		<AppSettings />
-
-		<section class="card bg-base-100 border border-base-300 shadow-sm mb-5">
-			<div class="card-body">
-				<h2 class="card-title text-base">{t('settings.appearance.theme')}</h2>
-				<p class="text-sm text-base-content/70 mb-2">{t('settings.appearance.themeIntro')}</p>
-				<div class="join">
-					{#each [{ dark: false, label: t('settings.appearance.light') }, { dark: true, label: t('settings.appearance.dark') }] as opt}
-						<button
-							type="button"
-							class="btn btn-sm join-item {theme.isDark === opt.dark ? 'btn-neutral' : 'btn-ghost border-base-300'}"
-							onclick={() => theme.set(opt.dark)}
-							aria-pressed={theme.isDark === opt.dark}
-						>{opt.label}</button>
-					{/each}
-				</div>
-			</div>
-		</section>
-
-		<section class="card bg-base-100 border border-base-300 shadow-sm mb-5">
-			<div class="card-body">
-				<h2 class="card-title text-base">{t('settings.appearance.language')}</h2>
-				<p class="text-sm text-base-content/70 mb-2">{t('settings.appearance.languageIntro')}</p>
-				<div class="join">
-					{#each LOCALES as l}
-						<button
-							type="button"
-							lang={l}
-							class="btn btn-sm join-item {locale.current === l ? 'btn-neutral' : 'btn-ghost border-base-300'}"
-							onclick={() => locale.set(l)}
-							aria-pressed={locale.current === l}
-						>{t(`settings.appearance.${l}`)}</button>
-					{/each}
-				</div>
-			</div>
-		</section>
-	{/if}
 </div>

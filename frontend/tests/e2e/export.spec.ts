@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { login } from './helpers';
+import { login, openLine } from './helpers';
 
 async function download(page: Page, button: string) {
 	const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: button }).first().click()]);
@@ -11,6 +11,7 @@ async function download(page: Page, button: string) {
 test('export: CSV and PDF downloads', async ({ page }) => {
 	await login(page, 'tom.weber@example.com');
 	await page.goto('/export');
+	await openLine(page, 'csv');
 
 	const entries = await download(page, 'CSV herunterladen');
 	expect(entries.name).toMatch(/^time-entries-.*\.csv$/);
@@ -23,7 +24,7 @@ test('export: CSV and PDF downloads', async ({ page }) => {
 	expect(dailyHeader.startsWith('Datum,')).toBeTruthy();
 	expect(dailyHeader).toContain('Überstunden kumuliert (h)');
 
-	await page.getByRole('button', { name: 'PDF-Bericht' }).click();
+	await openLine(page, 'pdf-month');
 	const pdf = await download(page, 'PDF herunterladen'); // the monthly report comes first
 	expect(pdf.name).toMatch(/^time-report-mueller-software-\d{4}-\d{2}\.pdf$/);
 	expect(pdf.body.subarray(0, 4).toString('latin1')).toBe('%PDF');

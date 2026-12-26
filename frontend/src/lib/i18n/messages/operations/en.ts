@@ -29,6 +29,7 @@ export const en: typeof de = {
 	times: 'Response time',
 	noRequests: 'no requests',
 	endpoints: {
+		slowest: 'slowest: {name}, {time}',
 		title: 'Endpoints',
 		search: 'Search endpoints',
 		sort: 'Sort by',

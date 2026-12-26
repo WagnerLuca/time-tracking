@@ -63,7 +63,7 @@
 
 <svelte:head><title>{t('operations.usage.title')}</title></svelte:head>
 
-<div class="mx-auto max-w-5xl py-4 sm:px-6">
+<div class="mx-auto max-w-3xl pb-6">
 	<h1 class="m-0 text-2xl font-bold">{t('operations.usage.title')}</h1>
 	<p class="mt-1 text-sm text-base-content/70">{t('operations.usage.intro')}</p>
 
@@ -81,29 +81,29 @@
 		{:else if !data}
 			<div class="mt-4"><Skeleton lines={3} /></div>
 		{:else}
-			<div class="mt-4 flex flex-col gap-4 transition-opacity" class:opacity-60={loading} aria-busy={loading}>
-				<div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="usage-figures">
+			<div class="mt-7 flex flex-col gap-10 transition-opacity" class:opacity-60={loading} aria-busy={loading}>
+				<div class="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4" data-testid="usage-figures">
 					<StatTile label={t('operations.usage.activeAverage')} value={average == null ? '–' : formatNumber(average, { maximumFractionDigits: 1 })} hint={t('operations.usage.activeHint', { count: data.members ?? 0 })} />
 					<StatTile label={t('operations.usage.requests')} value={count(data.requests)} />
 					<StatTile label={t('operations.usage.exports')} value={count(data.exports)} hint={t('operations.usage.exportsHint')} />
 					<StatTile label={t('operations.usage.push')} value={data.pushMembers == null ? (data.recordedSince ? t('operations.usage.tooFewShort', { min }) : '–') : count(data.pushMembers)} hint={t('operations.usage.pushHint')} />
 				</div>
 
-				<div class="grid gap-4 lg:grid-cols-2">
-					<div class="card min-w-0 border border-base-300 bg-base-100"><div class="card-body p-4">
+				<div class="grid gap-10">
+					<div class="min-w-0"><div>
 						<TrendChart title={t('operations.usage.activeAverage')} kind="columns" {labels} {shortLabels} format={count} testid="chart-active"
 							missing={(i) => (list[i].recorded ? t('operations.usage.tooFew', { min }) : t('operations.usage.notRecorded'))}
 							series={[{ name: t('operations.usage.active'), values: list.map((d) => d.activeMembers ?? null) }]} />
 					</div></div>
-					<div class="card min-w-0 border border-base-300 bg-base-100"><div class="card-body p-4">
+					<div class="min-w-0"><div>
 						<TrendChart title={t('operations.usage.entries')} kind="columns" {labels} {shortLabels} format={count} testid="chart-entries"
 							missing={() => t('operations.usage.tooFew', { min })}
 							series={[{ name: t('operations.usage.entries'), values: list.map((d) => d.entries ?? null) }]} />
 					</div></div>
 				</div>
 
-				<div class="grid items-start gap-4 lg:grid-cols-2">
-					<section class="card min-w-0 border border-base-300 bg-base-100" aria-labelledby="sources-title"><div class="card-body gap-3 p-4">
+				<div class="grid items-start gap-10 sm:grid-cols-2">
+					<section class="min-w-0" aria-labelledby="sources-title"><div class="grid gap-3">
 						<h2 id="sources-title" class="m-0 text-sm font-semibold">{t('operations.usage.sources')}</h2>
 						{#if entryTotal === 0}
 							<p class="m-0 text-sm text-base-content/70">{t('operations.usage.noEntries')}</p>
@@ -118,7 +118,7 @@
 							</ul>
 						{/if}
 					</div></section>
-					<section class="card min-w-0 border border-base-300 bg-base-100" aria-labelledby="scans-title"><div class="card-body gap-3 p-4">
+					<section class="min-w-0" aria-labelledby="scans-title"><div class="grid gap-3">
 						<h2 id="scans-title" class="m-0 text-sm font-semibold">{t('operations.usage.terminal')}</h2>
 						<dl class="m-0 grid grid-cols-3 gap-3 text-sm">
 							{#each scans as s (s.key)}

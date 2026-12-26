@@ -6,8 +6,6 @@
 	export interface ModeOption {
 		value: string | number | null;
 		label: string;
-		/** btn class applied when this option is active (e.g. 'btn-success'). */
-		activeClass?: string;
 		hint?: string;
 	}
 
@@ -26,7 +24,7 @@
 		{@const active = value === o.value}
 		<button
 			type="button"
-			class="join-item btn {size === 'xs' ? 'btn-xs' : 'btn-sm'} font-semibold whitespace-nowrap {active ? (o.activeClass ?? 'btn-primary') : 'btn-ghost border border-base-300 text-base-content/70'}"
+			class="join-item btn {size === 'xs' ? 'btn-xs' : 'btn-sm'} font-semibold whitespace-nowrap {active ? 'btn-neutral' : 'btn-ghost border border-base-300 text-base-content/70'}"
 			onclick={() => { if (!active) onselect(o.value); }}
 			title={o.hint ?? ''}
 			{disabled}

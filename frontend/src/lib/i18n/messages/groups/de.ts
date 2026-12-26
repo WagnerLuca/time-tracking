@@ -44,12 +44,7 @@ export const de = {
 		fromGroup: 'geerbt von {group}: {value}',
 		fromOrg: 'geerbt von der Organisation: {value}'
 	},
-	tabs: {
-		members: 'Mitglieder',
-		permissions: 'Berechtigungen'
-	},
 	members: {
-		heading: 'Mitglieder ({count})',
 		add: '+ Mitglied hinzufügen',
 		select: 'Mitglied auswählen',
 		selectPlaceholder: 'Mitglied auswählen…',
@@ -71,7 +66,9 @@ export const de = {
 		roleFailed: 'Rolle konnte nicht geändert werden.'
 	},
 	perm: {
-		intro: 'Einstellungen für diese Gruppe überschreiben. „Erben“ übernimmt den Wert der übergeordneten Gruppe, ganz oben den der Organisation.',
+		title: 'Rechte und Regeln',
+		own: { one: '1 eigene Einstellung', other: '{count} eigene Einstellungen' },
+		allInherited: 'wie die Firma oder die Gruppe darüber',
 		rules: 'Regeln',
 		visibility: 'Sichtbarkeit',
 		capabilities: 'Rechte der Gruppen-Admins',
@@ -89,6 +86,7 @@ export const de = {
 			toleranceInput: 'Toleranz in Minuten'
 		},
 		holidayRegion: {
+			short: 'Feiertage',
 			title: 'Bundesland (gesetzliche Feiertage)',
 			description: 'Gilt für die Tage, an denen jemand in der Gruppe (oder einer Untergruppe) ist – nicht für Mitglieder, deren Arbeitszeitmodell ein eigenes Bundesland nennt.',
 			label: 'Bundesland der Gruppe',

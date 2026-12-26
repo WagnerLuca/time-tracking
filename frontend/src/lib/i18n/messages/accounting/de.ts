@@ -44,7 +44,6 @@ export const de = {
 		closedBy: 'Abgeschlossen von {name} am {date}',
 		closedAt: 'Abgeschlossen am {date}',
 		notEnded: 'Läuft noch',
-		openState: 'Offen',
 		failures: '{count} nicht gestoppte Timer',
 		pending: '{count} offene Anfragen',
 		ready: 'Bereit',

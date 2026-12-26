@@ -45,7 +45,7 @@ test('a member sees only people of their own groups, and colleagues’ vacations
 
 		// Owner: vacations visible in own groups, switched on in the matrix; the preview follows
 		await login(page, 'max.mueller@example.com');
-		await page.goto(`/organizations/${SLUG}/settings`);
+		await page.goto(`/organizations/${SLUG}/settings#visibility`);
 		const matrix = page.getByTestId('visibility-settings');
 		const vacationInGroups = matrix.getByRole('switch', { name: 'Urlaub – In meinen Gruppen', exact: true });
 		await expect(vacationInGroups).not.toBeChecked();

@@ -20,12 +20,12 @@ export const de = {
 		saveFailed: 'Die Organisation konnte nicht gespeichert werden.'
 	},
 	general: {
+		timeValue: '{zone}, der Tag endet um {time}',
+		deleteValue: 'mit allen Daten',
 		title: 'Allgemein',
-		intro: 'Name, Kürzel, Beschreibung, Website und Zeitbezug der Organisation. Nur Admins sehen diesen Bereich.',
 		profile: 'Profil',
 		time: 'Zeit',
 		timeIntro: 'Zeitzone und Ende des Arbeitstags gelten für alle Tage, Berichte und den automatischen Timer-Stopp.',
-		danger: 'Gefahrenzone',
 		deleteIntro: 'Löscht die Organisation. Alle Mitglieder verlieren sofort den Zugang; das lässt sich nicht rückgängig machen.',
 		ownerOnly: 'Nur die Inhaberin oder der Inhaber kann die Organisation löschen.',
 		typeName: 'Zur Bestätigung den Namen „{name}“ eintippen'

@@ -45,7 +45,6 @@ export const en: typeof de = {
 		closedBy: 'Closed by {name} on {date}',
 		closedAt: 'Closed on {date}',
 		notEnded: 'Still running',
-		openState: 'Open',
 		failures: '{count} timers not stopped',
 		pending: '{count} pending requests',
 		ready: 'Ready',

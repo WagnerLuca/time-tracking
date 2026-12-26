@@ -8,6 +8,8 @@ export const de = {
 		reload: 'Neu laden'
 	},
 	install: {
+		is: 'installiert',
+		isNot: 'nicht installiert',
 		title: 'App installieren',
 		text: 'Installiere die Zeiterfassung auf deinem Startbildschirm: eigenes Fenster, schneller Start, Benachrichtigungen.',
 		button: 'App installieren',

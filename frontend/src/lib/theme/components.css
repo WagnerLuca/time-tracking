@@ -1360,6 +1360,36 @@
 		font-weight: 600;
 		color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
 	}
+	/* Longer names in front: the rules */
+	@media (width >= 40rem) {
+		.line-group.wide .line-row {
+			grid-template-columns: 17rem minmax(0, 1fr) auto;
+		}
+	}
+	.line-row.group-row {
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+	@media (width < 40rem) {
+		.line-row.group-row {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+	}
+	/* What a setting does, first thing inside its line */
+	.line-hint {
+		max-width: 38rem;
+		margin: 0 0 0.75rem;
+		font-size: 0.9375rem;
+		color: color-mix(in oklab, var(--color-base-content) 75%, transparent);
+	}
+	/* Things of one kind below each other, a hairline between them */
+	.plain-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.plain-list > li + li {
+		border-top: 1px solid var(--color-base-200);
+	}
 	/* Cards inside an unfolded line: the line is the frame already */
 	.unfolded > .card,
 	.unfolded > div > .card {
@@ -1368,6 +1398,15 @@
 		background: none !important;
 		padding: 0 !important;
 		margin: 0 !important;
+	}
+
+	/* The line has said the name already */
+	.unfolded > .card > :first-child > h2 {
+		position: absolute;
+		clip-path: inset(50%);
+	}
+	.unfolded .card > .card-body {
+		padding: 0;
 	}
 
 	/* A day of the month calendar */

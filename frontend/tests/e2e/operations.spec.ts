@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { login } from './helpers';
+import { login, openLine } from './helpers';
 
 /** Response times (operators) and usage (owner). The response times are mocked: the server writes them once a minute. */
 const point = (i: number) => ({
@@ -25,6 +25,7 @@ test('response times: operators see the figures and narrow them to one endpoint'
 	await expect(page).toHaveURL(/\/operations$/);
 
 	await expect(page.getByTestId('response-figures')).toContainText('1,2 s');
+	await openLine(page, 'endpoints');
 	const rows = page.getByTestId('endpoints').locator('tbody tr');
 	await expect(rows).toHaveCount(3);
 	await expect(rows.first()).toContainText('team-overview');

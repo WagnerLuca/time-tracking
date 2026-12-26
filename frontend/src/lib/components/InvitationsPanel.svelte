@@ -5,7 +5,8 @@
 	import { confirmDialog } from '$lib/stores/confirm.svelte';
 	import { extractErrorMessage } from '$lib/utils/errorHandler';
 	import { formatDate, roleLabel } from '$lib/utils/formatters';
-	import { t } from '$lib/i18n';
+	import { t, tp } from '$lib/i18n';
+	import UnfoldLine from './UnfoldLine.svelte';
 
 	/** Invite people by email and list/revoke pending invitations (org admins). Only the owner may invite admins. */
 	interface Props {
@@ -76,10 +77,9 @@
 	}
 </script>
 
-<section class="card bg-base-100 border border-base-300 shadow-sm mb-6">
-	<div class="card-body p-5 gap-4">
-		<h2 class="text-base font-semibold m-0">{t('invitations.title')}</h2>
-		<p class="text-sm text-base-content/70 m-0">{t('invitations.intro')}</p>
+<UnfoldLine id="invite" title={t('invitations.title')} value={invitations.length ? tp('invitations.open', invitations.length) : t('invitations.byMail')}>
+	<div class="grid gap-4">
+		<p class="line-hint m-0!">{t('invitations.intro')}</p>
 		<form class="flex flex-col sm:flex-row gap-2 sm:items-end max-w-2xl" onsubmit={invite} novalidate>
 			<div class="flex-1 min-w-0">
 				<label for="inviteEmail" class="block text-sm font-medium text-base-content/80 mb-1.5">{t('invitations.email')}</label>
@@ -114,9 +114,9 @@
 		{:else if invitations.length > 0}
 			<div>
 				<h3 class="text-sm font-semibold text-base-content/70 mb-2">{t('invitations.pending', { count: invitations.length })}</h3>
-				<ul class="flex flex-col gap-2 list-none p-0 m-0" data-testid="pending-invitations">
+				<ul class="plain-list" data-testid="pending-invitations">
 					{#each invitations as inv (inv.id)}
-						<li class="flex items-center gap-3 flex-wrap p-2.5 rounded-lg bg-base-200/50 border border-base-300">
+						<li class="flex flex-wrap items-center gap-3 py-2">
 							<div class="flex-1 min-w-0">
 								<div class="text-sm font-medium break-all">{inv.email}</div>
 								<div class="text-xs text-base-content/70">
@@ -132,4 +132,4 @@
 			</div>
 		{/if}
 	</div>
-</section>
+</UnfoldLine>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { API, apiToken, futureWorkday, login, myOrgs, openFromMenu } from './helpers';
+import { API, apiToken, futureWorkday, login, myOrgs, openFromMenu, openLine } from './helpers';
 
 const SLUG = 'mueller-software';
 
@@ -67,7 +67,8 @@ test('a department rule reaches its team, and the department admin approves a te
 		// Department rules: past entries need approval, its admins approve time edits
 		await page.goto(`/organizations/${SLUG}/groups`);
 		await header(dept).click();
-		await page.getByRole('tab', { name: 'Berechtigungen' }).click();
+		await openLine(page, 'perm-rules');
+		await openLine(page, 'perm-leads');
 		const pastRow = permRow(page, 'Vergangene Einträge ändern');
 		await pastRow.getByRole('button', { name: 'Genehmigung' }).click();
 		await expect(pastRow.getByRole('button', { name: 'Genehmigung' })).toHaveAttribute('aria-pressed', 'true');
@@ -77,7 +78,8 @@ test('a department rule reaches its team, and the department admin approves a te
 
 		// The team shows where its values come from
 		await header(team).click();
-		await page.getByRole('tab', { name: 'Berechtigungen' }).click();
+		await openLine(page, 'perm-rules');
+		await openLine(page, 'perm-leads');
 		await expect(permRow(page, 'Vergangene Einträge ändern').getByText(`geerbt von ${dept}: Genehmigung erforderlich`)).toBeVisible();
 		await expect(permRow(page, 'Zeitänderungen genehmigen').getByText(`geerbt von ${dept}: An`)).toBeVisible();
 

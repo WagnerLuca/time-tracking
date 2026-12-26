@@ -24,7 +24,7 @@ test('settings: a password change signs out and the new password works', async (
 		localStorage.setItem('refreshToken', r.refreshToken);
 		localStorage.setItem('authUser', JSON.stringify(r.user));
 	}, reg);
-	await page.goto('/settings');
+	await page.goto('/settings#password');
 	await page.getByLabel('Aktuelles Passwort').first().fill(oldPassword);
 	await page.getByLabel('Neues Passwort', { exact: true }).fill(newPassword);
 	await page.getByLabel('Neues Passwort wiederholen').fill(newPassword);

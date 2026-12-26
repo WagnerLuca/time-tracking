@@ -3,12 +3,8 @@ import type { de } from './de';
 export const en: typeof de = {
 	pageTitle: 'Settings',
 	title: 'Settings',
-	tabsLabel: 'Settings sections',
-	tabs: {
-		profile: 'Profile',
-		organization: 'Organization',
-		appearance: 'App & appearance'
-	},
+	parts: { me: 'Me', work: 'Work', app: 'App and account' },
+	schedule: 'Working hours',
 	profile: {
 		title: 'Profile',
 		firstName: 'First name',
@@ -28,7 +24,7 @@ export const en: typeof de = {
 		pendingEmail: 'Pending change to {email} – not confirmed yet.'
 	},
 	password: {
-		title: 'Change password',
+		line: 'Password',
 		current: 'Current password',
 		new: 'New password',
 		repeat: 'Repeat new password',
@@ -70,6 +66,7 @@ export const en: typeof de = {
 		disableCodeRequired: 'Please enter a code from the app or a backup code.'
 	},
 	account: {
+		value: 'download data, sign out, delete',
 		title: 'Account',
 		intro: 'Sign out of this device, download all data stored about you, or delete your account permanently.',
 		signOut: 'Sign out',
@@ -93,7 +90,6 @@ export const en: typeof de = {
 		createOne: 'Create one',
 		browse: 'Browse organizations',
 		create: '+ Create organization',
-		scheduleIn: 'Your work schedule in',
 		scheduleFailed: 'Could not load your work schedule.'
 	},
 	appearance: {

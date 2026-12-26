@@ -1,9 +1,7 @@
 /** /inbox: everything that waits for the user in one place. */
 export const de = {
 	title: 'Anfragen & Hinweise',
-	intro: 'Alles, was auf dich wartet: Anträge zum Entscheiden, Einträge zum Korrigieren und Antworten auf deine Anträge.',
 	allDone: 'Alles erledigt – nichts wartet auf dich.',
-	toDashboard: 'Zum Dashboard',
 	approve: {
 		title: 'Zu entscheiden',
 		via: 'über {group}',

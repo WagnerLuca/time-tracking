@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API, apiToken, login } from './helpers';
+import { API, apiToken, login, openLine } from './helpers';
 
 /**
  * Terminal enrolment: the owner creates a key, a terminal scans an unknown card (simulated
@@ -23,6 +23,7 @@ test('terminal: unknown card is assigned from the list and then punches', async 
 
 	await login(page, 'max.mueller@example.com');
 	await page.goto('/organizations/mueller-software/terminal');
+	await openLine(page, 'new-terminal');
 	await page.getByPlaceholder('Name, z. B. Scanner Eingang').fill(terminal);
 	await page.getByRole('button', { name: 'Schlüssel erstellen' }).click();
 	const key = (await page.locator('code.select-all').textContent())?.trim() ?? '';
@@ -51,6 +52,7 @@ test('terminal: unknown card is assigned from the list and then punches', async 
 		expect(ok.status(), await ok.text()).toBe(200);
 		const body = await ok.json();
 		expect(body.action).toBe('Started');
+		await openLine(page, 'punches');
 		await page.getByRole('button', { name: 'Aktualisieren' }).click();
 		await expect(page.getByTestId('punch-log').locator('tr', { hasText: terminal }).first()).toBeVisible();
 
@@ -86,6 +88,7 @@ test('terminal: rules are organization settings edited in the terminal section',
 	const headers = { Authorization: `Bearer ${token}` };
 	await login(page, 'max.mueller@example.com');
 	await page.goto('/organizations/mueller-software/terminal');
+	await openLine(page, 'terminal-rules');
 	const rules = page.getByTestId('terminal-rules');
 	const field = rules.getByLabel('Doppel-Scan-Fenster');
 

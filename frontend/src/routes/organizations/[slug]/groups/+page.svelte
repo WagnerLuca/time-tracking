@@ -8,9 +8,10 @@
 	import { toast } from '$lib/stores/toast.svelte';
 	import { confirmDialog } from '$lib/stores/confirm.svelte';
 	import { extractErrorMessage } from '$lib/utils/errorHandler';
-	import { t } from '$lib/i18n';
+	import { t, tp } from '$lib/i18n';
 	import { getInitials, holidayRegionLabel } from '$lib/utils/formatters';
 	import { DEFAULT_GROUP_COLOR, GROUP_COLOR_PRESETS, safeColor } from '$lib/utils/colors';
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import ModeSelector from '$lib/components/ModeSelector.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import { isOrgAdmin, parseRuleMode, ruleModeLabel, ruleModeOptions, withInherit } from '$lib/utils/orgRules';
@@ -87,7 +88,6 @@
 	let permissionsLoadError = $state('');
 	let permissionsSaving = $state(false);
 	let permissionsError = $state('');
-	let detailTab = $state<'members' | 'permissions'>('members');
 
 	// (Re)load whenever the slug in the URL changes, so switching orgs never shows stale data
 	$effect(() => {
@@ -129,7 +129,6 @@
 		selectedGroupLoading = true;
 		editingGroup = false;
 		showAddMember = false;
-		detailTab = 'members';
 		allPermissions = [];
 		await refreshGroup(groupId);
 	}
@@ -355,6 +354,9 @@
 	let permRuleSettings = $derived(PERM_RULE_KEYS.map(permSetting));
 	let permAdminFlags = $derived(PERM_ADMIN_FLAG_KEYS.map(permSetting));
 
+	/** "3 eigene" or that everything is taken over. */
+	const ownCount = (n: number) => (n ? tp('groups.perm.own', n) : t('groups.perm.allInherited'));
+
 	async function loadPermissions() {
 		permissionsLoadError = '';
 		try {
@@ -533,7 +535,7 @@
 {/snippet}
 
 {#snippet hint(text: string)}
-	<div class="text-xs text-info mt-0.5" data-testid="inherited-hint">{text}</div>
+	<div class="mt-0.5 text-sm font-medium text-base-content/75" data-testid="inherited-hint">{text}</div>
 {/snippet}
 
 {#snippet groupTree(nodes: GroupNode<GroupResponse>[])}
@@ -541,12 +543,12 @@
 		{@const group = node.group}
 		{@const isSelected = selectedGroup?.id === group.id}
 		{@const isCollapsed = collapsed.includes(group.id!)}
-		<li class="grid grid-cols-[minmax(0,1fr)] gap-2 min-w-0" data-testid="group-node" data-depth={node.depth} data-group-id={group.id}>
-			<div class="flex items-stretch gap-0.5 sm:gap-1">
+		<li class="min-w-0" data-testid="group-node" data-depth={node.depth} data-group-id={group.id}>
+			<div class="flex items-start gap-2">
 				{#if node.children.length > 0}
 					<button
 						type="button"
-						class="btn btn-ghost btn-xs self-center px-0.5 sm:px-1"
+						class="btn btn-ghost btn-xs mt-3.5 w-6 shrink-0 px-0"
 						aria-expanded={!isCollapsed}
 						aria-controls="subgroups-{group.id}"
 						aria-label={isCollapsed ? t('groups.expand', { name: group.name ?? '' }) : t('groups.collapse', { name: group.name ?? '' })}
@@ -555,42 +557,29 @@
 						<svg class="w-4 h-4 transition-transform" class:-rotate-90={isCollapsed} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
 					</button>
 				{:else}
-					<span class="w-5 sm:w-6 shrink-0" aria-hidden="true"></span>
+					<span class="w-6 shrink-0" aria-hidden="true"></span>
 				{/if}
-				<div class="flex-1 min-w-0 bg-base-100 border border-base-300 rounded-xl overflow-hidden transition-shadow" class:shadow-md={isSelected}>
-					<!-- Group card header -->
-					<button
-						data-testid="group-header"
-						class="w-full flex items-center gap-3 p-3 sm:p-4 text-left hover:bg-base-200/50 transition-colors cursor-pointer"
-						onclick={() => selectGroup(group.id!)}
-						aria-expanded={isSelected}
-					>
-						<div class="w-3 h-8 rounded-full shrink-0" style="background-color: {safeColor(group.color)}" aria-hidden="true"></div>
-						<div class="flex-1 min-w-0">
-							<div class="font-semibold text-base-content truncate">{group.name}</div>
-							{#if group.description}
-								<div class="text-sm text-base-content/70 truncate">{group.description}</div>
-							{/if}
-						</div>
-						<div class="flex items-center gap-1 text-sm text-base-content/70">
-							<svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/></svg>
-							<span>{group.memberCount ?? 0}</span>
-						</div>
-						{#if group.isGroupAdmin}
-							<span class="badge badge-sm badge-primary badge-outline" title={t('groups.groupAdmin')}>{t('groups.adminBadge')}</span>
-						{/if}
+				<div class="min-w-0 flex-1">
+					<button data-testid="group-header" class="line-row group-row" onclick={() => selectGroup(group.id!)} aria-expanded={isSelected}>
+						<span class="flex min-w-0 items-center gap-3">
+							<span class="size-3 shrink-0 rounded-full" style="background-color: {safeColor(group.color)}" aria-hidden="true"></span>
+							<span class="min-w-0">
+								<span class="block font-semibold break-words">{group.name}{#if group.isGroupAdmin}<span class="font-normal text-base-content/70">{' · '}{t('groups.groupAdmin')}</span>{/if}</span>
+								{#if group.description}<span class="block text-[0.9375rem] break-words text-base-content/70">{group.description}</span>{/if}
+							</span>
+						</span>
+						<span class="line-value max-sm:pl-6">{tp('orgs.members', group.memberCount ?? 0)}</span>
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
 					</button>
-
-					<!-- Expanded detail panel -->
 					{#if isSelected}
-						<div class="border-t border-base-300 p-3 sm:p-4">
+						<div class="mb-4 border-l-2 border-base-300 pt-1 pb-4 pl-4">
 							{@render detail(group)}
 						</div>
 					{/if}
 				</div>
 			</div>
 			{#if node.children.length > 0 && !isCollapsed}
-				<ul id="subgroups-{group.id}" class="grid grid-cols-[minmax(0,1fr)] gap-2 pl-1.5 sm:pl-7 border-l border-base-300 ml-2.5 sm:ml-3" role="list" aria-label={t('groups.subGroupOf', { name: group.name ?? '' })}>
+				<ul id="subgroups-{group.id}" class="m-0 list-none p-0 pl-4 sm:pl-7" role="list" aria-label={t('groups.subGroupOf', { name: group.name ?? '' })}>
 					{@render groupTree(node.children)}
 				</ul>
 			{/if}
@@ -609,7 +598,7 @@
 		{/if}
 		<!-- Edit form or group info + actions -->
 		{#if editingGroup}
-			<form onsubmit={saveEdit} class="mb-4 bg-base-200/50 p-3 rounded-lg border border-base-300" novalidate>
+			<form onsubmit={saveEdit} class="mb-4 rounded-box bg-base-200 p-4" novalidate>
 				{#if editError}
 					<div class="alert alert-error mb-3 text-sm">{editError}</div>
 				{/if}
@@ -636,40 +625,12 @@
 					</div>
 				</div>
 			</form>
-		{:else if isAdmin || group.canManageMembers}
-			<div class="flex items-center gap-2 mb-4 flex-wrap">
-				{#if isAdmin}
-					<button class="btn btn-ghost btn-sm" onclick={startEdit}>{t('common.edit')}</button>
-					<button class="btn btn-ghost btn-sm text-error" onclick={deleteGroup}>{t('common.delete')}</button>
-				{/if}
-				{#if chain(groups, group.id!).length < MAX_GROUP_DEPTH}
-					<button class="btn btn-ghost btn-sm" onclick={() => openCreateForm(group.id!)}>{t('groups.createSub')}</button>
-				{/if}
-			</div>
 		{/if}
 
-		<!-- Tab switcher (Members / Permissions) -->
-		{#if isAdmin}
-			<div class="tabs mb-4" role="tablist">
-				<button class="tab {detailTab === 'members' ? 'tab-active' : ''}" role="tab" aria-selected={detailTab === 'members'} onclick={() => (detailTab = 'members')}>{t('groups.tabs.members')}</button>
-				<button class="tab {detailTab === 'permissions' ? 'tab-active' : ''}" role="tab" aria-selected={detailTab === 'permissions'} onclick={() => (detailTab = 'permissions')}>{t('groups.tabs.permissions')}</button>
-			</div>
-		{/if}
-
-		{#if detailTab === 'members'}
 			<!-- Members section -->
-			<div class="flex items-center justify-between mb-3">
-				<h3 class="text-sm font-semibold text-base-content/70">{t('groups.members.heading', { count: selectedGroup.members?.length ?? 0 })}</h3>
-				{#if isAdmin || group.canManageMembers}
-					<button class="btn btn-ghost btn-xs" onclick={openAddMember}>
-						{t('groups.members.add')}
-					</button>
-				{/if}
-			</div>
-
 			<!-- Add member form -->
 			{#if showAddMember}
-				<div class="bg-base-200/50 p-3 rounded-lg border border-base-300 mb-3">
+				<div class="mb-3 rounded-box bg-base-200 p-4">
 					{#if addMemberError}
 						<div class="alert alert-error mb-2 text-sm">{addMemberError}</div>
 					{/if}
@@ -695,16 +656,9 @@
 			{#if (selectedGroup.members?.length ?? 0) === 0}
 				<p class="text-base-content/70 text-sm">{t('groups.members.empty')}</p>
 			{:else}
-				<div class="space-y-1">
+				<ul class="plain-list">
 					{#each selectedGroup.members ?? [] as member (member.userId)}
-						<div class="flex items-center gap-3 p-2 rounded-lg hover:bg-base-200/50 transition-colors flex-wrap sm:flex-nowrap">
-							{#if member.profileImageUrl}
-								<img src={member.profileImageUrl} alt="" class="w-8 h-8 rounded-full object-cover" />
-							{:else}
-								<div class="w-8 h-8 rounded-full bg-base-300 flex items-center justify-center text-xs font-medium text-base-content/70">
-									{getInitials(member.firstName, member.lastName)}
-								</div>
-							{/if}
+						<li class="flex flex-wrap items-center gap-3 py-2 sm:flex-nowrap">
 							<div class="flex-1 min-w-0">
 								{#if isAdmin}
 									<a href="/organizations/{orgSlug}/members/{member.userId}" class="text-sm font-medium link link-hover text-base-content">{member.firstName} {member.lastName}</a>
@@ -739,28 +693,35 @@
 									</div>
 								{/if}
 							{/if}
-						</div>
+						</li>
 					{/each}
-				</div>
+				</ul>
 			{/if}
-		{:else if detailTab === 'permissions' && isAdmin && permissions}
-			<!-- Permissions section -->
+			<div class="flex flex-wrap gap-x-5">
+				{#if isAdmin || group.canManageMembers}
+					<button type="button" class="quiet-link" onclick={openAddMember}>{t('groups.members.add')}</button>
+					{#if chain(groups, group.id!).length < MAX_GROUP_DEPTH}
+						<button type="button" class="quiet-link" onclick={() => openCreateForm(group.id!)}>{t('groups.createSub')}</button>
+					{/if}
+				{/if}
+				{#if isAdmin && !editingGroup}
+					<button type="button" class="quiet-link" onclick={startEdit}>{t('common.edit')}</button>
+					<button type="button" class="quiet-link text-error" onclick={deleteGroup}>{t('common.delete')}</button>
+				{/if}
+			</div>
+		{#if isAdmin && permissions}
+			<section class="line-group" aria-labelledby="group-rules">
+			<h2 id="group-rules">{t('groups.perm.title')}</h2>
 			{#if permissionsError}
 				<div class="alert alert-error mb-3 text-sm">{permissionsError}</div>
 			{/if}
-			<p class="text-xs text-base-content/70 mb-4">{t('groups.perm.intro')}</p>
-
-			<div class="bg-base-100 border border-base-300 rounded-xl overflow-hidden">
-				<!-- Rule mode overrides -->
-				<div class="px-3 py-2 bg-base-200/50 border-b border-base-300">
-					<span class="text-xs font-semibold text-base-content/70 uppercase tracking-wide">{t('groups.perm.rules')}</span>
-				</div>
+			<UnfoldLine id="perm-rules" title={t('groups.perm.rules')} value={ownCount(PERM_RULE_KEYS.filter((k) => permissions![k] != null).length)}>
 				{#each permRuleSettings as rs (rs.key)}
 					{@const value = permissions[rs.key]}
-					<div class="flex items-center justify-between gap-3 p-3 border-b border-base-200 last:border-b-0 flex-wrap">
-						<div>
-							<div class="text-sm font-medium text-base-content">{rs.label}</div>
-							<div class="text-xs text-base-content/70">{rs.description}</div>
+					<div class="flex items-center justify-between gap-3 flex-wrap py-3">
+						<div class="min-w-0 flex-[1_1_16rem]">
+							<div class="font-medium text-base-content">{rs.label}</div>
+							<div class="text-sm text-base-content/70">{rs.description}</div>
 							{#if value == null}{@render hint(ruleHint(rs.key))}{/if}
 						</div>
 						<ModeSelector
@@ -773,31 +734,27 @@
 					</div>
 				{/each}
 
-				<!-- Member visibility matrix overrides -->
-				<div class="px-3 py-2 bg-base-200/50 border-b border-base-300">
-					<span class="text-xs font-semibold text-base-content/70 uppercase tracking-wide">{t('groups.perm.visibility')}</span>
-				</div>
-				<div class="p-3 border-b border-base-200" data-testid="group-visibility">
+			</UnfoldLine>
+			<UnfoldLine id="perm-visibility" title={t('groups.perm.visibility')} value={ownCount((permissions.visibility ?? []).filter((r) => r.inGroups != null || r.outsideGroups != null).length)}>
+				<div data-testid="group-visibility">
 					<p class="text-xs text-base-content/70 mb-2">{t('visibility.groupIntro')}</p>
 					<VisibilityMatrix mode="group" org={inheritedVisibility.rows} group={permissions.visibility} disabled={permissionsSaving}
 						ongroupchange={setVisibility} inheritedSource={inheritedVisibility.source} />
 					<p class="text-sm mt-2 mb-0" aria-live="polite">{previewSentence(orgDetail?.visibility, { name: group.name, visibility: resolvedVisibility })}</p>
 				</div>
 
-				<!-- Core working hours override -->
-				<div class="px-3 py-2 bg-base-200/50 border-b border-base-300">
-					<span class="text-xs font-semibold text-base-content/70 uppercase tracking-wide">{t('groups.perm.coreHours.title')}</span>
-				</div>
-				<div class="flex items-center justify-between gap-3 p-3 border-b border-base-200 flex-wrap" data-testid="group-core-hours">
-					<div>
-						<div class="text-sm font-medium text-base-content">{t('groups.perm.coreHours.label')}</div>
-						<div class="text-xs text-base-content/70">{t('groups.perm.coreHours.description')}</div>
+			</UnfoldLine>
+			<UnfoldLine id="perm-core" title={t('groups.perm.coreHours.title')} value={permissions.coreHoursMode === 'Own' ? `${permissions.coreHoursStart} – ${permissions.coreHoursEnd}` : permissions.coreHoursMode === 'Off' ? t('groups.perm.coreHours.off') : coreHoursHint()}>
+				<div class="flex items-center justify-between gap-3 flex-wrap py-3" data-testid="group-core-hours">
+					<div class="min-w-0 flex-[1_1_16rem]">
+						<div class="font-medium text-base-content">{t('groups.perm.coreHours.label')}</div>
+						<div class="text-sm text-base-content/70">{t('groups.perm.coreHours.description')}</div>
 						{#if !permissions.coreHoursMode}{@render hint(coreHoursHint())}{/if}
 					</div>
 					<ModeSelector
 						options={withInherit([
-							{ value: 0, label: t('groups.perm.coreHours.off'), activeClass: 'btn-neutral' },
-							{ value: 1, label: t('groups.perm.coreHours.own'), activeClass: 'btn-primary' }
+							{ value: 0, label: t('groups.perm.coreHours.off') },
+							{ value: 1, label: t('groups.perm.coreHours.own') }
 						])}
 						value={permissions.coreHoursMode === 'Own' ? 1 : permissions.coreHoursMode === 'Off' ? 0 : null}
 						onselect={(v) => setCoreHours(v as number | null)}
@@ -821,15 +778,15 @@
 						</div>
 					{/if}
 				</div>
-				<div class="flex items-center justify-between gap-3 p-3 border-b border-base-200 flex-wrap" data-testid="group-core-tolerance">
-					<div>
-						<div class="text-sm font-medium text-base-content">{t('groups.perm.coreHours.tolerance')}</div>
-						<div class="text-xs text-base-content/70">{t('groups.perm.coreHours.toleranceDescription')}</div>
+				<div class="flex items-center justify-between gap-3 flex-wrap py-3" data-testid="group-core-tolerance">
+					<div class="min-w-0 flex-[1_1_16rem]">
+						<div class="font-medium text-base-content">{t('groups.perm.coreHours.tolerance')}</div>
+						<div class="text-sm text-base-content/70">{t('groups.perm.coreHours.toleranceDescription')}</div>
 						{#if permissions.coreHoursToleranceMinutes == null}{@render hint(toleranceHint())}{/if}
 					</div>
 					<div class="flex items-center gap-2">
 						<ModeSelector
-							options={withInherit([{ value: 1, label: t('groups.perm.coreHours.own'), activeClass: 'btn-primary' }])}
+							options={withInherit([{ value: 1, label: t('groups.perm.coreHours.own') }])}
 							value={permissions.coreHoursToleranceMinutes == null ? null : 1}
 							onselect={(v) => setCoreTolerance(v === null ? null : (orgDetail?.coreHoursToleranceMinutes ?? 5))}
 							disabled={permissionsSaving}
@@ -843,10 +800,12 @@
 					</div>
 				</div>
 
-				<div class="flex items-center justify-between gap-3 p-3 border-b border-base-200 flex-wrap" data-testid="group-holiday-region">
-					<div>
-						<div class="text-sm font-medium text-base-content">{t('groups.perm.holidayRegion.title')}</div>
-						<div class="text-xs text-base-content/70">{t('groups.perm.holidayRegion.description')}</div>
+			</UnfoldLine>
+			<UnfoldLine id="perm-holidays" title={t('groups.perm.holidayRegion.short')} value={permissions.holidayRegion ? holidayRegionLabel(permissions.holidayRegion) : regionHint()}>
+				<div class="flex items-center justify-between gap-3 flex-wrap py-3" data-testid="group-holiday-region">
+					<div class="min-w-0 flex-[1_1_16rem]">
+						<div class="font-medium text-base-content">{t('groups.perm.holidayRegion.title')}</div>
+						<div class="text-sm text-base-content/70">{t('groups.perm.holidayRegion.description')}</div>
 						{#if !permissions.holidayRegion}{@render hint(regionHint())}{/if}
 					</div>
 					<select class="select select-xs w-56" aria-label={t('groups.perm.holidayRegion.label')} value={permissions.holidayRegion ?? ''}
@@ -856,22 +815,20 @@
 					</select>
 				</div>
 
-				<!-- Group Admin capability flags -->
-				<div class="px-3 py-2 bg-base-200/50 border-b border-base-300">
-					<span class="text-xs font-semibold text-base-content/70 uppercase tracking-wide">{t('groups.perm.capabilities')}</span>
-				</div>
+			</UnfoldLine>
+			<UnfoldLine id="perm-leads" title={t('groups.perm.capabilities')} value={ownCount(PERM_ADMIN_FLAG_KEYS.filter((k) => permissions![k] != null).length)}>
 				{#each permAdminFlags as flag (flag.key)}
 					{@const value = permissions[flag.key]}
-					<div class="flex items-center justify-between gap-3 p-3 border-b border-base-200 last:border-b-0 flex-wrap">
-						<div>
-							<div class="text-sm font-medium text-base-content">{flag.label}</div>
-							<div class="text-xs text-base-content/70">{flag.description}</div>
+					<div class="flex items-center justify-between gap-3 flex-wrap py-3">
+						<div class="min-w-0 flex-[1_1_16rem]">
+							<div class="font-medium text-base-content">{flag.label}</div>
+							<div class="text-sm text-base-content/70">{flag.description}</div>
 							{#if value == null}{@render hint(flagHint(flag.key))}{/if}
 						</div>
 						<ModeSelector
 							options={withInherit([
-								{ value: 0, label: t('groups.perm.disabled'), activeClass: 'btn-neutral' },
-								{ value: 1, label: t('groups.perm.enabled'), activeClass: 'btn-success' }
+								{ value: 0, label: t('groups.perm.disabled') },
+								{ value: 1, label: t('groups.perm.enabled') }
 							])}
 							value={value == null ? null : value ? 1 : 0}
 							onselect={(v) => setFlag(flag.key, v as number | null)}
@@ -880,13 +837,14 @@
 						/>
 					</div>
 				{/each}
-			</div>
-		{:else if detailTab === 'permissions' && isAdmin && permissionsLoadError}
+			</UnfoldLine>
+			</section>
+		{:else if isAdmin && permissionsLoadError}
 			<div class="alert alert-error text-sm" role="alert">
 				<span>{permissionsLoadError}</span>
 				<button class="btn btn-sm" onclick={() => loadPermissions()}>{t('common.retry')}</button>
 			</div>
-		{:else if detailTab === 'permissions' && isAdmin && !permissions}
+		{:else if isAdmin}
 			<div class="flex items-center gap-2 justify-center py-4 text-base-content/70">
 				<span class="loading loading-spinner loading-xs"></span><span class="text-sm">{t('groups.perm.loading')}</span>
 			</div>
@@ -894,19 +852,19 @@
 	{/if}
 {/snippet}
 
-<div class="max-w-5xl mx-auto sm:px-6 pb-6">
+<div class="mx-auto max-w-3xl pb-6">
 	{#if loading}
 		<Skeleton />
 	{:else if error && groups.length === 0}
 		<div class="alert alert-error">{error}</div>
 	{:else}
-		<div class="pt-4">
+		<div>
 			<!-- Header -->
 			<div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
-				<h2 class="text-xl font-bold text-base-content m-0">{t('groups.title')}</h2>
-				<a class="btn btn-ghost btn-sm ml-auto" href="/organizations/{orgSlug}/chart">{t('orgChart.link')}</a>
+				<h1 class="m-0 text-2xl font-bold">{t('groups.title')}</h1>
+				<a class="quiet-link ml-auto mr-3" href="/organizations/{orgSlug}/chart">{t('orgChart.link')}</a>
 				{#if isAdmin}
-					<button class="btn btn-primary btn-sm" onclick={() => openCreateForm()} aria-expanded={showCreateForm}>
+					<button class="btn btn-primary" onclick={() => openCreateForm()} aria-expanded={showCreateForm}>
 						{showCreateForm ? t('common.cancel') : t('groups.create')}
 					</button>
 				{/if}
@@ -918,7 +876,7 @@
 
 			<!-- Create form -->
 			{#if showCreateForm && (isAdmin || createParent != null)}
-				<div class="bg-base-200/50 p-4 rounded-lg mb-4 border border-base-300">
+				<div class="mb-4 rounded-box bg-base-200 p-4">
 					{#if createError}
 						<div class="alert alert-error mb-3 text-sm">{createError}</div>
 					{/if}
@@ -952,7 +910,7 @@
 			{#if groups.length === 0}
 				<p class="text-base-content/70 text-sm">{t('groups.empty')}{#if isAdmin} {t('groups.emptyAdminHint')}{/if}</p>
 			{:else}
-				<ul class="grid grid-cols-[minmax(0,1fr)] gap-2" role="list" aria-label={t('groups.treeLabel')}>
+				<ul class="m-0 list-none p-0" role="list" aria-label={t('groups.treeLabel')}>
 					{@render groupTree(tree)}
 				</ul>
 			{/if}

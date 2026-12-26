@@ -5,16 +5,14 @@ export const de = {
 	introAdmin: 'Was Mitglieder selbst dürfen, was sie über andere sehen und wie Zeiten gezählt werden. Jede Änderung gilt sofort.',
 	introMember: 'Was in dieser Organisation für dich gilt. Nur Admins können diese Regeln ändern.',
 	topics: {
-		jump: 'Themen',
-		appliesToYou: 'Für dich gilt:',
 		fromYourGroup: 'durch deine Gruppe abweichend von der Organisation',
 		overrides: 'Abweichend in Gruppen: {list}',
-		time: { title: 'Zeiterfassung', intro: 'Wie Zeiten erfasst, korrigiert und gezählt werden.' },
-		schedule: { title: 'Arbeitszeit & Überstunden', intro: 'Wer die Soll-Stunden und den Überstunden-Übertrag festlegt.' },
-		absences: { title: 'Urlaub & Abwesenheiten', intro: 'Wie Urlaub eingetragen wird und welche Abwesenheitsarten es gibt.' },
-		access: { title: 'Mitglieder & Sicherheit', intro: 'Wer beitreten darf, Anmeldung und was Admins sehen.' },
-		visibility: { title: 'Sichtbarkeit', intro: 'Was Mitglieder über Kolleginnen und Kollegen sehen.' },
-		groups: { title: 'Gruppen-Abweichungen', intro: 'Gruppen können jede Regel für ihre Mitglieder anders setzen; hier alle auf einen Blick.' }
+		time: { title: 'Zeiterfassung' },
+		schedule: { title: 'Arbeitszeit & Überstunden' },
+		absences: { title: 'Urlaub & Abwesenheiten' },
+		access: { title: 'Mitglieder & Sicherheit' },
+		visibility: { title: 'Sichtbarkeit' },
+		groups: { title: 'Gruppen-Abweichungen' }
 	},
 	notFound: 'Organisation nicht gefunden.',
 	loadOrgFailed: 'Organisation konnte nicht geladen werden.',
@@ -80,8 +78,8 @@ export const de = {
 	},
 	absenceTypes: {
 		title: 'Abwesenheitsarten',
+		none: 'keine eigenen',
 		intro: 'Eigene Abwesenheitsarten wie „Dienstreise“ mit einstellbarer Wirkung auf die Soll-Stunden.',
-		add: '+ Art hinzufügen',
 		addSubmit: 'Art hinzufügen',
 		name: 'Name',
 		namePlaceholder: 'z. B. Dienstreise',
@@ -114,6 +112,7 @@ export const de = {
 	},
 	matrix: {
 		title: 'Berechtigungsübersicht',
+		none: 'keine',
 		openGroups: 'Gruppen öffnen →',
 		intro: 'Standardwerte der Organisation und Überschreibungen pro Gruppe an einem Ort. Zum Ändern eine Zelle anklicken – Gruppenzellen wechseln der Reihe nach:',
 		cycle: 'Erben → Aus → Genehmigung → Erlaubt',
@@ -136,8 +135,8 @@ export const de = {
 		saveFailed: 'Berechtigung konnte nicht gespeichert werden.'
 	},
 	pause: {
-		title: 'Pausenregeln',
-		add: '+ Regel hinzufügen',
+		line: 'Automatische Pause',
+		short: 'ab {hours} h {minutes} Min.',
 		addSubmit: 'Regel hinzufügen',
 		whenTracked: 'Ab erfasst ≥',
 		hours: 'Stunden',
@@ -180,7 +179,8 @@ export const de = {
 		declineFailed: 'Antrag konnte nicht abgelehnt werden.'
 	},
 	apiKeys: {
-		title: 'Terminal-API-Schlüssel',
+		newTerminal: 'Neues Terminal',
+		newValue: 'Schlüssel für ein Gerät erstellen',
 		intro: 'Für Geräte wie einen RFID-Scanner: Ein Terminal startet oder stoppt damit den Timer eines Mitglieds anhand seiner Karte. Neue Karten ordnest du mit „Karten anlernen“ zu, einzelne auch auf der Seite des Mitglieds oder unten unter „Unbekannte Karten“. Mehr kann ein Schlüssel nicht. Der Name des Schlüssels ist der Terminal-Name im Protokoll und an den Einträgen.',
 		header: 'Header',
 		endpoint: 'Endpunkt',
@@ -194,7 +194,6 @@ export const de = {
 		copyNow: 'Diesen Schlüssel jetzt kopieren. Er wird nicht noch einmal angezeigt.',
 		copyFailed: 'Kopieren fehlgeschlagen. Schlüssel markieren und manuell kopieren.',
 		empty: 'Noch keine API-Schlüssel.',
-		createdAgo: 'erstellt {time}',
 		lastUsed: 'zuletzt benutzt {time}',
 		neverUsed: 'nie benutzt',
 		revoke: 'Widerrufen',
@@ -231,6 +230,8 @@ export const de = {
 		finishFailed: 'Das Anlernen konnte nicht beendet werden.'
 	},
 	terminal: {
+		rulesValue: 'Doppel-Scan, ohne Netz, unbekannte Karten',
+		punchesValue: 'die letzten Scans',
 		rulesTitle: 'Terminal-Regeln',
 		rulesIntro: 'Gelten für alle Terminals dieser Organisation ab dem nächsten Scan.',
 		doubleScan: 'Doppel-Scan-Fenster',
@@ -247,7 +248,6 @@ export const de = {
 		rulesFailed: 'Terminal-Regeln konnten nicht gespeichert werden.',
 		unknownTitle: 'Unbekannte Karten',
 		unknownIntro: 'Karten, die in den letzten 7 Tagen an einem Terminal gescannt wurden, aber niemandem gehören. Nach dem Zuordnen funktioniert die Karte sofort.',
-		unknownEmpty: 'Keine unbekannten Karten.',
 		scans: { one: '{count} Scan', other: '{count} Scans' },
 		lastSeen: 'zuletzt {time}',
 		atTerminal: 'an {terminal}',

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import { getOrgDetail, invalidateOrgDetail } from '$lib/stores/orgDetail';
 	import { untrack } from 'svelte';
@@ -242,35 +243,23 @@
 	<title>{t('common.pageTitle', { page: org ? `${t('holidays.title')} – ${org.name}` : t('holidays.title') })}</title>
 </svelte:head>
 
-<div class="max-w-5xl mx-auto sm:px-6 pb-6">
+<div class="mx-auto max-w-3xl pb-6">
 	{#if loading}
 		<Skeleton />
 	{:else if error}
 		<div class="alert alert-error">{error}</div>
 	{:else if org}
-		<div class="pt-4">
+		<h1 class="m-0 text-2xl font-bold">{t('holidays.title')}</h1>
+		<div class="line-group wide mt-3!">
 			<HolidayRegionPanel slug={orgSlug} region={org.holidayRegion} year={selectedYear} {canEdit}
 				onchange={async () => { org = await getOrgDetail(orgSlug); await loadHolidays(); }} />
-			<section>
-				<div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
-					<div class="flex items-center gap-3">
-						<h2 class="text-lg font-semibold text-base-content m-0">{t('holidays.company.title')}</h2>
-						<select class="select select-sm w-auto" bind:value={selectedYear} aria-label={t('holidays.year')}>
-							{#each availableYears as year (year)}
-								<option value={year}>{year}</option>
-							{/each}
-						</select>
-					</div>
-					{#if canEdit}
-						<div class="flex gap-2 flex-wrap">
-							<button class="btn btn-primary btn-sm" onclick={toggleAddForm} aria-expanded={showAddHoliday}>
-								{showAddHoliday ? t('common.cancel') : t('holidays.add')}
-							</button>
-						</div>
-					{/if}
-				</div>
-
-				<p class="text-sm text-base-content/70 mt-0 mb-3">{t('holidays.company.intro')}</p>
+			<UnfoldLine id="company-holidays" title={t('holidays.company.title')} value={filteredHolidays.length ? tp('holidays.company.value', filteredHolidays.length, { year: selectedYear }) : t('holidays.company.noneYet')}>
+				<p class="line-hint">{t('holidays.company.intro')}</p>
+				<select class="select w-28" bind:value={selectedYear} aria-label={t('holidays.year')}>
+					{#each availableYears as year (year)}
+						<option value={year}>{year}</option>
+					{/each}
+				</select>
 				{#if holidaysError}
 					<div class="alert alert-error mb-4 text-sm" role="alert">
 						<span>{holidaysError}</span>
@@ -280,7 +269,7 @@
 
 
 				{#if showAddHoliday && canEdit}
-					<div class="bg-base-200/50 p-4 rounded-lg mb-4 border border-base-300">
+					<div class="my-3 rounded-box bg-base-200 p-4">
 						{#if addError}
 							<div class="alert alert-error mb-3 text-sm" role="alert">{addError}</div>
 						{/if}
@@ -320,9 +309,9 @@
 				{#if filteredHolidays.length === 0}
 					<p class="text-base-content/70 text-sm">{t('holidays.empty', { year: selectedYear })}{#if !canEdit} {t('holidays.managedByAdmins')}{/if}</p>
 				{:else}
-					<ul class="bg-base-100 border border-base-300 rounded-xl overflow-hidden">
+					<ul class="plain-list">
 						{#each filteredHolidays as h (h.id)}
-							<li class="flex items-center justify-between gap-2 p-3 border-b border-base-200 last:border-b-0 flex-wrap">
+							<li class="flex flex-wrap items-center justify-between gap-2 py-2">
 								{#if editingHolidayId === h.id && canEdit}
 									<form onsubmit={(e) => saveEditHoliday(e, h.id!)} class="flex gap-3 items-end flex-wrap w-full" novalidate>
 										{#if editError}
@@ -362,18 +351,7 @@
 									<div class="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0">
 										<span class="font-medium text-base-content">{h.name}</span>
 										<span class="text-base-content/70 text-sm tabular-nums">{formatHolidayDate(h)}</span>
-										{#if h.isRecurring}
-											<span class="badge badge-sm badge-outline">{t('holidays.recurring')}</span>
-										{/if}
-										{#if h.isHalfDay}
-											<span class="badge badge-sm badge-outline">{t('holidays.halfDayBadge')}</span>
-										{/if}
-										{#if h.groupId != null}
-											<span class="badge badge-sm badge-outline">{groupName(h.groupId)}</span>
-										{/if}
-										{#if (h.excludedUserIds?.length ?? 0) > 0}
-											<span class="badge badge-sm badge-outline">{tp('holidays.company.excluded', h.excludedUserIds!.length)}</span>
-										{/if}
+										<span class="text-sm text-base-content/70">{[h.isRecurring && t('holidays.recurring'), h.isHalfDay && t('holidays.halfDayBadge'), h.groupId != null && groupName(h.groupId), h.excludedUserIds?.length && tp('holidays.company.excluded', h.excludedUserIds.length)].filter(Boolean).join(' · ')}</span>
 									</div>
 									{#if canEdit}
 										<div class="flex items-center gap-1.5 ml-auto">
@@ -387,7 +365,8 @@
 						{/each}
 					</ul>
 				{/if}
-			</section>
+				{#if canEdit}<button type="button" class="quiet-link" onclick={toggleAddForm} aria-expanded={showAddHoliday}>{showAddHoliday ? t('common.cancel') : t('holidays.add')}</button>{/if}
+			</UnfoldLine>
 			<CompanyLeavesPanel slug={orgSlug} {canEdit} {groups} {members} />
 		</div>
 		<ExclusionsDialog open={excluding !== null} name={excluding?.name ?? ''} {members} selected={excluding?.excludedUserIds ?? []}

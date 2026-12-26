@@ -2,11 +2,9 @@ import type { de } from './de';
 
 export const en: typeof de = {
 	title: 'Export & import',
-	tabs: { export: 'Export', import: 'Import', report: 'PDF report' },
-	tabsLabel: 'Section',
+	parts: { load: 'Download', csv: 'Table', csvValue: 'CSV with entries or days', pdf: 'as PDF', payroll: 'CSV for everyone, one month', import: 'Bring in', importValue: 'from a CSV file' },
 	loadOrgFailed: 'Could not load the organization.',
 	noOrg: {
-		title: 'No organization selected',
 		select: 'Select organization',
 		createOrJoin: 'Create or join an organization',
 		importText: 'Time entries are always imported into an organization. Select one first.',
@@ -25,7 +23,6 @@ export const en: typeof de = {
 		daily: 'Daily summary'
 	},
 	filters: {
-		title: 'Filters',
 		scope: 'Organization',
 		scopeCurrent: 'Current organization ({name})',
 		scopeAll: 'All organizations',

@@ -125,3 +125,9 @@ export async function removeAbsences(request: APIRequestContext, email: string, 
 
 /** The production preview pwa.spec.ts runs against (see playwright.config.ts). */
 export const PWA_URL = process.env.E2E_PWA_URL ?? 'http://localhost:4179';
+
+/** Unfolds a line (UnfoldLine.svelte) when it is still closed. */
+export async function openLine(page: Page, id: string) {
+	const button = page.getByTestId(`line-${id}`).getByRole('button').first();
+	if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+}

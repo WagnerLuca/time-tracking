@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import { getOrgDetail } from '$lib/stores/orgDetail';
 	import { untrack } from 'svelte';
 	import { auth } from '$lib/stores/auth.svelte';
@@ -25,7 +26,6 @@
 	import { importFormatOptions, importSummary, type ImportFormat, type ImportSummary } from '$lib/utils/csvImport';
 
 	// ── Tab state ──
-	let activeTab = $state<'export' | 'import' | 'report'>('export');
 
 	// ── Org detail (member list) + effective permissions (CSV import rule incl. group overrides) ──
 	let orgDetail = $state<OrganizationDetailResponse | null>(null);
@@ -180,7 +180,7 @@
 
 	// Without an org only "all organizations" is possible
 	$effect(() => {
-		if (!orgContext.selectedOrgSlug) exportScope = 'all';
+		if (!orgContext.selectedOrgSlug && !orgContext.loading) exportScope = 'all';
 	});
 
 	async function doExport() {
@@ -495,10 +495,9 @@
 </svelte:head>
 
 {#snippet noOrgState(text: string)}
-	<div class="card bg-base-100 border border-base-300 shadow-sm">
-		<div class="card-body p-5 items-start gap-3">
-			<h2 class="text-base font-semibold">{t('export.noOrg.title')}</h2>
-			<p class="text-sm text-base-content/70">{text}</p>
+	<div>
+		<div class="grid gap-3">
+			<p class="line-hint m-0!">{text}</p>
 			<div class="flex flex-wrap gap-2">
 				{#if orgContext.organizations.length > 0}
 					<a href="/select-org" class="btn btn-primary btn-sm">{t('export.noOrg.select')}</a>
@@ -510,24 +509,8 @@
 	</div>
 {/snippet}
 
-<div class="space-y-6">
-	<h1 class="text-2xl font-bold">{t('export.title')}</h1>
-
-	<!-- Tab buttons -->
-	<div class="flex gap-1 rounded-lg border border-base-300 bg-base-200 p-1 w-fit max-w-full overflow-x-auto" role="group" aria-label={t('export.tabsLabel')}>
-		{#each ['export', 'import', 'report'] as const as tab (tab)}
-			<button
-				type="button"
-				class="rounded-md px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors {activeTab === tab
-					? 'bg-base-100 text-base-content shadow-sm'
-					: 'text-base-content/70 hover:text-base-content'}"
-				aria-pressed={activeTab === tab}
-				onclick={() => (activeTab = tab)}
-			>
-				{t(`export.tabs.${tab}`)}
-			</button>
-		{/each}
-	</div>
+<div class="mx-auto max-w-3xl pb-6">
+	<h1 class="m-0 mb-3 text-2xl font-bold">{t('export.title')}</h1>
 
 	{#if orgLoadError}
 		<div class="alert alert-error text-sm">
@@ -538,42 +521,31 @@
 		</div>
 	{/if}
 
-	<!-- Shared "exporting for" member picker (visible on Export and PDF Report tabs) -->
-	{#snippet memberSelector()}
-		{#if canExportOthers}
-			<div class="card bg-base-100 border border-base-300 shadow-sm">
-				<div class="card-body p-5 space-y-2">
-					<label for="targetMember" class="text-base font-semibold">{t('export.member.label')}</label>
-					<select id="targetMember" class="select select-sm w-full sm:w-72" bind:value={targetUserId}>
-						<option value={null}>{t('export.member.myself')}</option>
-						{#each exportableMembers as m (m.id)}
-							<option value={m.id}>{m.firstName} {m.lastName}</option>
-						{/each}
-					</select>
-					{#if targetUserId !== null}
-						<p class="text-xs text-base-content/70">{t('export.member.scopeHint', { org: orgContext.selectedOrg?.name ?? '' })}</p>
-					{/if}
-				</div>
-			</div>
-		{/if}
-	{/snippet}
+	{#if canExportOthers}
+		<div class="mt-5">
+			<label for="targetMember" class="mb-1 block text-sm font-medium">{t('export.member.label')}</label>
+			<select id="targetMember" class="select w-full sm:w-72" bind:value={targetUserId}>
+				<option value={null}>{t('export.member.myself')}</option>
+				{#each exportableMembers as m (m.id)}
+					<option value={m.id}>{m.firstName} {m.lastName}</option>
+				{/each}
+			</select>
+			{#if targetUserId !== null}
+				<p class="mt-1 mb-0 text-sm text-base-content/70">{t('export.member.scopeHint', { org: orgContext.selectedOrg?.name ?? '' })}</p>
+			{/if}
+		</div>
+	{/if}
 
-	<!-- ═══════════ EXPORT TAB ═══════════ -->
-	{#if activeTab === 'export'}
-		<div class="space-y-5">
+	<section class="line-group wide" aria-labelledby="part-load">
+		<h2 id="part-load">{t('export.parts.load')}</h2>
+		<UnfoldLine id="csv" title={t('export.parts.csv')} value={t('export.parts.csvValue')}>
+		<div class="grid gap-5">
 			{#if !orgContext.selectedOrg}
 				<div class="alert alert-info text-sm">
 					<span>{t('export.noOrg.exportHint')} <a href="/select-org" class="link">{t('export.noOrg.select')}</a></span>
 				</div>
 			{/if}
-
-			{@render memberSelector()}
-
-			<!-- Export Type -->
-			<div class="card bg-base-100 border border-base-300 shadow-sm">
-				<div class="card-body p-5 space-y-4">
-					<h2 id="exportTypeLabel" class="text-base font-semibold">{t('export.type.label')}</h2>
-					<div class="flex flex-wrap gap-x-4 gap-y-2" role="radiogroup" aria-labelledby="exportTypeLabel">
+					<div class="flex flex-wrap gap-x-4 gap-y-2" role="radiogroup" aria-label={t('export.type.label')}>
 						<label class="flex items-center gap-2 cursor-pointer">
 							<input type="radio" name="exportType" class="radio radio-sm radio-primary" value="entries" bind:group={exportType} />
 							<span class="text-sm">{t('export.type.entries')}</span>
@@ -583,13 +555,6 @@
 							<span class="text-sm">{t('export.type.daily')}</span>
 						</label>
 					</div>
-				</div>
-			</div>
-
-			<!-- Scope & Time Range -->
-			<div class="card bg-base-100 border border-base-300 shadow-sm">
-				<div class="card-body p-5 space-y-4">
-					<h2 class="text-base font-semibold">{t('export.filters.title')}</h2>
 
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 						<!-- Scope -->
@@ -597,7 +562,7 @@
 							<label class="label text-xs font-medium text-base-content/70" for="exportScope">{t('export.filters.scope')}</label>
 							<select
 								id="exportScope"
-								class="select select-sm w-full"
+								class="select w-full"
 								bind:value={exportScope}
 								disabled={forceOrgScope || !orgContext.selectedOrg}
 							>
@@ -616,7 +581,7 @@
 						<!-- Time Range -->
 						<div>
 							<label class="label text-xs font-medium text-base-content/70" for="exportRange">{t('export.filters.range')}</label>
-							<select id="exportRange" class="select select-sm w-full" bind:value={exportRange}>
+							<select id="exportRange" class="select w-full" bind:value={exportRange}>
 								{#each ['week', 'month', 'year', 'all', 'custom'] as const as r (r)}
 									<option value={r}>{t(`export.filters.ranges.${r}`)}</option>
 								{/each}
@@ -631,7 +596,7 @@
 								<input
 									id="customFrom"
 									type="date"
-									class="input input-sm w-full"
+									class="input w-full"
 									class:input-error={customRangeInvalid}
 									max={customTo || undefined}
 									bind:value={customFrom}
@@ -642,7 +607,7 @@
 								<input
 									id="customTo"
 									type="date"
-									class="input input-sm w-full"
+									class="input w-full"
 									class:input-error={customRangeInvalid}
 									min={customFrom || undefined}
 									aria-invalid={customRangeInvalid}
@@ -655,18 +620,13 @@
 							<p id="customRangeError" class="text-xs text-error">{t('export.filters.rangeInvalid')}</p>
 						{/if}
 					{/if}
-				</div>
-			</div>
-
-			<!-- Column Selection -->
-			<div class="card bg-base-100 border border-base-300 shadow-sm">
-				<div class="card-body p-5 space-y-3">
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<h2 class="text-base font-semibold">{t('export.columns.title')}</h2>
-						<div class="flex gap-2">
+			<details>
+				<summary class="quiet-link cursor-pointer">{t('export.columns.title')} ({activeColumnSet.size})</summary>
+				<div class="grid gap-3">
+						<div class="flex gap-5">
 							<button
 								type="button"
-								class="btn btn-ghost btn-xs"
+								class="quiet-link"
 								onclick={() => {
 									if (exportType === 'entries')
 										selectedEntryColumns = new Set(entryColumns.map((c) => c.key));
@@ -675,14 +635,13 @@
 							>
 							<button
 								type="button"
-								class="btn btn-ghost btn-xs"
+								class="quiet-link"
 								onclick={() => {
 									if (exportType === 'entries') selectedEntryColumns = new Set();
 									else selectedDailyColumns = new Set();
 								}}>{t('export.columns.deselectAll')}</button
 							>
 						</div>
-					</div>
 					<div class="flex flex-wrap gap-2">
 						{#each availableColumns as col (col.key)}
 							<label
@@ -708,9 +667,8 @@
 						<p class="text-xs text-error">{t('export.columns.none')}</p>
 					{/if}
 				</div>
-			</div>
-
-			<!-- Export button -->
+			</details>
+			<div class="grid justify-items-start gap-3">
 			{#if exportError}
 				<div class="alert alert-error text-sm">{exportError}</div>
 			{/if}
@@ -733,19 +691,61 @@
 				{/if}
 			</button>
 
-			{#if canPayroll}
-				<div class="card bg-base-100 border border-base-300 shadow-sm">
-					<div class="card-body p-5 space-y-3">
-						<h2 class="text-base font-semibold">{t('export.payroll.title')}</h2>
-						<p class="text-sm text-base-content/70">{t('export.payroll.text', { org: orgContext.selectedOrg?.name ?? '' })}</p>
+			</div>
+		</div>
+		</UnfoldLine>
+		<UnfoldLine id="pdf-month" title={t('export.report.monthlyTitle')} value={t('export.parts.pdf')}>
+			{#if !orgContext.selectedOrg}
+				{@render noOrgState(t('export.noOrg.reportText'))}
+			{:else}
+						<p class="line-hint">{t('export.report.monthlyText')}</p>
 						<div class="flex items-center gap-2 flex-wrap">
-							<select class="select select-sm" bind:value={payrollMonth} aria-label={t('export.payroll.month')}>
+							<select class="select" bind:value={reportMonth} aria-label={t('export.report.month')}>
 								{#each Array.from({ length: 12 }, (_, i) => i + 1) as m (m)}
 									<option value={m}>{getMonthName(new Date(2000, m - 1))}</option>
 								{/each}
 							</select>
-							<input type="number" class="input input-sm w-24" class:input-error={!validYear(payrollYear)} bind:value={payrollYear} min="2000" max="2100" aria-label={t('export.payroll.year')} aria-invalid={!validYear(payrollYear)} />
-							<button type="button" class="btn btn-primary btn-sm" onclick={downloadPayroll} disabled={payrollDownloading || !validYear(payrollYear)}>
+							<input type="number" class="input w-24" class:input-error={!validYear(reportMonthYear)} bind:value={reportMonthYear} min="2000" max="2100" aria-label={t('export.report.year')} aria-invalid={!validYear(reportMonthYear)} />
+							<button type="button" class="btn btn-primary" onclick={downloadMonthlyReport} disabled={monthlyReportDownloading || !validYear(reportMonthYear)}>
+								{#if monthlyReportDownloading}
+									<span class="loading loading-spinner loading-xs"></span> {t('export.report.generating')}
+								{:else}
+									{t('export.report.download')}
+								{/if}
+							</button>
+						</div>
+			{#if reportError}<div class="alert alert-error mt-3 text-sm">{reportError}</div>{/if}
+			{/if}
+		</UnfoldLine>
+		<UnfoldLine id="pdf-year" title={t('export.report.yearlyTitle')} value={t('export.parts.pdf')}>
+			{#if !orgContext.selectedOrg}
+				{@render noOrgState(t('export.noOrg.reportText'))}
+			{:else}
+						<p class="line-hint">{t('export.report.yearlyText')}</p>
+						<div class="flex items-center gap-2 flex-wrap">
+							<input type="number" class="input w-24" class:input-error={!validYear(reportYear)} bind:value={reportYear} min="2000" max="2100" aria-label={t('export.report.year')} aria-invalid={!validYear(reportYear)} />
+							<button type="button" class="btn btn-primary" onclick={downloadYearlyReport} disabled={yearlyReportDownloading || !validYear(reportYear)}>
+								{#if yearlyReportDownloading}
+									<span class="loading loading-spinner loading-xs"></span> {t('export.report.generating')}
+								{:else}
+									{t('export.report.download')}
+								{/if}
+							</button>
+						</div>
+			{#if reportError}<div class="alert alert-error mt-3 text-sm">{reportError}</div>{/if}
+			{/if}
+		</UnfoldLine>
+		{#if canPayroll}
+		<UnfoldLine id="payroll" title={t('export.payroll.title')} value={t('export.parts.payroll')}>
+						<p class="line-hint">{t('export.payroll.text', { org: orgContext.selectedOrg?.name ?? '' })}</p>
+						<div class="flex items-center gap-2 flex-wrap">
+							<select class="select" bind:value={payrollMonth} aria-label={t('export.payroll.month')}>
+								{#each Array.from({ length: 12 }, (_, i) => i + 1) as m (m)}
+									<option value={m}>{getMonthName(new Date(2000, m - 1))}</option>
+								{/each}
+							</select>
+							<input type="number" class="input w-24" class:input-error={!validYear(payrollYear)} bind:value={payrollYear} min="2000" max="2100" aria-label={t('export.payroll.year')} aria-invalid={!validYear(payrollYear)} />
+							<button type="button" class="btn btn-primary" onclick={downloadPayroll} disabled={payrollDownloading || !validYear(payrollYear)}>
 								{#if payrollDownloading}
 									<span class="loading loading-spinner loading-xs"></span> {t('export.exporting')}
 								{:else}
@@ -754,15 +754,12 @@
 							</button>
 						</div>
 						{#if payrollError}<div class="alert alert-error text-sm">{payrollError}</div>{/if}
-					</div>
-				</div>
-			{/if}
-		</div>
-	{/if}
-
-	<!-- ═══════════ IMPORT TAB ═══════════ -->
-	{#if activeTab === 'import'}
-		<div class="space-y-5">
+		</UnfoldLine>
+		{/if}
+	</section>
+	<section class="line-group wide" aria-labelledby="part-import">
+		<h2 id="part-import">{t('export.parts.import')}</h2>
+		<UnfoldLine id="import" title={t('export.import.title')} value={canImport ? t('export.parts.importValue') : t('format.off')}>
 			{#if !orgContext.selectedOrg}
 				{@render noOrgState(t('export.noOrg.importText'))}
 			{:else if orgLoading && !perms}
@@ -770,12 +767,11 @@
 					<span class="loading loading-spinner loading-sm"></span> {t('common.loading')}
 				</div>
 			{:else if !canImport}
-				<div class="alert alert-warning text-sm">{t('export.import.disabled')}</div>
+				<p class="line-hint">{t('export.import.disabled')}</p>
 			{:else}
 				<!-- Import info -->
-				<div class="card bg-base-100 border border-base-300 shadow-sm">
-					<div class="card-body p-5 space-y-3">
-						<h2 class="text-base font-semibold">{t('export.import.title')}</h2>
+				<div>
+					<div class="grid gap-3">
 						<!-- Column names stay English: they are the CSV headers the backend parser matches -->
 						<p class="text-sm text-base-content/70">
 							{t('export.import.description', { required: 'Date, Start Time, End Time', optional: 'Pause (min), Description' })}
@@ -846,8 +842,8 @@
 
 				<!-- Preview results -->
 				{#if showPreview}
-					<div class="card bg-base-100 border border-base-300 shadow-sm">
-						<div class="card-body p-5 space-y-3">
+					<div class="mt-6">
+						<div class="grid gap-3">
 							<div class="flex flex-wrap items-center justify-between gap-2">
 								<h2 class="text-base font-semibold">
 									{tp('export.import.previewTitle', previewRows.length)}
@@ -980,62 +976,8 @@
 					<div class="alert alert-error text-sm">{importError}</div>
 				{/if}
 			{/if}
-		</div>
-	{/if}
-
-	<!-- ═══════════ PDF REPORT TAB ═══════════ -->
-	{#if activeTab === 'report'}
-		<div class="space-y-5">
-			{#if !orgContext.selectedOrg}
-				{@render noOrgState(t('export.noOrg.reportText'))}
-			{:else}
-				{@render memberSelector()}
-
-				<div class="card bg-base-100 border border-base-300 shadow-sm">
-					<div class="card-body p-5 space-y-3">
-						<h2 class="text-base font-semibold">{t('export.report.monthlyTitle')}</h2>
-						<p class="text-sm text-base-content/70">{t('export.report.monthlyText')}</p>
-						<div class="flex items-center gap-2 flex-wrap">
-							<select class="select select-sm" bind:value={reportMonth} aria-label={t('export.report.month')}>
-								{#each Array.from({ length: 12 }, (_, i) => i + 1) as m (m)}
-									<option value={m}>{getMonthName(new Date(2000, m - 1))}</option>
-								{/each}
-							</select>
-							<input type="number" class="input input-sm w-24" class:input-error={!validYear(reportMonthYear)} bind:value={reportMonthYear} min="2000" max="2100" aria-label={t('export.report.year')} aria-invalid={!validYear(reportMonthYear)} />
-							<button type="button" class="btn btn-primary btn-sm" onclick={downloadMonthlyReport} disabled={monthlyReportDownloading || !validYear(reportMonthYear)}>
-								{#if monthlyReportDownloading}
-									<span class="loading loading-spinner loading-xs"></span> {t('export.report.generating')}
-								{:else}
-									{t('export.report.download')}
-								{/if}
-							</button>
-						</div>
-					</div>
-				</div>
-
-				<div class="card bg-base-100 border border-base-300 shadow-sm">
-					<div class="card-body p-5 space-y-3">
-						<h2 class="text-base font-semibold">{t('export.report.yearlyTitle')}</h2>
-						<p class="text-sm text-base-content/70">{t('export.report.yearlyText')}</p>
-						<div class="flex items-center gap-2 flex-wrap">
-							<input type="number" class="input input-sm w-24" class:input-error={!validYear(reportYear)} bind:value={reportYear} min="2000" max="2100" aria-label={t('export.report.year')} aria-invalid={!validYear(reportYear)} />
-							<button type="button" class="btn btn-primary btn-sm" onclick={downloadYearlyReport} disabled={yearlyReportDownloading || !validYear(reportYear)}>
-								{#if yearlyReportDownloading}
-									<span class="loading loading-spinner loading-xs"></span> {t('export.report.generating')}
-								{:else}
-									{t('export.report.download')}
-								{/if}
-							</button>
-						</div>
-					</div>
-				</div>
-
-				{#if reportError}
-					<div class="alert alert-error text-sm">{reportError}</div>
-				{/if}
-			{/if}
-		</div>
-	{/if}
+		</UnfoldLine>
+	</section>
 </div>
 
 <!-- Request Approval Modal -->

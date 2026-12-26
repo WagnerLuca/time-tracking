@@ -96,7 +96,7 @@
 				</select>
 			</label>
 			{@render check(t('company.visibility.admins'), !!org.memberTimeEntryVisibility, (on) => save({ memberTimeEntryVisibility: on }))}
-			{@render more('settings#topic-visibility', t('company.each'))}
+			{@render more('settings#visibility', t('company.each'))}
 		</UnfoldLine>
 	</section>
 	<section class="line-group" aria-labelledby="part-work">
@@ -110,7 +110,7 @@
 				{@render modeRow('initialOvertimeMode')}
 				{@render modeRow('csvImportMode')}
 			</details>
-			{@render more('settings#topic-groups', t('company.times.groups'))}
+			{@render more('settings#groups', t('company.times.groups'))}
 		</UnfoldLine>
 		<UnfoldLine id="pauses" title={t('company.pauses.title')} value={org.autoPauseEnabled ? t('company.pauses.auto') : t('company.pauses.own')}>
 			{@render check(t('company.pauses.toggle'), !!org.autoPauseEnabled, (on) => save({ autoPauseEnabled: on }))}
@@ -118,7 +118,7 @@
 				<ul class="m-0 my-1 list-none p-0 text-[0.9375rem] text-base-content/75">
 					{#each [...(org.pauseRules ?? [])].sort((a, b) => (a.minHours ?? 0) - (b.minHours ?? 0)) as rule (rule.id)}<li>{t('company.pauses.rule', { hours: formatNumber(rule.minHours ?? 0), minutes: rule.pauseMinutes ?? 0 })}</li>{/each}
 				</ul>
-				{@render more('settings#topic-time', t('company.pauses.more'))}
+				{@render more('settings#pauses', t('company.pauses.more'))}
 			{/if}
 		</UnfoldLine>
 		<UnfoldLine id="core-hours" title={t('company.core.title')} value={org.coreHoursEnabled ? t('company.core.value', { from: org.coreHoursStart ?? '', to: org.coreHoursEnd ?? '' }) : t('company.core.none')}>
@@ -129,7 +129,7 @@
 					<label class="field">{t('entries.to')}<input type="time" class="input w-32" value={org.coreHoursEnd} disabled={saving} onchange={(e) => saveCore({ coreHoursStart: org.coreHoursStart, coreHoursEnd: e.currentTarget.value })} /></label>
 				</div>
 			{/if}
-			{@render more('settings#topic-time', t('company.core.more'))}
+			{@render more('settings#core-hours', t('company.core.more'))}
 		</UnfoldLine>
 		<UnfoldLine id="terminals" title={t('company.terminals.title')} value={terminals ? tp('company.terminals.value', terminals) : t('company.terminals.none')} href="{base}/terminal" />
 	</section>
@@ -137,7 +137,7 @@
 		<h2 id="part-off">{t('company.parts.off')}</h2>
 		<UnfoldLine id="vacation" title={t('company.vacation.title')} value="{t('company.membersDo', { mode: mode('absenceSelfServiceMode') })}, {carry}">
 			{@render modeRow('absenceSelfServiceMode')}
-			{@render more('settings#topic-absences', t('company.vacation.more'))}
+			{@render more('settings#carry-over', t('company.vacation.more'))}
 		</UnfoldLine>
 		<UnfoldLine id="days-off" title={t('company.daysOff.title')} value={org.holidayRegion ? t('company.daysOff.value', { region: holidayRegionLabel(org.holidayRegion) }) : t('company.daysOff.none')}>
 			<label class="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1">
@@ -154,7 +154,7 @@
 		<h2 id="part-admin">{t('company.parts.admin')}</h2>
 		<UnfoldLine id="sign-in" title={t('company.signIn.title')} value={org.require2fa ? t('company.signIn.two') : t('company.signIn.one')}>
 			{@render check(t('company.signIn.toggle'), !!org.require2fa, (on) => save({ require2fa: on }))}
-			{@render more('settings#topic-access', t('company.signIn.more'))}
+			{@render more('settings#joinPolicy', t('company.signIn.more'))}
 		</UnfoldLine>
 		<UnfoldLine id="export" title={t('company.export.title')} value={t('company.export.value')} href="{base}/export" />
 		{#if isOwner}<UnfoldLine id="usage" title={t('company.usage.title')} value={t('company.usage.value')} href="{base}/usage" />{/if}

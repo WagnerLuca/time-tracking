@@ -53,13 +53,13 @@
 
 {#if mode === 'group'}
 	<!-- Stacked below sm (label above its two selects), three columns from sm up -->
-	<div class="bg-base-100 border border-base-300 rounded-xl divide-y divide-base-200" data-testid="visibility-matrix">
-		<div class="hidden sm:grid grid-cols-[1fr_8rem_8rem] gap-2 px-3 py-2 text-xs font-semibold bg-base-200/50 rounded-t-xl" aria-hidden="true">
+	<div class="divide-y divide-base-200" data-testid="visibility-matrix">
+		<div class="hidden sm:grid grid-cols-[1fr_8rem_8rem] gap-2 py-2 text-xs font-semibold" aria-hidden="true">
 			<span>{t('visibility.kind')}</span>
 			{#each COLUMNS as c (c)}<span class="text-center">{columnLabel(c)}</span>{/each}
 		</div>
 		{#each VISIBILITY_KINDS as kind (kind)}
-			<div class="grid grid-cols-2 sm:grid-cols-[1fr_8rem_8rem] gap-x-2 gap-y-1 px-3 py-2 items-center">
+			<div class="grid grid-cols-2 sm:grid-cols-[1fr_8rem_8rem] gap-x-2 gap-y-1 py-2 items-center">
 				<span class="col-span-2 sm:col-span-1 text-sm font-medium">{t(`visibility.kinds.${kind}`)}</span>
 				{#each COLUMNS as c (c)}
 					{@const value = groupCell(group, kind, c)}
@@ -82,13 +82,13 @@
 		{/each}
 	</div>
 {:else}
-<div class="overflow-x-auto bg-base-100 border border-base-300 rounded-xl" data-testid="visibility-matrix">
+<div class="overflow-x-auto" data-testid="visibility-matrix">
 	<table class="table table-sm w-full">
 		<thead>
 			<tr>
-				<th class="bg-base-200/50 text-xs">{t('visibility.kind')}</th>
+				<th class="text-xs">{t('visibility.kind')}</th>
 				{#each COLUMNS as c (c)}
-					<th class="bg-base-200/50 text-xs text-center w-24 sm:w-36 px-1 whitespace-normal leading-tight" scope="col">{columnLabel(c)}</th>
+					<th class="text-xs text-center w-24 sm:w-36 px-1 whitespace-normal leading-tight" scope="col">{columnLabel(c)}</th>
 				{/each}
 			</tr>
 		</thead>
@@ -114,7 +114,7 @@
 									onchange={(e) => { e.currentTarget.checked = value; setOrg(kind, c, !value); }}
 								/>
 							{:else}
-								<span class="badge badge-sm {value ? 'badge-success' : 'badge-ghost'}">{value ? t('visibility.visible') : t('visibility.hidden')}</span>
+								<span class={value ? 'font-medium' : 'text-base-content/70'}>{value ? t('visibility.visible') : t('visibility.hidden')}</span>
 							{/if}
 						</td>
 					{/each}

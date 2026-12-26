@@ -10,13 +10,12 @@ export const de = {
 	welcome: {
 		title: 'Mit einer Organisation starten',
 		text: 'Zeiteinträge, Arbeitszeitmodelle, Abwesenheiten und Berichte gehören zu einer Organisation – deiner Firma, deinem Team oder Verein. Eigene Organisation erstellen oder einer bestehenden beitreten.',
-		createTitle: 'Organisation erstellen',
-		createText: 'Du wirst Inhaber und kannst Mitglieder einladen und Regeln festlegen.',
 		create: 'Organisation erstellen'
 	},
 	mine: 'Meine Organisationen',
 	others: 'Weitere Organisationen',
 	join: {
+		value: 'mit ihrer Kurzadresse',
 		title: 'Organisation beitreten',
 		text: 'Die Kennung der Organisation eingeben (der Teil nach /organizations/ in ihrem Link). Je nach Einstellung muss ein Admin den Beitritt genehmigen.',
 		label: 'Kennung der Organisation',

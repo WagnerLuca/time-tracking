@@ -23,7 +23,11 @@ test('login, start + stop timer, entry shows up in the calendar', async ({ page 
 
 	await clockOnce(page, note);
 
-	// Today in the calendar below lists it
+	// Today in the calendar below lists it (a day with a single entry opens that entry's editor at once)
 	await page.locator('[aria-current="date"]').click();
-	await expect(page.getByTestId('day-details').getByText(note)).toBeVisible({ timeout: 15_000 });
+	const details = page.getByTestId('day-details');
+	await expect(details).toBeVisible({ timeout: 15_000 });
+	await expect
+		.poll(async () => (await details.innerText()).includes(note) || (await details.getByLabel('Notiz').evaluateAll((f, n) => f.some((i) => (i as HTMLInputElement).value === n), note)))
+		.toBe(true);
 });

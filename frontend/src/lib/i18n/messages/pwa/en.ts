@@ -10,6 +10,8 @@ export const en: typeof de = {
 		reload: 'Reload'
 	},
 	install: {
+		is: 'installed',
+		isNot: 'not installed',
 		title: 'Install the app',
 		text: 'Install Time Tracking on your home screen: its own window, quick start, notifications.',
 		button: 'Install app',

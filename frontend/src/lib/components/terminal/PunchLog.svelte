@@ -30,21 +30,16 @@
 	}
 </script>
 
-<div class="mt-5">
-	<div class="flex items-center justify-between gap-2 mb-1">
-		<h3 class="text-base font-bold text-base-content m-0">{t('orgSettings.terminal.punchesTitle')}</h3>
-		<button type="button" class="btn btn-ghost btn-xs" onclick={load} disabled={loading}>{t('orgSettings.terminal.refresh')}</button>
-	</div>
-	<p class="text-sm text-base-content/70 mb-2">{t('orgSettings.terminal.punchesIntro')}</p>
-	<div class="card bg-base-100 border border-base-300">
-		<div class="card-body p-0">
+<div>
+	<p class="line-hint">{t('orgSettings.terminal.punchesIntro')}</p>
+	<button type="button" class="quiet-link" onclick={load} disabled={loading}>{t('orgSettings.terminal.refresh')}</button>
 			{#if error}
-				<div class="alert alert-error text-sm m-4" role="alert">{error}</div>
+				<div class="alert alert-error text-sm" role="alert">{error}</div>
 			{/if}
 			{#if loading && punches.length === 0}
-				<span class="loading loading-spinner loading-sm m-4" aria-label={t('common.loading')}></span>
+				<span class="loading loading-spinner loading-sm" aria-label={t('common.loading')}></span>
 			{:else if punches.length === 0}
-				<p class="text-sm text-base-content/70 m-4">{t('orgSettings.terminal.punchesEmpty')}</p>
+				<p class="text-sm text-base-content/70">{t('orgSettings.terminal.punchesEmpty')}</p>
 			{:else}
 				<div class="overflow-x-auto max-h-96">
 					<table class="table table-sm table-pin-rows" data-testid="punch-log">
@@ -74,6 +69,4 @@
 					</table>
 				</div>
 			{/if}
-		</div>
-	</div>
 </div>

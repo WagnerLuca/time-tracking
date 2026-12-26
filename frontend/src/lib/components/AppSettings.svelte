@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	/** Settings → App (issue #67): install the PWA, push on this device, push categories. */
 	import { onMount } from 'svelte';
 	import { auth } from '$lib/stores/auth.svelte';
@@ -63,32 +64,29 @@
 	}
 </script>
 
-<section id="app" class="card bg-base-100 border border-base-300 shadow-sm mb-5 scroll-mt-20">
-	<div class="card-body gap-3">
-		<h2 class="card-title text-base">{t('pwa.install.title')}</h2>
+<UnfoldLine id="app" title={t('pwa.install.title')} value={install.installed ? t('pwa.install.is') : t('pwa.install.isNot')}>
+	<div class="grid gap-3">
 		{#if install.installed}
 			<p class="text-sm text-base-content/70">{t('pwa.install.installed')}</p>
 		{:else}
 			<p class="text-sm text-base-content/70">{t('pwa.install.text')}</p>
 			{#if install.canPrompt}
-				<div><button type="button" class="btn btn-primary btn-sm" onclick={() => install.prompt()}>{t('pwa.install.button')}</button></div>
+				<div><button type="button" class="btn btn-primary" onclick={() => install.prompt()}>{t('pwa.install.button')}</button></div>
 			{:else}
 				<p class="text-sm" data-testid="install-hint">{install.ios ? t('pwa.install.ios') : t('pwa.install.manual')}</p>
 			{/if}
 		{/if}
 	</div>
-</section>
-
-<section id="push" class="card bg-base-100 border border-base-300 shadow-sm mb-5 scroll-mt-20" data-testid="push-settings">
-	<div class="card-body gap-3">
-		<h2 class="card-title text-base">{t('pwa.push.title')}</h2>
+</UnfoldLine>
+<UnfoldLine id="push" title={t('pwa.push.title')} value={pushStatus === 'on' ? t('format.on') : t('format.off')}>
+	<div class="grid gap-3" data-testid="push-settings">
 		<p class="text-sm text-base-content/70">{t('pwa.push.text')}</p>
 		{#if pushStatus === 'unsupported'}
 			<p class="text-sm">{t('pwa.push.unsupported')}</p>
 		{:else if pushStatus === 'denied'}
 			<p class="text-sm">{t('pwa.push.denied')}</p>
 		{:else if pushStatus === 'off'}
-			<div><button type="button" class="btn btn-primary btn-sm" onclick={enable} disabled={busy}>{t('pwa.push.enable')}</button></div>
+			<div><button type="button" class="btn btn-primary" onclick={enable} disabled={busy}>{t('pwa.push.enable')}</button></div>
 		{:else if pushStatus === 'on'}
 			<div class="flex flex-wrap items-center gap-3">
 				<span class="text-sm">{t('pwa.push.on')}</span>
@@ -114,4 +112,4 @@
 			{/if}
 		{/if}
 	</div>
-</section>
+</UnfoldLine>

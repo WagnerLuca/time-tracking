@@ -1,11 +1,9 @@
 /** Strings for the export area. Add keys to both objects; `en` is typed against `de`. */
 export const de = {
 	title: 'Export & Import',
-	tabs: { export: 'Export', import: 'Import', report: 'PDF-Bericht' },
-	tabsLabel: 'Bereich',
+	parts: { load: 'Laden', csv: 'Tabelle', csvValue: 'CSV mit Einträgen oder Tagen', pdf: 'als PDF', payroll: 'CSV für alle, ein Monat', import: 'Übernehmen', importValue: 'aus einer CSV-Datei' },
 	loadOrgFailed: 'Die Organisation konnte nicht geladen werden.',
 	noOrg: {
-		title: 'Keine Organisation ausgewählt',
 		select: 'Organisation auswählen',
 		createOrJoin: 'Organisation erstellen oder beitreten',
 		importText: 'Zeiteinträge werden immer in eine Organisation importiert. Wähle zuerst eine aus.',
@@ -24,7 +22,6 @@ export const de = {
 		daily: 'Tagesübersicht'
 	},
 	filters: {
-		title: 'Filter',
 		scope: 'Organisation',
 		scopeCurrent: 'Aktuelle Organisation ({name})',
 		scopeAll: 'Alle Organisationen',

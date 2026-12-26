@@ -45,12 +45,7 @@ export const en: typeof de = {
 		fromGroup: 'inherited from {group}: {value}',
 		fromOrg: 'inherited from the organization: {value}'
 	},
-	tabs: {
-		members: 'Members',
-		permissions: 'Permissions'
-	},
 	members: {
-		heading: 'Members ({count})',
 		add: '+ Add member',
 		select: 'Select member',
 		selectPlaceholder: 'Select a member…',
@@ -72,7 +67,9 @@ export const en: typeof de = {
 		roleFailed: 'Could not change the role.'
 	},
 	perm: {
-		intro: 'Override settings for this group. "Inherit" takes the parent group’s value, at the top the organization’s.',
+		title: 'Rights and rules',
+		own: { one: '1 own setting', other: '{count} own settings' },
+		allInherited: 'as the company or the group above',
 		rules: 'Rules',
 		visibility: 'Visibility',
 		capabilities: 'Group admin capabilities',
@@ -90,6 +87,7 @@ export const en: typeof de = {
 			toleranceInput: 'Tolerance in minutes'
 		},
 		holidayRegion: {
+			short: 'Public holidays',
 			title: 'State (public holidays)',
 			description: 'Applies to the days someone is in the group (or a sub-group) – not to members whose working time model names a state of its own.',
 			label: 'State of the group',

@@ -138,7 +138,7 @@
 	/** Which of the places a page belongs to: people, calendar and evaluations are "Team", the rest of an organization is "Firma". */
 	const place = $derived(
 		path === '/' ? 'me'
-		: path === '/team' || /^\/organizations\/[^/]+\/(absences|accounting|time-overview|members\/\d+)/.test(path) ? 'team'
+		: path === '/team' || /^\/organizations\/[^/]+\/(absences|accounting|members\/\d+)/.test(path) ? 'team'
 		: path.startsWith('/organizations') ? 'company'
 		: null
 	);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { API, apiToken, login } from './helpers';
+import { API, apiToken, login, openLine } from './helpers';
 
 /** "Allgemein": the owner edits a fresh organization's profile and time settings, then deletes it with the typed name. */
 test('owner edits and deletes an organization in the general section', async ({ page, request }) => {
@@ -17,14 +17,17 @@ test('owner edits and deletes an organization in the general section', async ({ 
 	await page.getByTestId('line-general').getByRole('link').click();
 	await expect(page).toHaveURL(new RegExp(`/organizations/${slug}/general$`));
 
+	await openLine(page, 'profile');
+	await openLine(page, 'time');
 	await page.getByLabel('Beschreibung').fill('Mit Beschreibung');
 	await page.getByLabel('Ende des Arbeitstags').fill('04:00');
-	await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+	await page.getByRole('button', { name: 'Änderungen speichern' }).first().click();
 	await expect(page.getByText('Organisation gespeichert.')).toBeVisible();
 	const org = await (await request.get(`${API}/Organizations/${slug}`, { headers })).json();
 	expect(org.description).toBe('Mit Beschreibung');
 	expect(org.businessDayEnd).toBe('04:00');
 
+	await openLine(page, 'danger');
 	const danger = page.getByTestId('danger-zone');
 	const remove = danger.getByRole('button', { name: 'Organisation löschen' });
 	await expect(remove).toBeDisabled();

@@ -14,8 +14,6 @@ export const de = {
 	closeMessage: '{months} werden abgeschlossen. Danach können dort nur noch Admins ändern – mit Grund.',
 	closedOk: 'Zeitraum abgeschlossen.',
 	openIssues: 'Achtung, noch offen – {issues}.',
-	moved: 'Der Monatsabschluss ist jetzt unter „Auswertungen“ (für Admins und die Buchhaltung).',
-	movedLink: 'Zum Monatsabschluss',
 	reopen: 'Wieder öffnen',
 	reopenTitle: '{month} wieder öffnen?',
 	reopenMessage: 'Mitglieder und Gruppenleitungen können dort danach wieder ändern. Das Wiederöffnen wird mit Grund protokolliert. Die eingefrorenen Zahlen werden verworfen und wieder aus den aktuellen Daten berechnet.',

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import { holidayApi, organizationsApi } from '$lib/apiClient';
 	import { invalidateOrgDetail } from '$lib/stores/orgDetail';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -87,14 +88,13 @@
 	}
 </script>
 
-<section class="card bg-base-100 border border-base-300 p-4 mb-6" aria-labelledby="region-title">
-	<h2 id="region-title" class="text-lg font-semibold m-0 mb-1">{t('holidays.region.title')}</h2>
-	<p class="text-sm text-base-content/70 mt-0 mb-3">{t('holidays.region.intro')}</p>
+<UnfoldLine id="public-holidays" title={t('holidays.region.title')} value={region ? holidayRegionLabel(region) : t('holidays.region.none')}>
+	<p class="line-hint">{t('holidays.region.intro')}</p>
 
 	{#if canEdit}
 		<div class="flex gap-3 items-end flex-wrap mb-3">
 			<div class="form-control w-full sm:w-auto">
-				<label for="orgHolidayRegion" class="label text-xs">{t('holidays.region.label')}</label>
+				<label for="orgHolidayRegion" class="mb-1 block text-sm font-medium">{t('holidays.region.label')}</label>
 				<select id="orgHolidayRegion" class="select select-sm w-full sm:w-72" value={region ?? ''} onchange={save} disabled={saving}>
 					<option value="">{t('holidays.region.none')}</option>
 					{#each presets as p (p.key)}
@@ -103,7 +103,7 @@
 				</select>
 			</div>
 			{#if region}
-				<button type="button" class="btn btn-outline btn-sm" onclick={removeCovered} disabled={removing} title={t('holidays.region.removeCoveredHint')}>
+				<button type="button" class="quiet-link" onclick={removeCovered} disabled={removing} title={t('holidays.region.removeCoveredHint')}>
 					{t('holidays.region.removeCovered')}
 				</button>
 			{/if}
@@ -130,4 +130,4 @@
 			</ul>
 		</details>
 	{/if}
-</section>
+</UnfoldLine>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { getOrgDetail, invalidateOrgDetail } from '$lib/stores/orgDetail';
@@ -95,15 +96,17 @@
 	</div>
 {/snippet}
 
-<div class="max-w-5xl mx-auto sm:px-6 pb-6">
+<div class="mx-auto max-w-3xl pb-6">
 	{#if error}
 		<div class="alert alert-error" role="alert">{error}</div>
 	{:else if !org}
 		<Skeleton />
 	{:else}
-		<section class="card bg-base-100 border border-base-300 p-4 sm:p-5 mb-6" aria-labelledby="terminal-rules" data-testid="terminal-rules">
-			<h2 id="terminal-rules" class="text-base font-semibold m-0">{t('orgSettings.terminal.rulesTitle')}</h2>
-			<p class="text-sm text-base-content/70 mt-1 mb-4">{t('orgSettings.terminal.rulesIntro')}</p>
+		<h1 class="m-0 mb-3 text-2xl font-bold">{t('company.terminals.title')}</h1>
+		<ApiKeysPanel {orgSlug} members={org.members ?? []}>
+			<UnfoldLine id="terminal-rules" title={t('orgSettings.terminal.rulesTitle')} value={t('orgSettings.terminal.rulesValue')}>
+				<div data-testid="terminal-rules">
+				<p class="line-hint">{t('orgSettings.terminal.rulesIntro')}</p>
 			<form onsubmit={saveRules} novalidate class="flex flex-col gap-4">
 				<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
 					{@render numberField('terminal-double-scan', t('orgSettings.terminal.doubleScan'), t('orgSettings.terminal.doubleScanHint'), t('orgSettings.terminal.seconds'), 5, 600, doubleScanBad, doubleScan, (v) => (doubleScan = v))}
@@ -111,10 +114,11 @@
 					{@render numberField('terminal-unknown', t('orgSettings.terminal.unknownLimit'), t('orgSettings.terminal.unknownLimitHint'), t('orgSettings.terminal.perTenMinutes'), 5, 200, unknownBad, unknownLimit, (v) => (unknownLimit = v))}
 				</div>
 				<div>
-					<button type="submit" class="btn btn-primary btn-sm max-sm:w-full" disabled={saving}>{saving ? t('common.saving') : t('common.save')}</button>
+					<button type="submit" class="btn btn-primary max-sm:w-full" disabled={saving}>{saving ? t('common.saving') : t('common.save')}</button>
 				</div>
 			</form>
-		</section>
-		<ApiKeysPanel {orgSlug} members={org.members ?? []} />
+				</div>
+			</UnfoldLine>
+		</ApiKeysPanel>
 	{/if}
 </div>

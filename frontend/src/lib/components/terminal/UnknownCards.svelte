@@ -65,20 +65,15 @@
 	}
 </script>
 
-<div class="mt-5">
-	<h3 class="text-base font-bold text-base-content mb-1">{t('orgSettings.terminal.unknownTitle')}</h3>
-	<p class="text-sm text-base-content/70 mb-2">{t('orgSettings.terminal.unknownIntro')}</p>
-	<div class="card bg-base-100 border border-base-300">
-		<div class="card-body p-4 gap-2">
+{#if error || cards.length > 0}
+<section class="line-group" aria-labelledby="unknown-title">
+	<h2 id="unknown-title">{t('orgSettings.terminal.unknownTitle')}</h2>
+	<p class="line-hint mt-3!">{t('orgSettings.terminal.unknownIntro')}</p>
 			{#if error}
 				<div class="alert alert-error text-sm" role="alert">{error}</div>
 			{/if}
-			{#if loading}
-				<span class="loading loading-spinner loading-sm" aria-label={t('common.loading')}></span>
-			{:else if cards.length === 0}
-				<p class="text-sm text-base-content/70 m-0">{t('orgSettings.terminal.unknownEmpty')}</p>
-			{:else}
-				<ul class="divide-y divide-base-300" data-testid="unknown-cards">
+			{#if cards.length > 0}
+				<ul class="plain-list" data-testid="unknown-cards">
 					{#each cards as card (card.punchId)}
 						<li class="py-2">
 							<div class="flex items-center justify-between gap-3 flex-wrap">
@@ -90,7 +85,7 @@
 									</span>
 								</div>
 								{#if assigningId !== card.punchId}
-									<button type="button" class="btn btn-ghost btn-xs" onclick={() => startAssign(card)}>{t('orgSettings.terminal.assign')}</button>
+									<button type="button" class="btn btn-sm" onclick={() => startAssign(card)}>{t('orgSettings.terminal.assign')}</button>
 								{/if}
 							</div>
 							{#if assigningId === card.punchId}
@@ -116,6 +111,5 @@
 					{/each}
 				</ul>
 			{/if}
-		</div>
-	</div>
-</div>
+</section>
+{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import { companyLeaveApi } from '$lib/apiClient';
 	import { invalidateOrgDetail } from '$lib/stores/orgDetail';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -126,23 +127,14 @@
 	}
 </script>
 
-<section class="mt-8" aria-labelledby="leave-title">
-	<div class="flex items-center justify-between gap-3 mb-1 flex-wrap">
-		<h2 id="leave-title" class="text-lg font-semibold m-0">{t('holidays.leave.title')}</h2>
-		{#if canEdit}
-			<button class="btn btn-primary btn-sm" onclick={() => (showForm && editingId == null ? (showForm = false) : openForm())} aria-expanded={showForm}>
-				{showForm && editingId == null ? t('common.cancel') : t('holidays.leave.add')}
-			</button>
-		{/if}
-	</div>
-	<p class="text-sm text-base-content/70 mt-0 mb-3">{t('holidays.leave.intro')}</p>
-
+<UnfoldLine id="company-leave" title={t('holidays.leave.title')} value={leaves.length ? leaves.map((l) => l.name).join(', ') : t('holidays.leave.none')}>
+	<p class="line-hint">{t('holidays.leave.intro')}</p>
 	{#if loadError}
 		<div class="alert alert-error mb-3 text-sm" role="alert"><span>{loadError}</span><button class="btn btn-sm" onclick={load}>{t('common.retry')}</button></div>
 	{/if}
 
 	{#if showForm && canEdit}
-		<div class="bg-base-200/50 p-4 rounded-lg mb-4 border border-base-300">
+		<div class="my-3 rounded-box bg-base-200 p-4">
 			{#if formError}<div class="alert alert-error mb-3 text-sm" role="alert">{formError}</div>{/if}
 			<form onsubmit={save} class="flex gap-3 items-end flex-wrap" novalidate>
 				<div class="form-control w-full sm:w-auto">
@@ -175,9 +167,9 @@
 	{#if leaves.length === 0 && !loadError}
 		<p class="text-base-content/70 text-sm">{t('holidays.leave.empty')}</p>
 	{:else}
-		<ul class="bg-base-100 border border-base-300 rounded-xl overflow-hidden">
+		<ul class="plain-list">
 			{#each leaves as l (l.id)}
-				<li class="flex items-center justify-between gap-2 p-3 border-b border-base-200 last:border-b-0 flex-wrap">
+				<li class="flex flex-wrap items-center justify-between gap-2 py-2">
 					<div class="flex items-center gap-x-3 gap-y-1 flex-wrap min-w-0">
 						<span class="font-medium">{l.name}</span>
 						<span class="text-base-content/70 text-sm tabular-nums">{formatDate(l.from ?? '')} – {formatDate(l.to ?? '')}</span>
@@ -198,7 +190,12 @@
 			{/each}
 		</ul>
 	{/if}
-</section>
+	{#if canEdit}
+		<button type="button" class="quiet-link" onclick={() => (showForm && editingId == null ? (showForm = false) : openForm())} aria-expanded={showForm}>
+			{showForm && editingId == null ? t('common.cancel') : t('holidays.leave.add')}
+		</button>
+	{/if}
+</UnfoldLine>
 
 <ExclusionsDialog open={excluding !== null} name={excluding?.name ?? ''} {members} selected={excluding?.excludedUserIds ?? []}
 	saving={savingExclusions} onclose={() => (excluding = null)} onsave={saveExclusions} />

@@ -6,16 +6,14 @@ export const en: typeof de = {
 	introAdmin: 'What members may do themselves, what they see about others and how time is counted. Every change applies at once.',
 	introMember: 'What applies to you in this organization. Only admins can change these rules.',
 	topics: {
-		jump: 'Topics',
-		appliesToYou: 'Applies to you:',
 		fromYourGroup: 'set differently by your group',
 		overrides: 'Different in groups: {list}',
-		time: { title: 'Time tracking', intro: 'How time is tracked, corrected and counted.' },
-		schedule: { title: 'Working time & overtime', intro: 'Who sets target hours and the overtime carry-over.' },
-		absences: { title: 'Vacation & absences', intro: 'How vacation is entered and which absence types exist.' },
-		access: { title: 'Members & security', intro: 'Who may join, sign-in and what admins see.' },
-		visibility: { title: 'Visibility', intro: 'What members see about their colleagues.' },
-		groups: { title: 'Group overrides', intro: 'Groups can set any rule differently for their members; all of them at a glance.' }
+		time: { title: 'Time tracking' },
+		schedule: { title: 'Working time & overtime' },
+		absences: { title: 'Vacation & absences' },
+		access: { title: 'Members & security' },
+		visibility: { title: 'Visibility' },
+		groups: { title: 'Group overrides' }
 	},
 	notFound: 'Organization not found.',
 	loadOrgFailed: 'Could not load the organization.',
@@ -81,8 +79,8 @@ export const en: typeof de = {
 	},
 	absenceTypes: {
 		title: 'Absence types',
+		none: 'none of your own',
 		intro: 'Org-defined absence types like "Business trip" with a configurable effect on expected hours.',
-		add: '+ Add type',
 		addSubmit: 'Add type',
 		name: 'Name',
 		namePlaceholder: 'e.g. Business trip',
@@ -115,6 +113,7 @@ export const en: typeof de = {
 	},
 	matrix: {
 		title: 'Permissions overview',
+		none: 'none',
 		openGroups: 'Open groups →',
 		intro: 'Organization defaults and per-group overrides in one place. Click a cell to change it – group cells cycle',
 		cycle: 'Inherit → Off → Approval → Allowed',
@@ -137,8 +136,8 @@ export const en: typeof de = {
 		saveFailed: 'Could not save the permission.'
 	},
 	pause: {
-		title: 'Pause rules',
-		add: '+ Add rule',
+		line: 'Automatic break',
+		short: 'from {hours} h {minutes} min',
 		addSubmit: 'Add rule',
 		whenTracked: 'When tracked ≥',
 		hours: 'hours',
@@ -181,7 +180,8 @@ export const en: typeof de = {
 		declineFailed: 'Could not decline the request.'
 	},
 	apiKeys: {
-		title: 'Terminal API keys',
+		newTerminal: 'New terminal',
+		newValue: 'create a key for a device',
 		intro: "For devices such as an RFID scanner: a terminal uses the key to start or stop a member's timer by their card. Assign new cards with “Set up cards”, single ones also on the member's page or below under “Unknown cards”. A key can do nothing else. The key's name is the terminal name in the protocol and on entries.",
 		header: 'Header',
 		endpoint: 'Endpoint',
@@ -195,7 +195,6 @@ export const en: typeof de = {
 		copyNow: 'Copy this key now. It will not be shown again.',
 		copyFailed: 'Could not copy. Select the key and copy it manually.',
 		empty: 'No API keys yet.',
-		createdAgo: 'created {time}',
 		lastUsed: 'last used {time}',
 		neverUsed: 'never used',
 		revoke: 'Revoke',
@@ -232,6 +231,8 @@ export const en: typeof de = {
 		finishFailed: 'Could not finish the card setup.'
 	},
 	terminal: {
+		rulesValue: 'double scans, offline, unknown cards',
+		punchesValue: 'the latest scans',
 		rulesTitle: 'Terminal rules',
 		rulesIntro: "Apply to every terminal of this organization from the next scan on.",
 		doubleScan: 'Double-scan window',
@@ -248,7 +249,6 @@ export const en: typeof de = {
 		rulesFailed: 'Could not save the terminal rules.',
 		unknownTitle: 'Unknown cards',
 		unknownIntro: 'Cards scanned at a terminal in the last 7 days that belong to nobody. Once assigned, the card works right away.',
-		unknownEmpty: 'No unknown cards.',
 		scans: { one: '{count} scan', other: '{count} scans' },
 		lastSeen: 'last {time}',
 		atTerminal: 'at {terminal}',

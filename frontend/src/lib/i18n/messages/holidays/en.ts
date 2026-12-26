@@ -65,6 +65,8 @@ export const en: typeof de = {
 		unclear: 'State unclear: the groups name different ones, so the organization’s applies.'
 	},
 	company: {
+		value: { one: '1 day in {year}', other: '{count} days in {year}' },
+		noneYet: 'none',
 		title: 'Company holidays',
 		intro: 'The company’s own days off, e.g. Christmas Eve and New Year’s Eve as half days – for everyone or one group (with its sub-groups).',
 		scope: 'Applies to',
@@ -79,6 +81,7 @@ export const en: typeof de = {
 		failed: 'Could not save the exceptions.'
 	},
 	leave: {
+		none: 'none',
 		title: 'Company shutdown',
 		intro: 'Enforced vacation for everyone or one group: it is entered as vacation on every working day of the members and taken from their vacation budget, below zero if need be. A sick day replaces it.',
 		add: '+ Company shutdown',

@@ -2,9 +2,7 @@ import type { de } from './de';
 
 export const en: typeof de = {
 	title: 'Requests & notices',
-	intro: 'Everything waiting for you: requests to decide, entries to correct and answers to your requests.',
 	allDone: 'All done – nothing is waiting for you.',
-	toDashboard: 'Go to the dashboard',
 	approve: {
 		title: 'To decide',
 		via: 'via {group}',

@@ -15,8 +15,6 @@ export const en: typeof de = {
 	closeMessage: '{months} will be closed. Only admins can change them afterwards — with a reason.',
 	closedOk: 'Period closed.',
 	openIssues: 'Careful, still open — {issues}.',
-	moved: 'Month closing now lives under "Reports" (for admins and accounting).',
-	movedLink: 'Go to month closing',
 	reopen: 'Reopen',
 	reopenTitle: 'Reopen {month}?',
 	reopenMessage: 'Members and group leads can change it again afterwards. Reopening is logged with its reason. The frozen figures are dropped and computed from the current data again.',

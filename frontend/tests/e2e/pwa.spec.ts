@@ -103,7 +103,7 @@ test('pwa: push opt-in asks only after a click, stores categories, and turns off
 	});
 
 	await login(page, ADMIN);
-	await page.goto('/settings#app');
+	await page.goto('/settings#push');
 	await controlled(page);
 	const section = page.getByTestId('push-settings');
 	const enable = section.getByRole('button', { name: 'Benachrichtigungen aktivieren' });

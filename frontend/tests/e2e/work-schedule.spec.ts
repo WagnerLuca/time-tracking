@@ -24,8 +24,7 @@ test('work schedule: a member plans a change from a date, sees it, cancels it; t
 
 	try {
 		await login(page, 'tom.weber@example.com');
-		await page.goto('/settings');
-		await page.getByRole('tab', { name: 'Organisation' }).click();
+		await page.goto('/settings#schedule');
 		const card = page.getByTestId('schedule-plan');
 		await expect(card.getByTestId('schedule-current')).toContainText('40 h');
 

@@ -211,6 +211,6 @@ Einfach is the real frontend now: Ich, Team, a person's page and Firma, with the
 - **Changed rules:** the notice says who changed what, from what to what, and only reaches people it concerns. The rules page shows the last few changes of the past four weeks; the whole history is a folded line at the very end.
 - **Firma** has four groups: Team, Arbeitszeit, Urlaub und freie Tage, Verwaltung.
 - **Terminal:** the wall terminal's display has the same look (`firmware/terminal/ui.yaml`).
-- **Still the earlier pages inside:** Auswertungen, groups, and the detail pages behind the lines in Firma.
+- **Every other page** follows the same pattern since 2026-12-26: rules, people, groups, days off, name and time, terminals, export and import, own settings and organizations are lines that show their value and unfold; usage, response times and evaluations are flat, without cards. The unlinked hours overview (`/organizations/<slug>/time-overview`) leads to Team.
 - **Org chart:** out of the navigation, its address still works.
 - **Old addresses:** `/time` and `/history` lead to Ich.

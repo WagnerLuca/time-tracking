@@ -9,7 +9,7 @@ import { apiToken, login, myOrgs, submitLogin } from './helpers';
 test('admin invites by email and revokes the pending invitation', async ({ page }) => {
 	const email = `e2e-invite-${Date.now()}@example.com`;
 	await login(page, 'max.mueller@example.com');
-	await page.goto('/organizations/mueller-software/members');
+	await page.goto('/organizations/mueller-software/members#invite');
 
 	await page.getByLabel('E-Mail-Adresse').fill(email);
 	await page.getByRole('button', { name: 'Einladen', exact: true }).click();

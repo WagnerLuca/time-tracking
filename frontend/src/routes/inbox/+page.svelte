@@ -16,7 +16,6 @@
 	import { formatDateTime, formatRequestStatus, formatRequestType, formatTimeAgo, parseRequestData, statusBadgeClass } from '$lib/utils/formatters';
 	import { t } from '$lib/i18n';
 	import DeclineForm from '$lib/components/DeclineForm.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import LockIcon from '$lib/components/LockIcon.svelte';
 	import { formatMonth } from '$lib/utils/closedPeriods';
@@ -128,25 +127,22 @@
 	{#if req.message}<p class="m-0 mt-1 text-sm italic text-base-content/70 break-words">„{req.message}“</p>{/if}
 {/snippet}
 
-<div class="max-w-3xl mx-auto flex flex-col gap-6">
-	<header>
-		<h1 class="text-2xl font-bold m-0">{t('inbox.title')}</h1>
-		<p class="text-sm text-base-content/70 mt-1 mb-0">{t('inbox.intro')}</p>
-	</header>
+<div class="mx-auto flex max-w-160 flex-col gap-6 pb-6">
+	<h1 class="m-0 text-2xl font-bold">{t('inbox.title')}</h1>
 
 	{#if !inbox.loaded}
 		<Skeleton lines={2} />
 	{:else if nothing}
-		<EmptyState text={t('inbox.allDone')} actionLabel={t('inbox.toDashboard')} href="/" />
+		<p class="m-0 text-lg text-base-content/75" data-testid="empty-state">{t('inbox.allDone')}</p>
 	{/if}
 
 	{#if inbox.toApprove.length > 0}
 		<section aria-labelledby="inbox-approve" data-testid="inbox-approve" out:collapse>
-			<h2 id="inbox-approve" class="text-base font-semibold mb-2">{t('inbox.approve.title')} <span class="badge badge-error badge-sm">{inbox.toApprove.length}</span></h2>
-			<ul class="flex flex-col space-y-3 m-0 p-0 list-none">
+			<h2 id="inbox-approve" class="m-0 text-lg font-semibold">{t('inbox.approve.title')} <span class="font-normal text-base-content/70">{inbox.toApprove.length}</span></h2>
+			<ul class="plain-list">
 				{#each inbox.toApprove as req (req.id)}
 					{@const closedLead = !!req.closedMonth && !isOrgAdmin(orgContext.organizations.find((o) => o.organizationId === req.organizationId)?.role)}
-					<li class="card bg-base-100 border border-base-300 p-4" data-testid="inbox-item" out:collapse>
+					<li class="py-4" data-testid="inbox-item" out:collapse>
 						<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 							<span class="font-semibold">{req.userFirstName} {req.userLastName} · <span class="text-primary">{formatRequestType(req.type)}</span></span>
 							<span class="text-xs text-base-content/70">{formatTimeAgo(req.createdAt)}</span>
@@ -159,12 +155,12 @@
 								{t(closedLead ? 'closedPeriods.requestHintLead' : 'closedPeriods.requestHint', { month: formatMonth(req.closedMonth) })}
 							</p>
 						{/if}
-						<div class="mt-3 flex flex-wrap gap-2 border-t border-base-200 pt-3">
+						<div class="mt-3 flex flex-wrap gap-2">
 							{#if decliningId === req.id}
 								<DeclineForm busy={respondingId === req.id} onconfirm={(reason) => respond(req, false, reason)} oncancel={() => (decliningId = null)} />
 							{:else}
-								<button type="button" class="btn btn-success btn-sm max-sm:flex-1" disabled={respondingId === req.id || closedLead} onclick={() => respond(req, true)}>{t('inbox.approve.accept')}</button>
-								<button type="button" class="btn btn-outline btn-error btn-sm max-sm:flex-1" disabled={respondingId === req.id} onclick={() => (decliningId = req.id ?? null)}>{t('inbox.approve.decline')}</button>
+								<button type="button" class="btn btn-primary max-sm:flex-1" disabled={respondingId === req.id || closedLead} onclick={() => respond(req, true)}>{t('inbox.approve.accept')}</button>
+								<button type="button" class="btn max-sm:flex-1" disabled={respondingId === req.id} onclick={() => (decliningId = req.id ?? null)}>{t('inbox.approve.decline')}</button>
 							{/if}
 						</div>
 					</li>
@@ -175,11 +171,11 @@
 
 	{#if inbox.failures.length > 0}
 		<section aria-labelledby="inbox-fix" data-testid="inbox-fix">
-			<h2 id="inbox-fix" class="text-base font-semibold mb-2">{t('inbox.fix.title')}</h2>
-			<ul class="flex flex-col gap-2 m-0 p-0 list-none">
+			<h2 id="inbox-fix" class="m-0 text-lg font-semibold">{t('inbox.fix.title')}</h2>
+			<ul class="plain-list">
 				{#each inbox.failures as f (f.id)}
 					{@const day = f.startTime ? dateKey(new Date(f.startTime)) : null}
-					<li class="card flex-row flex-wrap items-center justify-between gap-3 border border-error/40 bg-error/5 p-4">
+					<li class="flex flex-wrap items-center justify-between gap-3 py-4">
 						<div class="min-w-0">
 							<p class="m-0 font-semibold text-error">{t('inbox.fix.failure', { date: f.startTime ? formatDateTime(f.startTime) : '' })}</p>
 							<p class="m-0 text-xs text-base-content/70">{f.description ? `${f.description} · ` : ''}{t('inbox.fix.failureHint')}</p>
@@ -193,11 +189,11 @@
 
 	{#if inbox.notices.length > 0}
 		<section aria-labelledby="inbox-notices" data-testid="inbox-notices">
-			<h2 id="inbox-notices" class="text-base font-semibold mb-2">{t('inbox.notices.title')}</h2>
-			<ul class="flex flex-col gap-2 m-0 p-0 list-none">
+			<h2 id="inbox-notices" class="m-0 text-lg font-semibold">{t('inbox.notices.title')}</h2>
+			<ul class="plain-list">
 				{#each inbox.notices as n (n.id)}
 					{@const target = noticeTarget(n, inbox.failures, auth.user?.id, slugOf)}
-					<li class="card flex-row flex-wrap items-center justify-between gap-3 border border-base-300 bg-base-100 p-4 border-l-4 {n.type === 'CoreHoursViolation' || n.type === 'TimerReminder' ? 'border-l-warning' : 'border-l-info'}">
+					<li class="flex flex-wrap items-center justify-between gap-3 py-4">
 						<div class="min-w-0 flex-1">
 							<p class="m-0 font-semibold">{noticeTitle(n)}</p>
 							{#each noticeLines(n, target.date, auth.user?.id) as line, i (i)}<p class="m-0 text-sm text-base-content/70 break-words">{line}</p>{/each}
@@ -216,14 +212,14 @@
 	{#if inbox.decisions.length > 0}
 		<section aria-labelledby="inbox-decisions" data-testid="inbox-decisions">
 			<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-				<h2 id="inbox-decisions" class="text-base font-semibold m-0">{t('inbox.decisions.title')}</h2>
+				<h2 id="inbox-decisions" class="m-0 text-lg font-semibold">{t('inbox.decisions.title')}</h2>
 				{#if inbox.decisions.length > 1}
 					<button type="button" class="btn btn-ghost btn-sm" onclick={() => dismissDecisions(inbox.decisions.map((r) => r.id!))}>{t('inbox.decisions.dismissAll')}</button>
 				{/if}
 			</div>
-			<ul class="flex flex-col gap-2 m-0 p-0 list-none">
+			<ul class="plain-list">
 				{#each inbox.decisions as req (req.id)}
-					<li class="card flex-row flex-wrap items-start justify-between gap-3 border border-base-300 bg-base-100 p-4 border-l-4 {req.status === 'Accepted' ? 'border-l-success' : 'border-l-error'}">
+					<li class="flex flex-wrap items-start justify-between gap-3 py-4">
 						<div class="min-w-0 flex-1">
 							<p class="m-0 flex flex-wrap items-center gap-2">
 								<span class="badge badge-sm {statusBadgeClass(req.status)}">{formatRequestStatus(req.status)}</span>
@@ -243,10 +239,10 @@
 
 	{#if inbox.ownOpen.length > 0}
 		<section aria-labelledby="inbox-own" data-testid="inbox-own">
-			<h2 id="inbox-own" class="text-base font-semibold mb-2">{t('inbox.own.title')}</h2>
-			<ul class="flex flex-col gap-2 m-0 p-0 list-none">
+			<h2 id="inbox-own" class="m-0 text-lg font-semibold">{t('inbox.own.title')}</h2>
+			<ul class="plain-list">
 				{#each inbox.ownOpen as req (req.id)}
-					<li class="card flex-row flex-wrap items-start justify-between gap-3 border border-base-300 bg-base-100 p-4" data-testid="inbox-own-item">
+					<li class="flex flex-wrap items-start justify-between gap-3 py-4" data-testid="inbox-own-item">
 						<div class="min-w-0 flex-1">
 							<p class="m-0 flex flex-wrap items-center gap-2">
 								<span class="badge badge-sm badge-warning">{formatRequestStatus(req.status)}</span>
@@ -270,8 +266,8 @@
 	{/if}
 
 	{#if history.length > 0}
-		<details class="card border border-base-300 bg-base-100 p-4" data-testid="inbox-history">
-			<summary class="cursor-pointer font-semibold min-h-11 flex items-center">{t('inbox.history.title')} ({history.length})</summary>
+		<details data-testid="inbox-history">
+			<summary class="cursor-pointer font-semibold min-h-11 content-center">{t('inbox.history.title')} ({history.length})</summary>
 			<p class="text-sm text-base-content/70 mt-1">{t('inbox.history.intro', { org: orgContext.selectedOrg?.name ?? '' })}</p>
 			<ul class="flex flex-col gap-2 m-0 mt-2 p-0 list-none">
 				{#each history as req (req.id)}

@@ -28,6 +28,7 @@ export const de = {
 	times: 'Antwortzeit',
 	noRequests: 'keine Anfragen',
 	endpoints: {
+		slowest: 'am langsamsten: {name}, {time}',
 		title: 'Endpunkte',
 		search: 'Endpunkt suchen',
 		sort: 'Sortieren nach',

@@ -113,41 +113,34 @@ export function joinPolicyLabel(mode: string | null | undefined): string {
 	return t('format.joinPolicy.Allowed');
 }
 
-export function ruleModeButtonClass(mode: string | null | undefined): string {
-	if (mode === 'Disabled') return 'btn-neutral';
-	if (mode === 'RequiresApproval') return 'btn-warning';
-	return 'btn-success';
-}
-
 // ── Segmented-control option sets (all options visible, click to select) ──
 // Functions, not constants, so the labels follow the current UI language.
 
 export interface ModeOption {
 	value: number | null;
 	label: string;
-	activeClass: string;
 	hint?: string;
 }
 
 export function ruleModeOptions(): ModeOption[] {
 	return [
-		{ value: 0, label: t('format.options.disabled'), activeClass: 'btn-neutral', hint: t('format.options.disabledHint') },
-		{ value: 1, label: t('format.options.approval'), activeClass: 'btn-warning', hint: t('format.options.approvalHint') },
-		{ value: 2, label: t('format.options.allowed'), activeClass: 'btn-success', hint: t('format.options.allowedHint') }
+		{ value: 0, label: t('format.options.disabled'), hint: t('format.options.disabledHint') },
+		{ value: 1, label: t('format.options.approval'), hint: t('format.options.approvalHint') },
+		{ value: 2, label: t('format.options.allowed'), hint: t('format.options.allowedHint') }
 	];
 }
 
 export function joinPolicyOptions(): ModeOption[] {
 	return [
-		{ value: 0, label: t('format.options.adminOnly'), activeClass: 'btn-neutral', hint: t('format.options.adminOnlyHint') },
-		{ value: 1, label: t('format.options.approval'), activeClass: 'btn-warning', hint: t('format.options.joinApprovalHint') },
-		{ value: 2, label: t('format.options.open'), activeClass: 'btn-success', hint: t('format.options.openHint') }
+		{ value: 0, label: t('format.options.adminOnly'), hint: t('format.options.adminOnlyHint') },
+		{ value: 1, label: t('format.options.approval'), hint: t('format.options.joinApprovalHint') },
+		{ value: 2, label: t('format.options.open'), hint: t('format.options.openHint') }
 	];
 }
 
 /** Prepends an Inherit option for group-level overrides (null = inherit from org). */
 export function withInherit(options: ModeOption[]): ModeOption[] {
-	return [{ value: null, label: t('format.options.inherit'), activeClass: 'btn-info', hint: t('format.options.inheritHint') }, ...options];
+	return [{ value: null, label: t('format.options.inherit'), hint: t('format.options.inheritHint') }, ...options];
 }
 
 // ── Data-driven settings definitions ──
@@ -191,10 +184,10 @@ const RULE_KEYS: string[] = ['editPastEntriesMode', 'editPauseMode', 'csvImportM
  * permissions (group overrides applied) before the org default; `fromGroup` when a group
  * of the caller changed it.
  */
-export function appliedSetting(key: SettingKey, perms: RuleSource, org: Partial<OrganizationDetailResponse> | null | undefined): { label: string; badge: string; fromGroup: boolean } {
+export function appliedSetting(key: SettingKey, perms: RuleSource, org: Partial<OrganizationDetailResponse> | null | undefined): { label: string; fromGroup: boolean } {
 	const value = (org as Record<string, unknown> | null | undefined)?.[key];
-	if (TOGGLE_KEYS.includes(key)) return { label: value ? t('format.on') : t('format.off'), badge: value ? 'badge-success' : 'badge-ghost', fromGroup: false };
-	if (key === 'joinPolicy') return { label: joinPolicyLabel(value as string), badge: ruleModeButtonClass(value as string).replace('btn-', 'badge-'), fromGroup: false };
+	if (TOGGLE_KEYS.includes(key)) return { label: value ? t('format.on') : t('format.off'), fromGroup: false };
+	if (key === 'joinPolicy') return { label: joinPolicyLabel(value as string), fromGroup: false };
 	const mode = RULE_KEYS.includes(key) ? ruleMode(key as RuleKey, perms, org as RuleSource) : (value as string);
-	return { label: ruleModeLabel(mode), badge: ruleModeButtonClass(mode).replace('btn-', 'badge-'), fromGroup: !!mode && !!value && mode !== value };
+	return { label: ruleModeLabel(mode), fromGroup: !!mode && !!value && mode !== value };
 }

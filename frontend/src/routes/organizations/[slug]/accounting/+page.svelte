@@ -143,7 +143,7 @@
 
 <svelte:head><title>{t('accounting.title')}</title></svelte:head>
 
-<div class="max-w-5xl mx-auto sm:px-6 pb-6">
+<div class="mx-auto max-w-5xl pb-6">
 	<TeamTabs slug={orgSlug} />
 	<h1 class="sr-only">{t('accounting.title')}</h1>
 
@@ -161,7 +161,7 @@
 
 		<div class="flex flex-wrap items-end gap-3 mt-4">
 			{#if tab === 'reports'}
-				<label>
+				<label class="grid gap-1">
 					<span class="label text-sm font-medium text-base-content/80">{t('accounting.month')}</span>
 					<select class="select select-sm" bind:value={month}>
 						{#each Array.from({ length: 12 }, (_, i) => i + 1) as m (m)}
@@ -170,7 +170,7 @@
 					</select>
 				</label>
 			{/if}
-			<label>
+			<label class="grid gap-1">
 				<span class="label text-sm font-medium text-base-content/80">{t('accounting.year')}</span>
 				<input type="number" class="input input-sm w-24" class:input-error={!validYear(year)} aria-invalid={!validYear(year)} min="2000" max="2100" bind:value={year} />
 			</label>
@@ -186,12 +186,12 @@
 				<div class="alert alert-info text-sm mt-4">{t('accounting.hoursHidden')}</div>
 			{/if}
 			{#if summary}
-				<section class="card bg-base-100 border border-base-300 mt-4" aria-labelledby="acct-summary" data-testid="accounting-summary">
-					<div class="card-body p-4 sm:p-5 gap-3">
+				<section class="mt-6" aria-labelledby="acct-summary" data-testid="accounting-summary">
+					<div class="grid grid-cols-[minmax(0,1fr)] gap-3">
 						<div class="flex flex-wrap items-center justify-between gap-2">
-							<h2 id="acct-summary" class="text-base font-semibold m-0">
+							<h2 id="acct-summary" class="m-0 text-lg font-semibold">
 								{t('accounting.reports.heading', { month: monthLabel })}
-								<span class="badge badge-sm ml-1 {summary.isClosed ? 'badge-success' : 'badge-ghost'}">{summary.isClosed ? t('accounting.reports.closed') : t('accounting.reports.open')}</span>
+								<span class="font-normal text-base-content/70">{' · '}{summary.isClosed ? t('accounting.reports.closed') : t('accounting.reports.open')}</span>
 							</h2>
 							<div class="flex gap-2">
 								<button type="button" class="btn btn-primary btn-sm" disabled={busy} onclick={() => download('csv')}>{t('accounting.reports.csv')}</button>
@@ -265,32 +265,31 @@
 				</section>
 			{/if}
 		{:else if tab === 'closing'}
-			<section class="card bg-base-100 border border-base-300 mt-4" aria-labelledby="acct-closing" data-testid="accounting-months">
-				<div class="card-body p-4 sm:p-5 gap-3">
-					<h2 id="acct-closing" class="text-base font-semibold m-0">{t('accounting.closing.heading', { year })}</h2>
+			<section class="mt-6" aria-labelledby="acct-closing" data-testid="accounting-months">
+				<div class="grid grid-cols-[minmax(0,1fr)] gap-3">
+					<h2 id="acct-closing" class="m-0 text-lg font-semibold">{t('accounting.closing.heading', { year })}</h2>
 					<p class="text-sm text-base-content/70 m-0">{t('accounting.closing.intro')}</p>
 					{#if months}
-						<ul class="m-0 p-0 list-none flex flex-col divide-y divide-base-300 text-sm">
+						<ul class="plain-list">
 							{#each months.months ?? [] as m (m.month)}
 								{@const issues = closeWarnings(m)}
 								<li class="py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
 									<span class="font-medium w-40">{formatMonth(m.month ?? '')}</span>
 									<span class="flex-1 min-w-48 text-base-content/80">
 										{#if m.isClosed}
-											<span class="badge badge-success badge-sm mr-1">{t('accounting.reports.closed')}</span>
 											{m.closedByName
 												? t('accounting.closing.closedBy', { name: m.closedByName, date: formatDate(m.closedAt ?? '') })
 												: t('accounting.closing.closedAt', { date: formatDate(m.closedAt ?? '') })}
 										{:else if !m.hasEnded}
 											<span class="text-base-content/70">{t('accounting.closing.notEnded')}</span>
 										{:else if issues.length}
-											<span class="badge badge-warning badge-sm mr-1">{t('accounting.closing.openState')}</span>{issues.join(' · ')}
+											<span class="text-warning">{issues.join(' · ')}</span>
 										{:else}
-											<span class="badge badge-ghost badge-sm mr-1">{t('accounting.closing.openState')}</span>{t('accounting.closing.ready')}
+											{t('accounting.closing.ready')}
 										{/if}
 									</span>
 									{#if m.hasEnded && !m.isClosed}
-										<button type="button" class="btn btn-primary btn-xs" disabled={busy}
+										<button type="button" class="btn btn-sm" disabled={busy}
 											onclick={() => closeMonth(m.month!, m.failureEntryCount, m.pendingRequestCount)}
 											aria-label={`${t('accounting.closing.close')}: ${formatMonth(m.month ?? '')}`}>{t('accounting.closing.close')}</button>
 									{/if}
@@ -304,9 +303,9 @@
 				<ClosedPeriodsPanel {orgSlug} timeZone={org?.timeZone} statuses={months?.months ?? []} onchanged={() => load('closing')} />
 			{/key}
 		{:else}
-			<section class="card bg-base-100 border border-base-300 mt-4" aria-labelledby="acct-vacation" data-testid="accounting-vacation">
-				<div class="card-body p-4 sm:p-5 gap-3">
-					<h2 id="acct-vacation" class="text-base font-semibold m-0">{t('accounting.vacation.heading', { year })}</h2>
+			<section class="mt-6" aria-labelledby="acct-vacation" data-testid="accounting-vacation">
+				<div class="grid grid-cols-[minmax(0,1fr)] gap-3">
+					<h2 id="acct-vacation" class="m-0 text-lg font-semibold">{t('accounting.vacation.heading', { year })}</h2>
 					{#if vacation}
 						{#if (vacation.members ?? []).length === 0}
 							<EmptyState text={t('accounting.empty')} />

@@ -13,7 +13,6 @@ import { en as orgHome } from './messages/orgHome/en';
 import { en as schedule } from './messages/schedule/en';
 import { en as memberList } from './messages/memberList/en';
 import { en as memberDetail } from './messages/memberDetail/en';
-import { en as timeOverview } from './messages/timeOverview/en';
 import { en as groups } from './messages/groups/en';
 import { en as holidays } from './messages/holidays/en';
 import { en as orgSettings } from './messages/orgSettings/en';
@@ -50,7 +49,6 @@ export const en: Dictionary = {
 	schedule,
 	memberList,
 	memberDetail,
-	timeOverview,
 	groups,
 	holidays,
 	orgSettings,

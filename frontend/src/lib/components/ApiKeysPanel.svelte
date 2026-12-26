@@ -1,10 +1,12 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	/**
 	 * Admin panel for the organization's terminals (e.g. an RFID scanner): API keys (the
 	 * plaintext key is shown once, right after creation; the key's name is the terminal name),
 	 * whether the terminal is online, card setup mode, unknown scanned cards to assign, and the punch protocol. A key can only punch members
 	 * in/out by card via POST /api/v1/terminal/punch (docs/TERMINAL.md).
 	 */
+	import type { Snippet } from 'svelte';
 	import { apiKeysApi } from '$lib/apiClient';
 	import { t } from '$lib/i18n';
 	import { extractErrorMessage } from '$lib/utils/errorHandler';
@@ -16,7 +18,8 @@
 	import UnknownCards from './terminal/UnknownCards.svelte';
 	import PunchLog from './terminal/PunchLog.svelte';
 
-	let { orgSlug, members = [] }: { orgSlug: string; members?: OrganizationMemberResponse[] } = $props();
+	/** `children`: more lines at the end */
+	let { orgSlug, members = [], children }: { orgSlug: string; members?: OrganizationMemberResponse[]; children?: Snippet } = $props();
 
 	let keys = $state<ApiKeyResponse[]>([]);
 	let loading = $state(true);
@@ -165,19 +168,10 @@
 	}
 </script>
 
-<section class="mt-2">
-	<h2 class="text-xl font-bold text-base-content mb-1">{t('orgSettings.apiKeys.title')}</h2>
-	<p class="text-sm text-base-content/70 mb-1">{t('orgSettings.apiKeys.intro')}</p>
-	<p class="text-xs text-base-content/70 mb-4 flex flex-wrap gap-x-3 gap-y-1">
-		<span>{t('orgSettings.apiKeys.endpoint')}: <code class="break-all">POST /api/v1/terminal/punch</code></span>
-		<span>{t('orgSettings.apiKeys.header')}: <code>X-Api-Key</code></span>
-		<span>{t('orgSettings.apiKeys.field')}: <code>badgeId</code></span>
-	</p>
-
+<section>
 	{#if error}
 		<div class="alert alert-error mb-3 text-sm" role="alert">{error}</div>
 	{/if}
-
 	{#if createdKey}
 		<div class="alert alert-success mb-3 flex-col items-start gap-2 text-sm">
 			<span class="font-semibold">{t('orgSettings.apiKeys.copyNow')}</span>
@@ -189,63 +183,51 @@
 		</div>
 	{/if}
 
-	<div class="card bg-base-100 border border-base-300">
-		<div class="card-body p-4 gap-3">
-			<form onsubmit={create} class="flex gap-2 flex-wrap">
-				<label for="{fieldId}-name" class="sr-only">{t('orgSettings.apiKeys.keyName')}</label>
-				<input id="{fieldId}-name" class="input input-sm flex-1 min-w-[12rem]" placeholder={t('orgSettings.apiKeys.namePlaceholder')} maxlength="100" bind:value={newName} disabled={creating} />
-				<button type="submit" class="btn btn-primary btn-sm" disabled={creating || !newName.trim()}>{creating ? t('common.creating') : t('orgSettings.apiKeys.create')}</button>
-			</form>
-
 			{#if loading}
 				<span class="loading loading-spinner loading-sm" aria-label={t('common.loading')}></span>
 			{:else if keys.length === 0}
 				<p class="text-sm text-base-content/70">{t('orgSettings.apiKeys.empty')}</p>
 			{:else}
-				<ul class="divide-y divide-base-300">
+				<ul class="plain-list">
 					{#each keys as key (key.id)}
-						<li class="flex items-center justify-between gap-x-3 gap-y-1 py-2 flex-wrap" data-testid="terminal-row">
+						<li class="flex items-center justify-between gap-x-3 gap-y-1 py-3 flex-wrap" data-testid="terminal-row">
 							<div class="min-w-[12rem] flex-1">
 								{#if renamingId === key.id}
 									<form class="flex gap-2 flex-wrap" onsubmit={saveRename}>
 										<label for="{fieldId}-rename-{key.id}" class="sr-only">{t('orgSettings.apiKeys.keyName')}</label>
 										<input id="{fieldId}-rename-{key.id}" class="input input-xs flex-1 min-w-[10rem]" maxlength="100" bind:value={renameValue} disabled={renameSaving} />
 										<button type="submit" class="btn btn-primary btn-xs" disabled={renameSaving || !renameValue.trim()}>{renameSaving ? t('common.saving') : t('common.save')}</button>
-										<button type="button" class="btn btn-ghost btn-xs" onclick={() => (renamingId = null)} disabled={renameSaving}>{t('common.cancel')}</button>
+										<button type="button" class="btn btn-ghost btn-sm" onclick={() => (renamingId = null)} disabled={renameSaving}>{t('common.cancel')}</button>
 									</form>
 								{:else}
-									<div class="text-sm font-medium break-words">
+									<div class="font-semibold break-words">
 										{key.name}
-										<span class="badge badge-sm ml-1 {key.isOnline ? 'badge-success' : 'badge-ghost'}">{key.isOnline ? t('orgSettings.cardSetup.online') : t('orgSettings.cardSetup.offline')}</span>
+										<span class="font-normal {key.isOnline ? 'text-success' : 'text-base-content/70'}">{' · '}{key.isOnline ? t('orgSettings.cardSetup.online') : t('orgSettings.cardSetup.offline')}</span>
 									</div>
 								{/if}
-								<div class="text-xs text-base-content/70">
-									<code>{key.keyPrefix}…</code> · {t('orgSettings.apiKeys.createdAgo', { time: formatTimeAgo(key.createdAt) })} ·
-									{key.lastUsedAt ? t('orgSettings.apiKeys.lastUsed', { time: formatTimeAgo(key.lastUsedAt) }) : t('orgSettings.apiKeys.neverUsed')}
+								<div class="text-sm text-base-content/70">
+																		{key.lastUsedAt ? t('orgSettings.apiKeys.lastUsed', { time: formatTimeAgo(key.lastUsedAt) }) : t('orgSettings.apiKeys.neverUsed')}
 									{#if !key.isOnline && key.lastSeenAt}· {t('orgSettings.cardSetup.lastSeen', { time: formatTimeAgo(key.lastSeenAt) })}{/if}
 								</div>
 							</div>
 							<div class="flex flex-wrap gap-1">
 								{#if key.id !== setupId || !setupKey}
 									<button
-										class="btn btn-xs shrink-0"
+										class="btn btn-sm shrink-0"
 										disabled={startingId != null || (!key.isOnline && !key.cardSetupActive)}
 										title={key.isOnline || key.cardSetupActive ? undefined : t('orgSettings.cardSetup.needsOnline')}
 										onclick={() => startSetup(key)}>{key.cardSetupActive ? t('orgSettings.cardSetup.open') : t('orgSettings.cardSetup.start')}</button
 									>
 								{/if}
 								{#if renamingId !== key.id}
-									<button class="btn btn-ghost btn-xs shrink-0" onclick={() => startRename(key)}>{t('orgSettings.apiKeys.rename')}</button>
+									<button class="btn btn-ghost btn-sm shrink-0" onclick={() => startRename(key)}>{t('orgSettings.apiKeys.rename')}</button>
 								{/if}
-								<button class="btn btn-ghost btn-xs text-error shrink-0" disabled={revokingId === key.id} onclick={() => revoke(key)}>{revokingId === key.id ? t('orgSettings.apiKeys.revoking') : t('orgSettings.apiKeys.revoke')}</button>
+								<button class="btn btn-ghost btn-sm text-error shrink-0" disabled={revokingId === key.id} onclick={() => revoke(key)}>{revokingId === key.id ? t('orgSettings.apiKeys.revoking') : t('orgSettings.apiKeys.revoke')}</button>
 							</div>
 						</li>
 					{/each}
 				</ul>
 			{/if}
-		</div>
-	</div>
-
 	{#if setupKey}
 		{#key setupKey.id}
 			<CardSetup {orgSlug} terminal={setupKey} {members} onassigned={() => unknownCards?.load()} onchanged={setupChanged} onclose={() => (setupId = null)} />
@@ -253,5 +235,25 @@
 	{/if}
 
 	<UnknownCards bind:this={unknownCards} {orgSlug} {members} onassigned={() => punchLog?.load()} />
-	<PunchLog bind:this={punchLog} {orgSlug} />
+
+	<div class="line-group wide">
+		<UnfoldLine id="new-terminal" title={t('orgSettings.apiKeys.newTerminal')} value={t('orgSettings.apiKeys.newValue')}>
+			<p class="line-hint">{t('orgSettings.apiKeys.intro')}</p>
+			<form onsubmit={create} class="flex gap-2 flex-wrap">
+				<label for="{fieldId}-name" class="sr-only">{t('orgSettings.apiKeys.keyName')}</label>
+				<input id="{fieldId}-name" class="input flex-1 min-w-[12rem]" placeholder={t('orgSettings.apiKeys.namePlaceholder')} maxlength="100" bind:value={newName} disabled={creating} />
+				<button type="submit" class="btn btn-primary" disabled={creating || !newName.trim()}>{creating ? t('common.creating') : t('orgSettings.apiKeys.create')}</button>
+			</form>
+
+			<p class="mt-4 mb-0 flex flex-wrap gap-x-4 gap-y-1 text-sm text-base-content/70">
+				<span>{t('orgSettings.apiKeys.endpoint')}: <code class="break-all">POST /api/v1/terminal/punch</code></span>
+				<span>{t('orgSettings.apiKeys.header')}: <code>X-Api-Key</code></span>
+				<span>{t('orgSettings.apiKeys.field')}: <code>badgeId</code></span>
+			</p>
+		</UnfoldLine>
+		<UnfoldLine id="punches" title={t('orgSettings.terminal.punchesTitle')} value={t('orgSettings.terminal.punchesValue')}>
+			<PunchLog bind:this={punchLog} {orgSlug} />
+		</UnfoldLine>
+		{@render children?.()}
+	</div>
 </section>

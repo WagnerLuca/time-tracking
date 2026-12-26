@@ -64,6 +64,8 @@ export const de = {
 		unclear: 'Bundesland unklar: die Gruppen nennen verschiedene, es gilt das der Organisation.'
 	},
 	company: {
+		value: { one: '1 Tag in {year}', other: '{count} Tage in {year}' },
+		noneYet: 'keine',
 		title: 'Betriebsfeiertage',
 		intro: 'Eigene freie Tage der Firma, z. B. Heiligabend und Silvester als halbe Tage – für alle oder eine Gruppe (mit ihren Untergruppen).',
 		scope: 'Gilt für',
@@ -78,6 +80,7 @@ export const de = {
 		failed: 'Die Ausnahmen konnten nicht gespeichert werden.'
 	},
 	leave: {
+		none: 'keiner',
 		title: 'Betriebsurlaub',
 		intro: 'Vorgegebener Urlaub für alle oder eine Gruppe: er wird an jedem Arbeitstag der Mitglieder als Urlaub eingetragen und vom Urlaubskonto abgezogen, notfalls ins Minus. Ein Krankheitstag ersetzt ihn.',
 		add: '+ Betriebsurlaub',

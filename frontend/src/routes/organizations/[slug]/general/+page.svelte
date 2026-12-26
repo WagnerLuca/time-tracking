@@ -1,4 +1,5 @@
 <script lang="ts">
+	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -117,20 +118,21 @@
 	<title>{t('common.pageTitle', { page: `${t('orgHome.general.title')} – ${org?.name ?? t('orgHome.fallbackName')}` })}</title>
 </svelte:head>
 
-<div class="max-w-5xl mx-auto sm:px-6 pb-6">
+<div class="mx-auto max-w-3xl pb-6">
 	{#if error}
 		<div class="alert alert-error" role="alert">{error}</div>
 	{:else if !org}
 		<Skeleton />
 	{:else}
-		<h1 class="text-2xl font-bold text-base-content mb-1">{t('orgHome.general.title')}</h1>
-		<p class="text-sm text-base-content/70 mt-0 mb-5">{t('orgHome.general.intro')}</p>
-
-		<form onsubmit={save} novalidate class="flex flex-col gap-6 max-w-2xl">
+		<h1 class="m-0 text-2xl font-bold">{t('orgHome.general.title')}</h1>
+		{#snippet saveButton()}
 			{#if saveError}<div class="alert alert-error text-sm" role="alert">{saveError}</div>{/if}
+			<div><button type="submit" class="btn btn-primary max-sm:w-full" disabled={saving}>{saving ? t('common.saving') : t('common.saveChanges')}</button></div>
+		{/snippet}
 
-			<section class="card bg-base-100 border border-base-300 p-4 sm:p-5 flex flex-col gap-4" aria-labelledby="general-profile">
-				<h2 id="general-profile" class="text-base font-semibold m-0">{t('orgHome.general.profile')}</h2>
+		<div class="line-group mt-3!">
+		<UnfoldLine id="profile" title={t('orgHome.general.profile')} value={org.name ?? ''}>
+			<form onsubmit={save} novalidate class="flex max-w-xl flex-col gap-4">
 				<div>
 					<label for="org-name" class="label text-sm font-medium text-base-content/80">{t('orgHome.edit.name')}</label>
 					<input id="org-name" type="text" class="input w-full" class:input-error={nameError} aria-invalid={!!nameError} aria-describedby={nameError ? 'org-name-error' : undefined} bind:value={name} disabled={saving} />
@@ -149,13 +151,12 @@
 					<label for="org-website" class="label text-sm font-medium text-base-content/80">{t('orgHome.edit.website')}</label>
 					<input id="org-website" type="url" class="input w-full" placeholder="https://" bind:value={website} disabled={saving} />
 				</div>
-			</section>
-
-			<section class="card bg-base-100 border border-base-300 p-4 sm:p-5 flex flex-col gap-4" aria-labelledby="general-time">
-				<div>
-					<h2 id="general-time" class="text-base font-semibold m-0">{t('orgHome.general.time')}</h2>
-					<p class="text-sm text-base-content/70 mt-1 mb-0">{t('orgHome.general.timeIntro')}</p>
-				</div>
+				{@render saveButton()}
+			</form>
+		</UnfoldLine>
+		<UnfoldLine id="time" title={t('orgHome.general.time')} value={t('orgHome.general.timeValue', { zone: org.timeZone ?? '', time: org.businessDayEnd ?? '00:00' })}>
+			<form onsubmit={save} novalidate class="flex max-w-xl flex-col gap-4">
+				<p class="line-hint m-0!">{t('orgHome.general.timeIntro')}</p>
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<div class="min-w-0">
 						<label for="org-timezone" class="label text-sm font-medium text-base-content/80">{t('orgSettings.businessDayEnd.timeZone')}</label>
@@ -169,22 +170,13 @@
 					</div>
 				</div>
 				<p id="org-day-end-hint" class="text-xs text-base-content/70 m-0">{t('orgSettings.businessDayEnd.description')}</p>
-			</section>
-
-			<div>
-				<button type="submit" class="btn btn-primary max-sm:w-full" disabled={saving}>{saving ? t('common.saving') : t('common.saveChanges')}</button>
-			</div>
-		</form>
-
-		<section class="card bg-base-100 border border-base-300 p-4 sm:p-5 flex flex-col gap-2 mt-8 max-w-2xl" aria-labelledby="closed-periods-moved">
-			<h2 id="closed-periods-moved" class="text-base font-semibold m-0">{t('closedPeriods.title')}</h2>
-			<p class="text-sm text-base-content/70 m-0">{t('closedPeriods.moved')}</p>
-			<a class="btn btn-sm self-start" href="/organizations/{orgSlug}/accounting?tab=closing">{t('closedPeriods.movedLink')}</a>
-		</section>
-
-		<section class="card border border-error/50 bg-error/5 p-4 sm:p-5 mt-8 max-w-2xl" aria-labelledby="general-danger" data-testid="danger-zone">
-			<h2 id="general-danger" class="text-base font-semibold text-error m-0">{t('orgHome.general.danger')}</h2>
-			<p class="text-sm text-base-content/80 mt-1">{t('orgHome.general.deleteIntro')}</p>
+				{#if nameError || slugError}<p class="m-0 text-sm text-error">{nameError || slugError}</p>{/if}
+				{@render saveButton()}
+			</form>
+		</UnfoldLine>
+		<UnfoldLine id="danger" title={t('orgHome.delete.confirm')} value={t('orgHome.general.deleteValue')}>
+			<div data-testid="danger-zone">
+			<p class="line-hint">{t('orgHome.general.deleteIntro')}</p>
 			{#if isOwner}
 				<form onsubmit={deleteOrg} novalidate class="flex flex-col gap-2 mt-2">
 					<label for="org-confirm-name" class="text-sm font-medium text-base-content/80">{t('orgHome.general.typeName', { name: org.name ?? '' })}</label>
@@ -196,6 +188,8 @@
 			{:else}
 				<p class="text-sm text-base-content/70 m-0">{t('orgHome.general.ownerOnly')}</p>
 			{/if}
-		</section>
+			</div>
+		</UnfoldLine>
+		</div>
 	{/if}
 </div>

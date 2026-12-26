@@ -105,7 +105,7 @@
 	<h1 class="sr-only">{t('nav.team')}</h1>
 	<div class="mb-7 flex flex-wrap items-center justify-between gap-3">
 		{#if slug}<TeamTabs {slug} />{/if}
-		{#if isAdmin}<a href="/organizations/{slug}/members" class="btn">{t('team.invite')}</a>{/if}
+		{#if isAdmin}<a href="/organizations/{slug}/members#invite" class="btn">{t('team.invite')}</a>{/if}
 	</div>
 
 	{#if error}

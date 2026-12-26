@@ -11,13 +11,12 @@ export const en: typeof de = {
 	welcome: {
 		title: 'Get started with an organization',
 		text: 'Time entries, work schedules, absences and reports belong to an organization – your company, team or club. Create your own or join an existing one.',
-		createTitle: 'Create an organization',
-		createText: 'You become its owner and can invite members and configure rules.',
 		create: 'Create organization'
 	},
 	mine: 'My organizations',
 	others: 'Other organizations',
 	join: {
+		value: 'by its short address',
 		title: 'Join an organization',
 		text: "Enter the organization's ID (the part after /organizations/ in its link). Depending on its settings an admin may have to approve.",
 		label: 'Organization ID',

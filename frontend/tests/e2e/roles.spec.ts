@@ -55,7 +55,7 @@ test('member: clock by keyboard, forgotten day, team, own company, requests, pho
 	await openFromMenu(page, 'Meine Firma');
 	await page.getByTestId('line-my-rules').getByRole('button').first().click();
 	await page.getByRole('link', { name: 'Alle Regeln der Firma' }).click();
-	await expect(page.getByTestId('applied-editPastEntriesMode')).toContainText('Für dich gilt:');
+	await expect(page.getByTestId('applied-editPastEntriesMode')).toContainText(/Erlaubt|Genehmigung erforderlich|Deaktiviert/);
 
 	await openFromMenu(page, /Anfragen/);
 	await expect(page.getByRole('heading', { name: 'Anfragen & Hinweise' })).toBeVisible();
@@ -121,10 +121,10 @@ test('admin: every part of the company in one place, usual rules changed on the 
 		await page.getByRole('link', { name: 'Mueller Software GmbH' }).click(); // back to the lines
 		await expect(page.getByTestId('company-settings')).toBeVisible();
 	};
-	await visit('people', () => expect(page.getByRole('heading', { name: 'Mitglieder einladen' })).toBeVisible());
+	await visit('people', () => expect(page.getByTestId('line-invite')).toBeVisible());
 	await visit('groups', () => expect(page.getByTestId('group-node').first()).toBeVisible());
-	await visit('terminals', () => expect(page.getByPlaceholder('Name, z. B. Scanner Eingang')).toBeVisible());
-	await visit('export', () => expect(page.getByText('Lohnabrechnung (alle Mitglieder)')).toBeVisible());
+	await visit('terminals', () => expect(page.getByTestId('line-new-terminal')).toBeVisible());
+	await visit('export', () => expect(page.getByTestId('line-payroll')).toBeVisible());
 	await visit('general', () => expect(page.getByRole('heading', { name: 'Allgemein' })).toBeVisible());
 
 	// Rare settings are one step further

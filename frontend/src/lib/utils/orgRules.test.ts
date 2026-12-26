@@ -15,7 +15,6 @@ import {
 	joinPolicyOptions,
 	parseRuleMode,
 	ruleMode,
-	ruleModeButtonClass,
 	ruleModeLabel,
 	ruleModeOptions,
 	settingTopics,
@@ -110,27 +109,21 @@ describe('orgRules', () => {
 		expect(parseRuleMode('bogus')).toBe(2);
 	});
 
-	it('ruleModeLabel / joinPolicyLabel / ruleModeButtonClass, unknown → Allowed', () => {
+	it('ruleModeLabel / joinPolicyLabel, unknown → Allowed', () => {
 		expect(MODES.map(ruleModeLabel)).toEqual(['Deaktiviert', 'Genehmigung erforderlich', 'Erlaubt']);
 		expect(ruleModeLabel(undefined)).toBe('Erlaubt');
 		expect(MODES.map(joinPolicyLabel)).toEqual(['Nur durch Admins', 'Genehmigung erforderlich', 'Offen']);
 		expect(joinPolicyLabel(null)).toBe('Offen');
-		expect(MODES.map(ruleModeButtonClass)).toEqual(['btn-neutral', 'btn-warning', 'btn-success']);
-		expect(ruleModeButtonClass(null)).toBe('btn-success');
 	});
 
-	it('option sets have values 0..2 with matching classes, inherit is prepended', () => {
+	it('option sets have values 0..2 inherit is prepended', () => {
 		for (const options of [ruleModeOptions(), joinPolicyOptions()]) {
-			expect(options.map((o) => [o.value, o.activeClass])).toEqual([
-				[0, 'btn-neutral'],
-				[1, 'btn-warning'],
-				[2, 'btn-success']
-			]);
+			expect(options.map((o) => o.value)).toEqual([0, 1, 2]);
 			expect(options.every((o) => o.label && o.hint)).toBe(true);
 		}
 		const options = withInherit(ruleModeOptions());
 		expect(options.map((o) => o.value)).toEqual([null, 0, 1, 2]);
-		expect(options[0]).toMatchObject({ label: 'Erben', activeClass: 'btn-info' });
+		expect(options[0]).toMatchObject({ label: 'Erben' });
 	});
 
 	it('labels follow the current UI language (functions, not constants)', () => {
@@ -156,10 +149,10 @@ describe('orgRules', () => {
 	it('says what applies to the caller, group overrides first', () => {
 		locale.set('de');
 		const org = { editPastEntriesMode: 'RequiresApproval', autoPauseEnabled: true, joinPolicy: 'Disabled', csvImportMode: 'Allowed' } as never;
-		expect(appliedSetting('editPastEntriesMode', { editPastEntriesMode: 'Allowed' }, org)).toEqual({ label: ruleModeLabel('Allowed'), badge: 'badge-success', fromGroup: true });
+		expect(appliedSetting('editPastEntriesMode', { editPastEntriesMode: 'Allowed' }, org)).toEqual({ label: ruleModeLabel('Allowed'), fromGroup: true });
 		expect(appliedSetting('csvImportMode', null, org)).toMatchObject({ label: ruleModeLabel('Allowed'), fromGroup: false });
-		expect(appliedSetting('autoPauseEnabled', null, org)).toMatchObject({ badge: 'badge-success', fromGroup: false });
-		expect(appliedSetting('require2fa', null, org).badge).toBe('badge-ghost');
+		expect(appliedSetting('autoPauseEnabled', null, org)).toEqual({ label: 'An', fromGroup: false });
+		expect(appliedSetting('require2fa', null, org).label).toBe('Aus');
 		expect(appliedSetting('joinPolicy', null, org).label).toBe(joinPolicyLabel('Disabled'));
 	});
 });

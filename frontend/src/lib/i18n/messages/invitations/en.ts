@@ -1,8 +1,10 @@
 import type { de } from './de';
 
 export const en: typeof de = {
-	title: 'Invite members',
+	title: 'Invite',
 	intro: 'The person gets an email with a link. They join once they sign in or register with exactly this address and open the link.',
+	open: { one: '1 invitation open', other: '{count} invitations open' },
+	byMail: 'by email',
 	email: 'Email address',
 	emailInvalid: 'Please enter a valid email address.',
 	role: 'Role',

@@ -12,7 +12,6 @@ import { de as orgHome } from './messages/orgHome/de';
 import { de as schedule } from './messages/schedule/de';
 import { de as memberList } from './messages/memberList/de';
 import { de as memberDetail } from './messages/memberDetail/de';
-import { de as timeOverview } from './messages/timeOverview/de';
 import { de as groups } from './messages/groups/de';
 import { de as holidays } from './messages/holidays/de';
 import { de as orgSettings } from './messages/orgSettings/de';
@@ -49,7 +48,6 @@ export const de = {
 	schedule,
 	memberList,
 	memberDetail,
-	timeOverview,
 	groups,
 	holidays,
 	orgSettings,

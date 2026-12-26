@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { getOrgDetail } from '$lib/stores/orgDetail';
-	import { tick, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
@@ -12,10 +12,10 @@
 	import { extractErrorMessage, getErrorStatus } from '$lib/utils/errorHandler';
 	import {
 		isOrgAdmin, parseRuleMode, ruleModeLabel,
-		settingTopics, appliedSetting, type TopicSetting,
+		settingTopics, appliedSetting, joinPolicyLabel, type TopicSetting,
 		ruleModeOptions, joinPolicyOptions
 	} from '$lib/utils/orgRules';
-	import { previewSentence, type VisibilityKind } from '$lib/utils/visibility';
+	import { presetOf, previewSentence, type VisibilityKind } from '$lib/utils/visibility';
 	import ModeSelector from '$lib/components/ModeSelector.svelte';
 	import RuleHistory from '$lib/components/RuleHistory.svelte';
 	import UnfoldLine from '$lib/components/UnfoldLine.svelte';
@@ -62,10 +62,7 @@
 	// What applies to the caller (group overrides), for the member view
 	let perms = $state<EffectivePermissionsResponse | null>(null);
 
-	/** Topics of the page; "visibility" and "groups" are admin sections of their own. */
-	type TopicId = 'time' | 'schedule' | 'absences' | 'access' | 'visibility' | 'groups';
 	let topics = $derived(settingTopics());
-	let topicIds = $derived<TopicId[]>([...topics.map((tp) => tp.id), 'visibility', ...(canEdit ? (['groups'] as const) : [])]);
 
 	const orgSlug = $derived(page.params.slug ?? '');
 
@@ -94,9 +91,6 @@
 		} finally {
 			loading = false;
 		}
-		// The company page links to one topic; it only exists now
-		await tick();
-		if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' });
 	}
 
 	/** Refreshes the settings in place (no page spinner); returns false when that failed. */
@@ -298,6 +292,17 @@
 		return list.length ? t('orgSettings.topics.overrides', { list: list.join(', ') }) : '';
 	}
 
+	/** What a line says about its setting. */
+	function settingValue(ts: TopicSetting): string {
+		const value = (org as Record<string, any>)[ts.key];
+		if (ts.toggle) return value ? t('format.on') : t('format.off');
+		return ts.key === 'joinPolicy' ? joinPolicyLabel(value) : ruleModeLabel(value);
+	}
+	let pauseRules = $derived(org?.pauseRules ? [...org.pauseRules].sort((a, b) => (a.minHours ?? 0) - (b.minHours ?? 0)) : []);
+	const rulesValue = $derived(pauseRules.map((r) => t('orgSettings.pause.short', { hours: formatNumber(r.minHours ?? 0), minutes: r.pauseMinutes ?? 0 })).join(', '));
+	/** Groups that set at least one rule or right themselves. */
+	const deviating = $derived(permGroups.filter((c) => [...MATRIX_RULE_KEYS, ...MATRIX_CAPABILITY_KEYS].some((key) => (c.perms as Record<string, any>)[key] != null)));
+
 	/** Saves one setting, then refreshes the page's copy of the org. */
 	async function saveSettings(patch: UpdateOrganizationSettingsRequest, failMessage = t('orgSettings.settingFailed')) {
 		if (!org) return;
@@ -370,8 +375,6 @@
 		}
 		saveSettings({ coreHoursToleranceMinutes: val }, t('orgSettings.coreHours.failed'));
 	}
-
-	let pauseRules = $derived(org?.pauseRules ? [...org.pauseRules].sort((a, b) => (a.minHours ?? 0) - (b.minHours ?? 0)) : []);
 
 	function ruleInvalid(minHours: number, pauseMinutes: number): string {
 		if (!(minHours > 0) || minHours > 24) return t('orgSettings.pause.invalidHours');
@@ -455,18 +458,11 @@
 	<title>{t('common.pageTitle', { page: org ? `${canEdit ? t('orgSettings.titleAdmin') : t('orgSettings.titleMember')} – ${org.name}` : t('orgSettings.titleAdmin') })}</title>
 </svelte:head>
 
-{#snippet settingInfo(label: string, description: string)}
-	<div class="min-w-0 flex-1 basis-60">
-		<div class="font-semibold text-base-content mb-0.5">{label}</div>
-		<div class="text-sm text-base-content/70 max-w-[400px]">{description}</div>
-	</div>
-{/snippet}
-
 {#snippet pauseRuleText(rule: PauseRuleResponse)}
 	<strong>&ge; {formatNumber(rule.minHours ?? 0)} h</strong> {t('orgSettings.pause.tracked')} &rarr; <strong>{t('orgSettings.pause.minutes', { value: rule.pauseMinutes ?? 0 })}</strong> {t('orgSettings.pause.deducted')}
 {/snippet}
 
-<div class="max-w-5xl mx-auto sm:px-6 pb-6">
+<div class="mx-auto max-w-3xl pb-6">
 	{#if loading}
 		<Skeleton lines={4} />
 	{:else if error}
@@ -477,72 +473,52 @@
 			{canEdit ? t('orgSettings.introAdmin') : t('orgSettings.introMember')}
 		</p>
 
-		<!-- Jump to a topic -->
-		<nav class="flex flex-wrap gap-2 mb-6" aria-label={t('orgSettings.topics.jump')}>
-			{#each topicIds as id (id)}
-				<a href="#topic-{id}" class="btn btn-outline btn-sm rounded-full">{t(`orgSettings.topics.${id}.title`)}</a>
-			{/each}
-		</nav>
-
 		<RuleHistory {orgSlug} recent />
 
-		{#snippet topicHeader(id: TopicId)}
-			<h2 id="topic-{id}" class="text-lg font-bold text-base-content m-0 scroll-mt-20">{t(`orgSettings.topics.${id}.title`)}</h2>
-			<p class="text-sm text-base-content/70 mt-0.5 mb-3">{t(`orgSettings.topics.${id}.intro`)}</p>
-		{/snippet}
-
 		{#if canEdit}
-			{#snippet adminRow(ts: TopicSetting)}
+			{#snippet control(ts: TopicSetting)}
 				{@const raw = (org as Record<string, any>)[ts.key]}
-				<div class="flex items-center justify-between gap-4 p-4 border-b border-base-200 last:border-b-0 flex-wrap">
-					<div class="min-w-0 flex-1 basis-60">
-						<div class="font-semibold text-base-content mb-0.5">{ts.label}</div>
-						<div class="text-sm text-base-content/70 max-w-[440px]">{ts.description}</div>
-						{#if groupOverrides(ts.key)}
-							<div class="text-xs text-base-content/70 mt-1" data-testid="group-overrides">{groupOverrides(ts.key)}</div>
-						{/if}
-					</div>
-					{#if ts.toggle}
+				<p class="line-hint">{ts.description}</p>
+				{#if ts.toggle}
+					<label class="flex min-h-12 items-center justify-between gap-4 py-1">
+						<span>{ts.label}</span>
 						<input
 							type="checkbox"
 							class="toggle toggle-primary shrink-0"
 							role="switch"
 							checked={!!raw}
 							aria-checked={!!raw}
-							aria-label={ts.label}
 							disabled={settingsSaving}
 							onchange={(e) => { e.currentTarget.checked = !!raw; toggleSetting(ts.key); }}
 						/>
-					{:else}
-						<ModeSelector
-							options={ts.key === 'joinPolicy' ? joinPolicyOptions() : ruleModeOptions()}
-							value={parseRuleMode(raw)}
-							onselect={(v) => setSetting(ts.key, v as number)}
-							disabled={settingsSaving}
-						/>
-					{/if}
-				</div>
+					</label>
+				{:else}
+					<ModeSelector
+						options={ts.key === 'joinPolicy' ? joinPolicyOptions() : ruleModeOptions()}
+						value={parseRuleMode(raw)}
+						onselect={(v) => setSetting(ts.key, v as number)}
+						disabled={settingsSaving}
+					/>
+				{/if}
+				{#if groupOverrides(ts.key)}
+					<p class="mt-2 mb-0 text-sm text-base-content/70" data-testid="group-overrides">{groupOverrides(ts.key)}</p>
+				{/if}
 			{/snippet}
 
 			{#each topics as topic (topic.id)}
-				<section class="mb-8" aria-labelledby="topic-{topic.id}">
-					{@render topicHeader(topic.id)}
-					<div class="bg-base-100 border border-base-300 rounded-xl overflow-hidden">
-						{#each topic.settings as ts (ts.key)}{@render adminRow(ts)}{/each}
-					</div>
+				<section class="line-group wide" aria-labelledby="topic-{topic.id}">
+					<h2 id="topic-{topic.id}">{t(`orgSettings.topics.${topic.id}.title`)}</h2>
+					{#each topic.settings.filter((ts) => ts.key !== 'autoPauseEnabled') as ts (ts.key)}
+						<UnfoldLine id={ts.key} title={ts.label} value={settingValue(ts)}>{@render control(ts)}</UnfoldLine>
+					{/each}
 					{#if topic.id === 'time'}
+				<UnfoldLine id="pauses" title={t('orgSettings.pause.line')} value={org.autoPauseEnabled ? rulesValue || t('format.on') : t('format.off')}>
+				{@render control(topic.settings.find((ts) => ts.key === 'autoPauseEnabled')!)}
 				<!-- Pause Rules -->
 				{#if org.autoPauseEnabled}
-					<div class="mt-4">
-						<div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
-							<h3 class="text-base font-bold text-base-content/70 m-0">{t('orgSettings.pause.title')}</h3>
-							<button class="btn btn-primary btn-sm" onclick={toggleAddRule} aria-expanded={showAddRule}>
-								{showAddRule ? t('common.cancel') : t('orgSettings.pause.add')}
-							</button>
-						</div>
-
+					<div class="mt-2">
 						{#if showAddRule}
-							<div class="bg-base-200/50 p-4 rounded-lg mb-4 border border-base-300">
+							<div class="my-3 rounded-box bg-base-200 p-4">
 								{#if addRuleError}
 									<div class="alert alert-error mb-4 text-sm" role="alert">{addRuleError}</div>
 								{/if}
@@ -567,9 +543,9 @@
 						{#if pauseRules.length === 0}
 							<p class="text-base-content/70">{t('orgSettings.pause.empty')}</p>
 						{:else}
-							<ul class="bg-base-100 border border-base-300 rounded-xl overflow-hidden">
+							<ul class="plain-list">
 								{#each pauseRules as rule (rule.id)}
-									<li class="flex items-center justify-between p-3 border-b border-base-200 last:border-b-0 flex-wrap gap-2">
+									<li class="flex flex-wrap items-center justify-between gap-2 py-2">
 										{#if editingRuleId === rule.id}
 											<form onsubmit={(e) => saveEditRule(e, rule.id!)} class="flex items-center gap-3 flex-wrap w-full" novalidate>
 												{#if editRuleError}
@@ -600,25 +576,27 @@
 									</li>
 								{/each}
 							</ul>
-							<p class="text-sm text-base-content/60 mt-2">{t('orgSettings.pause.capHint')}</p>
+							<p class="mt-2 mb-0 text-sm text-base-content/70">{t('orgSettings.pause.capHint')}</p>
 						{/if}
+						<button type="button" class="quiet-link" onclick={toggleAddRule} aria-expanded={showAddRule}>{showAddRule ? t('common.cancel') : t('orgSettings.pause.addSubmit')}</button>
 					</div>
 				{/if}
-				<!-- Core working hours (Kernarbeitszeit) -->
-				<div class="bg-base-200/50 rounded-lg p-4 mt-4 border border-base-300" data-testid="core-hours-settings">
-					<div class="flex items-center justify-between gap-4 flex-wrap">
-						{@render settingInfo(t('orgSettings.coreHours.label'), t('orgSettings.coreHours.description'))}
+				</UnfoldLine>
+				<UnfoldLine id="core-hours" title={t('orgSettings.coreHours.label')} value={org.coreHoursEnabled ? `${org.coreHoursStart} – ${org.coreHoursEnd}` : t('format.off')}>
+				<div data-testid="core-hours-settings">
+					<p class="line-hint">{t('orgSettings.coreHours.description')}</p>
+					<label class="flex min-h-12 items-center justify-between gap-4 py-1">
+						<span>{t('orgSettings.coreHours.label')}</span>
 						<input
 							type="checkbox"
 							class="toggle toggle-primary shrink-0"
 							role="switch"
 							checked={!!org.coreHoursEnabled}
 							aria-checked={!!org.coreHoursEnabled}
-							aria-label={t('orgSettings.coreHours.label')}
 							disabled={settingsSaving}
 							onchange={(e) => { e.currentTarget.checked = !!org?.coreHoursEnabled; toggleCoreHours(); }}
 						/>
-					</div>
+					</label>
 					<div class="flex items-center gap-2 flex-wrap mt-3 text-sm">
 						<label class="flex items-center gap-2">
 							<span class="text-base-content/70">{t('orgSettings.coreHours.from')}</span>
@@ -643,11 +621,10 @@
 				</div>
 
 
+				</UnfoldLine>
 					{:else if topic.id === 'absences'}
-				<!-- Default Vacation Days -->
-				<div class="bg-base-200/50 rounded-lg p-4 mt-4 border border-base-300">
-					<div class="flex items-center justify-between gap-4 flex-wrap">
-						{@render settingInfo(t('orgSettings.vacationDays.label'), t('orgSettings.vacationDays.description'))}
+				<UnfoldLine id="vacation-days" title={t('orgSettings.vacationDays.label')} value="{formatNumber(org.defaultVacationDays ?? 0)} {t('orgSettings.vacationDays.unit')}">
+					<p class="line-hint">{t('orgSettings.vacationDays.description')}</p>
 						<div class="flex items-center gap-2">
 							<input
 								id="default-vacation-days"
@@ -663,23 +640,12 @@
 							/>
 							<span class="text-sm text-base-content/70">{t('orgSettings.vacationDays.unit')}</span>
 						</div>
-					</div>
-				</div>
-
-				<VacationCarryOverSettings {org} disabled={settingsSaving} save={(patch) => saveSettings(patch)} />
-
-				<!-- Custom Absence Types -->
-				<div class="mt-6">
-					<div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
-						<div class="min-w-0 flex-1 basis-60">
-							<h3 class="text-base font-bold text-base-content/70 m-0">{t('orgSettings.absenceTypes.title')}</h3>
-							<p class="text-sm text-base-content/70 m-0">{t('orgSettings.absenceTypes.intro')}</p>
-						</div>
-						<button class="btn btn-primary btn-sm" onclick={toggleAddType} aria-expanded={showAddType}>
-							{showAddType ? t('common.cancel') : t('orgSettings.absenceTypes.add')}
-						</button>
-					</div>
-
+				</UnfoldLine>
+				<UnfoldLine id="carry-over" title={t('orgSettings.carryOver.label')} value={carryOverRuleText(org)}>
+					<VacationCarryOverSettings {org} disabled={settingsSaving} save={(patch) => saveSettings(patch)} />
+				</UnfoldLine>
+				<UnfoldLine id="absence-types" title={t('orgSettings.absenceTypes.title')} value={absenceTypes.length ? absenceTypes.map((at) => at.name).join(', ') : t('orgSettings.absenceTypes.none')}>
+					<p class="line-hint">{t('orgSettings.absenceTypes.intro')}</p>
 					{#if absenceTypesError}
 						<div class="alert alert-error mb-4 text-sm" role="alert">
 							<span>{absenceTypesError}</span>
@@ -688,7 +654,7 @@
 					{/if}
 
 					{#if showAddType}
-						<form onsubmit={addAbsenceType} class="bg-base-200/50 p-4 rounded-lg mb-4 border border-base-300 flex gap-3 items-end flex-wrap" novalidate>
+						<form onsubmit={addAbsenceType} class="my-3 flex flex-wrap items-end gap-3 rounded-box bg-base-200 p-4" novalidate>
 							{#if addTypeError}
 								<div class="alert alert-error text-sm w-full" role="alert">{addTypeError}</div>
 							{/if}
@@ -738,9 +704,9 @@
 							<p class="text-base-content/70">{t('orgSettings.absenceTypes.empty')}</p>
 						{/if}
 					{:else}
-						<ul class="bg-base-100 border border-base-300 rounded-xl overflow-hidden">
+						<ul class="plain-list">
 							{#each absenceTypes as at (at.id)}
-								<li class="flex items-center justify-between p-3 border-b border-base-200 last:border-b-0 flex-wrap gap-2">
+								<li class="flex flex-wrap items-center justify-between gap-2 py-2">
 									<div class="flex items-center gap-2 min-w-[160px]">
 										<span class="w-3 h-3 rounded-full shrink-0" style="background: {safeColor(at.color)}" aria-hidden="true"></span>
 										<span class="font-semibold text-sm">{at.name}</span>
@@ -748,7 +714,7 @@
 									</div>
 									<div class="flex items-center gap-2 flex-wrap">
 										<select
-											class="select select-xs"
+											class="select select-sm w-56"
 											value={parseCreditMode(at.creditMode)}
 											onchange={(e) => updateAbsenceType(at, { creditMode: parseInt(e.currentTarget.value) })}
 											disabled={typeSaving}
@@ -771,20 +737,19 @@
 							{/each}
 						</ul>
 					{/if}
-				</div>
-
-
+					<button type="button" class="quiet-link" onclick={toggleAddType} aria-expanded={showAddType}>{showAddType ? t('common.cancel') : t('orgSettings.absenceTypes.addSubmit')}</button>
+				</UnfoldLine>
 					{/if}
 				</section>
 			{/each}
 
-			<section class="mb-8" aria-labelledby="topic-visibility">
-				{@render topicHeader('visibility')}
-				<!-- Member visibility matrix -->
+			<section class="line-group wide" aria-labelledby="topic-visibility">
+				<h2 id="topic-visibility">{t('orgSettings.topics.visibility.title')}</h2>
+				<UnfoldLine id="visibility" title={t('company.visibility.label')} value={t(`company.visibility.options.${presetOf(org.visibility) ?? 'custom'}`)}>
 				<div data-testid="visibility-settings">
-										<p class="text-sm text-base-content/70 mb-3">{t('visibility.intro')}</p>
+					<p class="line-hint">{t('visibility.intro')}</p>
 					<VisibilityMatrix mode="org" org={org.visibility} disabled={settingsSaving} onorgchange={saveVisibility} />
-					<div class="mt-3 p-3 rounded-lg bg-base-200/50 border border-base-300 text-sm">
+					<div class="mt-4 rounded-box bg-base-200 p-4 text-sm">
 						{#if permGroups.length > 0}
 							<label class="flex items-center gap-2 flex-wrap mb-2">
 								<span class="text-base-content/70">{t('visibility.previewGroup')}</span>
@@ -802,19 +767,9 @@
 						<p class="m-0 mt-1 text-xs text-base-content/70">{t('visibility.preview.othersNote')}</p>
 					</div>
 				</div>
-
-
-			</section>
-
-			<section class="mb-8" aria-labelledby="topic-groups">
-				{@render topicHeader('groups')}
-				<!-- Unified Permissions Overview -->
-				<div class="mt-6">
-					<div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
-						<span></span>
-						<a href="/organizations/{orgSlug}/groups" class="btn btn-ghost btn-xs">{t('orgSettings.matrix.openGroups')}</a>
-					</div>
-					<p class="text-sm text-base-content/70 mb-3">
+				</UnfoldLine>
+				<UnfoldLine id="groups" title={t('orgSettings.topics.groups.title')} value={deviating.length ? deviating.map((c) => c.group.name).join(', ') : t('orgSettings.matrix.none')}>
+					<p class="line-hint">
 						{t('orgSettings.matrix.intro')} <span class="italic">{t('orgSettings.matrix.cycle')}</span>.
 					</p>
 					{#if permGroupsError}
@@ -826,14 +781,14 @@
 					{#if permGroupsLoading}
 						<p class="text-base-content/70 text-sm">{t('orgSettings.matrix.loadingGroups')}</p>
 					{:else}
-						<div class="overflow-x-auto bg-base-100 border border-base-300 rounded-xl">
+						<div class="overflow-x-auto">
 							<table class="table table-sm">
 								<thead>
 									<tr>
-										<th class="bg-base-200/50 text-xs">{t('orgSettings.matrix.permission')}</th>
-										<th class="bg-base-200/50 text-center text-xs">{t('orgSettings.matrix.organization')}</th>
+										<th class="text-xs">{t('orgSettings.matrix.permission')}</th>
+										<th class="text-center text-xs">{t('orgSettings.matrix.organization')}</th>
 										{#each permGroups as col (col.group.id)}
-											<th class="bg-base-200/50 text-center text-xs">
+											<th class="text-center text-xs">
 												<span class="inline-flex items-center gap-1.5">
 													<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: {safeColor(col.group.color)}" aria-hidden="true"></span>
 													{col.group.name}
@@ -843,13 +798,13 @@
 									</tr>
 								</thead>
 								<tbody>
-									<tr><td colspan={2 + permGroups.length} class="text-[10px] font-semibold uppercase tracking-wide text-base-content/70 bg-base-200/30 py-1">{t('orgSettings.matrix.rulesSection')}</td></tr>
+									<tr><td colspan={2 + permGroups.length} class="text-[10px] font-semibold uppercase tracking-wide text-base-content/70  py-1">{t('orgSettings.matrix.rulesSection')}</td></tr>
 									{#each matrixRuleRows as row (row.key)}
 										{@const orgBadge = matrixBadge((org as Record<string, any>)[row.key])}
 										<tr>
 											<td class="font-medium text-sm whitespace-nowrap">{row.label}</td>
 											<td class="text-center">
-												<button class="badge badge-sm cursor-pointer {orgBadge.cls}" title={t('orgSettings.matrix.orgCellTitle')} onclick={() => cycleOrgMatrixCell(row.key)} disabled={settingsSaving}>
+												<button class="badge badge-sm cursor-pointer whitespace-nowrap {orgBadge.cls}" title={t('orgSettings.matrix.orgCellTitle')} onclick={() => cycleOrgMatrixCell(row.key)} disabled={settingsSaving}>
 													{orgBadge.label}
 												</button>
 											</td>
@@ -857,11 +812,11 @@
 												{@const raw = (col.perms as Record<string, any>)[row.key]}
 												<td class="text-center">
 													{#if raw == null}
-														<button class="badge badge-sm badge-ghost cursor-pointer" title={t('orgSettings.matrix.inheritTitle')} onclick={() => cycleGroupMatrixCell(col, row.key)} disabled={permSaving}>
+														<button class="badge badge-sm badge-ghost cursor-pointer whitespace-nowrap" title={t('orgSettings.matrix.inheritTitle')} onclick={() => cycleGroupMatrixCell(col, row.key)} disabled={permSaving}>
 															↳ {orgBadge.label}
 														</button>
 													{:else}
-														<button class="badge badge-sm cursor-pointer {matrixBadge(raw).cls}" title={t('orgSettings.matrix.overrideTitle')} onclick={() => cycleGroupMatrixCell(col, row.key)} disabled={permSaving}>
+														<button class="badge badge-sm cursor-pointer whitespace-nowrap {matrixBadge(raw).cls}" title={t('orgSettings.matrix.overrideTitle')} onclick={() => cycleGroupMatrixCell(col, row.key)} disabled={permSaving}>
 															{matrixBadge(raw).label}
 														</button>
 													{/if}
@@ -870,7 +825,7 @@
 										</tr>
 									{/each}
 
-									<tr><td colspan={2 + permGroups.length} class="text-[10px] font-semibold uppercase tracking-wide text-base-content/70 bg-base-200/30 py-1">{t('orgSettings.matrix.capabilitiesSection')}</td></tr>
+									<tr><td colspan={2 + permGroups.length} class="text-[10px] font-semibold uppercase tracking-wide text-base-content/70  py-1">{t('orgSettings.matrix.capabilitiesSection')}</td></tr>
 									{#each matrixCapabilityRows as row (row.key)}
 										<tr>
 											<td class="font-medium text-sm whitespace-nowrap">{row.label}</td>
@@ -879,7 +834,7 @@
 												{@const enabled = (col.perms as Record<string, any>)[row.key] === true}
 												<td class="text-center">
 													<button
-														class="badge badge-sm cursor-pointer {enabled ? 'badge-success' : 'badge-ghost'}"
+														class="badge badge-sm cursor-pointer whitespace-nowrap {enabled ? 'badge-success' : 'badge-ghost'}"
 														title={t('orgSettings.matrix.capabilityTitle')}
 														aria-pressed={enabled}
 														onclick={() => toggleGroupCapability(col, row.key)}
@@ -898,66 +853,50 @@
 							<p class="text-base-content/70 text-sm mt-2">{t('orgSettings.matrix.noGroups')}</p>
 						{/if}
 					{/if}
-				</div>
-
-
+					<a href="/organizations/{orgSlug}/groups" class="quiet-link">{t('orgSettings.matrix.openGroups')}</a>
+				</UnfoldLine>
 			</section>
 		{:else}
 			<!-- ==================== Member: what applies to you ==================== -->
 			{#each topics as topic (topic.id)}
-				<section class="mb-8" aria-labelledby="topic-{topic.id}">
-					{@render topicHeader(topic.id)}
-					<ul class="m-0 p-0 list-none bg-base-100 border border-base-300 rounded-xl overflow-hidden">
-						{#each topic.settings as ts (ts.key)}
-							{@const applied = appliedSetting(ts.key, perms, org)}
-							<li class="flex items-center justify-between gap-4 p-4 border-b border-base-200 last:border-b-0 flex-wrap" data-testid="applied-{ts.key}">
-								<div class="min-w-0 flex-1 basis-60">
-									<div class="font-semibold text-base-content mb-0.5">{ts.label}</div>
-									<div class="text-sm text-base-content/70 max-w-[440px]">{ts.description}</div>
-								</div>
-								<div class="text-sm text-right">
-									<span class="text-base-content/70">{t('orgSettings.topics.appliesToYou')}</span>
-									<span class="badge {applied.badge}">{applied.label}</span>
-									{#if applied.fromGroup}<div class="text-xs text-base-content/70 mt-1">{t('orgSettings.topics.fromYourGroup')}</div>{/if}
-								</div>
-							</li>
-						{/each}
-						{#if topic.id === 'absences'}
-							<li class="flex items-center justify-between gap-4 p-4 border-b border-base-200 last:border-b-0 flex-wrap" data-testid="applied-carry-over">
-								<div class="min-w-0 flex-1 basis-60">
-									<div class="font-semibold text-base-content mb-0.5">{t('orgSettings.carryOver.label')}</div>
-									<div class="text-sm text-base-content/70 max-w-[440px]">{t(`orgSettings.carryOver.modeHints.${org.vacationCarryOverMode === 'None' || org.vacationCarryOverMode === 'Unlimited' ? org.vacationCarryOverMode : 'UntilDate'}`)}</div>
-								</div>
-								<div class="text-sm text-right">
-									<span class="text-base-content/70">{t('orgSettings.topics.appliesToYou')}</span>
-									<span class="badge badge-ghost">{carryOverRuleText(org)}</span>
-								</div>
-							</li>
-						{/if}
-					</ul>
+				<section class="line-group wide" aria-labelledby="topic-{topic.id}">
+					<h2 id="topic-{topic.id}">{t(`orgSettings.topics.${topic.id}.title`)}</h2>
+					{#each topic.settings as ts (ts.key)}
+						{@const applied = appliedSetting(ts.key, perms, org)}
+						<div data-testid="applied-{ts.key}">
+							<UnfoldLine id={ts.key} title={ts.label} value={applied.label}>
+								<p class="line-hint">{ts.description}</p>
+								{#if applied.fromGroup}<p class="line-hint">{t('orgSettings.topics.fromYourGroup')}</p>{/if}
+								{#if ts.key === 'autoPauseEnabled' && org.autoPauseEnabled}
+									{#if pauseRules.length === 0}
+										<p class="m-0 text-base-content/70">{t('orgSettings.pause.emptyMember')}</p>
+									{:else}
+										<ul class="plain-list">{#each pauseRules as rule (rule.id)}<li class="py-2">{@render pauseRuleText(rule)}</li>{/each}</ul>
+										<p class="mt-2 mb-0 text-sm text-base-content/70">{t('orgSettings.pause.capHint')}</p>
+									{/if}
+								{/if}
+							</UnfoldLine>
+						</div>
+					{/each}
+					{#if topic.id === 'absences'}
+						<div data-testid="applied-carry-over">
+							<UnfoldLine id="carry-over" title={t('orgSettings.carryOver.label')} value={carryOverRuleText(org)}>
+								<p class="line-hint">{t(`orgSettings.carryOver.modeHints.${org.vacationCarryOverMode === 'None' || org.vacationCarryOverMode === 'Unlimited' ? org.vacationCarryOverMode : 'UntilDate'}`)}</p>
+							</UnfoldLine>
+						</div>
+					{/if}
 				</section>
 			{/each}
-			<section class="mb-8" aria-labelledby="topic-visibility">
-				{@render topicHeader('visibility')}
-				<VisibilityMatrix mode="readonly" org={org.visibility} />
-				{#if org.autoPauseEnabled}
-					<div class="mt-6 pt-4 border-t border-base-300">
-						<h3 class="text-base font-bold text-base-content mb-3">{t('orgSettings.pause.title')}</h3>
-						{#if pauseRules.length === 0}
-							<p class="text-base-content/70">{t('orgSettings.pause.emptyMember')}</p>
-						{:else}
-							<ul class="flex flex-col gap-2">
-								{#each pauseRules as rule (rule.id)}
-									<li class="p-2 bg-base-200/50 border border-base-300 rounded-lg text-sm text-base-content/80">{@render pauseRuleText(rule)}</li>
-								{/each}
-							</ul>
-							<p class="text-sm text-base-content/60 mt-2">{t('orgSettings.pause.capHint')}</p>
-						{/if}
-					</div>
-				{/if}
+			<section class="line-group wide" aria-labelledby="topic-visibility">
+				<h2 id="topic-visibility">{t('orgSettings.topics.visibility.title')}</h2>
+				<UnfoldLine id="visibility" title={t('company.visibility.label')} value={t(`company.visibility.options.${presetOf(org.visibility) ?? 'custom'}`)}>
+					<VisibilityMatrix mode="readonly" org={org.visibility} />
+				</UnfoldLine>
 			</section>
 		{/if}
 
-		<UnfoldLine id="changes" title={t('ruleChanges.title')} value={t('ruleChanges.value')}><RuleHistory {orgSlug} /></UnfoldLine>
+		<section class="line-group wide">
+			<UnfoldLine id="changes" title={t('ruleChanges.title')} value={t('ruleChanges.value')}><RuleHistory {orgSlug} /></UnfoldLine>
+		</section>
 	{/if}
 </div>

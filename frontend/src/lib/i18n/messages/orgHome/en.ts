@@ -21,12 +21,12 @@ export const en: typeof de = {
 		saveFailed: 'Could not save the organization.'
 	},
 	general: {
+		timeValue: '{zone}, the day ends at {time}',
+		deleteValue: 'with all its data',
 		title: 'General',
-		intro: "The organization's name, slug, description, website and time reference. Only admins see this section.",
 		profile: 'Profile',
 		time: 'Time',
 		timeIntro: 'Time zone and business day end apply to every day, report and the automatic timer stop.',
-		danger: 'Danger zone',
 		deleteIntro: 'Deletes the organization. Every member loses access at once; this cannot be undone.',
 		ownerOnly: 'Only the owner can delete the organization.',
 		typeName: 'Type the name "{name}" to confirm'

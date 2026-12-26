@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { onMount, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
+	import { page } from '$app/state';
 	import { slide } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
 
@@ -17,8 +18,8 @@
 	let { id, title, value = '', href, children }: Props = $props();
 	let open = $state(false);
 
-	onMount(() => {
-		if (location.hash !== `#${id}`) return;
+	$effect(() => {
+		if (href || page.url.hash !== `#${id}`) return;
 		open = true;
 		document.getElementById(id)?.scrollIntoView({ block: 'start' });
 	});
