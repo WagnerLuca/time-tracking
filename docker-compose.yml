@@ -1,48 +1,118 @@
+# The development stack: PostgreSQL that keeps its data, the backend, and the frontend with hot reload.
+#
+#   docker compose up -d --build     start, and again after changing the backend (new migrations are applied)
+#   docker compose logs -f backend   mails (verification, password reset) are written here, not sent
+#   docker compose down              stop; the data stays
+#   docker compose down -v           stop and DELETE the data; the next start seeds the demo organization anew
+#
+# http://localhost:5179 is the app (demo logins: README.md), http://localhost:7000/swagger the API. Both are open to
+# the local network (phones, wall terminals), with known demo passwords: never run this on a public host.
+# "docker compose --profile preview up -d --build" adds the production build of the frontend behind Caddy,
+# "--profile logs" the Seq log server on http://localhost:5341.
+name: time-tracking-dev
+
 services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment: # not reachable from outside this network, so the passwords are no secret
+      POSTGRES_USER: timetracking
+      POSTGRES_PASSWORD: dev-superuser
+      POSTGRES_DB: timetracking
+    volumes:
+      - db_data_dev:/var/lib/postgresql
+    configs:
+      - source: app_db_role
+        target: /docker-entrypoint-initdb.d/10-app-role.sql
+        mode: 0444
+    healthcheck:
+      # Over TCP: the server that runs the init script only listens on its socket
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "timetracking"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    build: ./backend
+    restart: unless-stopped
     environment:
-      UseInMemoryDatabase: true
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:7000
+      UseInMemoryDatabase: "false"
+      # A normal role like in production: superusers bypass row-level security
+      DATABASE_URL: postgres://timetracking_app:dev-app@db:5432/timetracking
+      SeedDemoData: "true"
       Serilog__WriteTo__1__Args__serverUrl: http://seq:5341
-      # Web Push: empty = a throwaway key pair per container (Development); set them to keep subscriptions
+      # Web Push: empty = a throwaway key pair per container; set them in .env to keep subscriptions
       WebPush__PublicKey: ${VAPID_PUBLIC_KEY:-}
       WebPush__PrivateKey: ${VAPID_PRIVATE_KEY:-}
     ports:
       - "7000:7000"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/7000 && printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == *' 200 '* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
     depends_on:
-      - seq
+      db:
+        condition: service_healthy
+
+  # Vite on the working copy: a saved file is in the browser at once
+  web:
+    image: node:24-trixie-slim
+    restart: unless-stopped
+    user: "${DEV_UID:-1000}:${DEV_GID:-1000}" # what it writes belongs to you
+    working_dir: /app
+    command: sh -c "[ -d node_modules ] || npm ci; exec node_modules/.bin/vite dev --host 0.0.0.0"
+    environment:
+      HOME: /tmp
+      API_TARGET: http://backend:7000
+    volumes:
+      - ./frontend:/app
+    ports:
+      - "5179:5179"
+    depends_on:
+      - backend
+
+  # The production build of the frontend under one origin with the API
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
+    profiles: [preview]
+    build: ./frontend
     environment:
       PORT: 3000
       HOST: 0.0.0.0
       NODE_ENV: production
-  # Same-origin entry point like production: /api/* -> backend, everything else -> frontend
   caddy:
+    profiles: [preview]
     image: caddy:2-alpine
     ports:
-      - "3000:80"
+      - "${PREVIEW_PORT:-3000}:80"
     volumes:
       - ./deploy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
     depends_on:
       - backend
       - frontend
+
   seq:
+    profiles: [logs]
     image: datalust/seq:latest
     environment:
       ACCEPT_EULA: Y
       SEQ_FIRSTRUN_NOAUTHENTICATION: true
     ports:
-      - "5341:80"
+      - "127.0.0.1:5341:80"
     volumes:
       - seq_data:/data
-    
+
 volumes:
   db_data_dev:
   seq_data:
+
+configs:
+  # Runs once, on an empty database (production: docker-compose.production.yml)
+  app_db_role:
+    content: |
+      CREATE ROLE timetracking_app LOGIN PASSWORD 'dev-app' NOSUPERUSER NOBYPASSRLS;
+      ALTER DATABASE timetracking OWNER TO timetracking_app;
+      ALTER SCHEMA public OWNER TO timetracking_app;

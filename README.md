@@ -30,7 +30,14 @@ npm install
 npm run dev
 ```
 
-Demo logins (password `Password123`): `max.mueller@example.com` (owner),
+Or everything in Docker, with a PostgreSQL that keeps its data and the same addresses
+(details at the top of [docker-compose.yml](docker-compose.yml)):
+
+```bash
+docker compose up -d --build
+```
+
+The dev server shows the demo users on the login page, one click each. Demo logins (password `Password123`): `max.mueller@example.com` (owner),
 `anna.schmidt@example.com` (admin), `tom.weber@example.com` (member; has a forgotten timer
 that shows up as a failure entry).
 

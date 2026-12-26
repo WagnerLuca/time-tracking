@@ -16,3 +16,4 @@ logs/
 backend/
 **/TestResults/
 .env.*
+vapid-keys.dev.json

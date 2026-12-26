@@ -206,8 +206,11 @@ Switch in the prototype: "Ideen: an / aus" in the grey bar. The start page has 7
 Einfach is the real frontend now: Ich, Team, a person's page and Firma, with the three ideas above.
 
 - **Trend chart** (from Zeitkonto): the balance per day below the calendar on Ich and on a person's page, up to today only. It needed one new endpoint, `GET members/{id}/balance/history`.
+- **Hours against the target:** a past day's hours are softly or strongly green or red in the calendar; the opened day says the difference in words.
 - **Team calendar:** the month is one line per person with a bar where somebody is away; the chosen day is written out below. The week keeps the appointments.
+- **Changed rules:** the notice says who changed what, from what to what, and only reaches people it concerns. The rules page shows the last few changes of the past four weeks; the whole history is a folded line at the very end.
 - **Firma** has four groups: Team, Arbeitszeit, Urlaub und freie Tage, Verwaltung.
+- **Terminal:** the wall terminal's display has the same look (`firmware/terminal/ui.yaml`).
 - **Still the earlier pages inside:** Auswertungen, groups, and the detail pages behind the lines in Firma.
 - **Org chart:** out of the navigation, its address still works.
 - **Old addresses:** `/time` and `/history` lead to Ich.
