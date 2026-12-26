@@ -13,8 +13,10 @@ export const de = {
 		elsewhere: 'Läuft gerade für {org}.',
 		forOrg: 'Für {org}',
 		note: 'Notiz',
-		noteIs: 'Notiz: {note}'
+		noteIs: 'Notiz: {note}',
+		week: 'Diese Woche {worked} von {target}'
 	},
+	team: { title: 'Mein Team', all: 'Zum Team' },
 	need: {
 		label: 'Wartet auf dich',
 		missingEnd: 'Am {day} fehlt das Ende.',

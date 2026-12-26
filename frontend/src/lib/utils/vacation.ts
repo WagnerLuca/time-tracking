@@ -118,6 +118,12 @@ export function carryOverRuleText(org: {
 	return t('orgSettings.carryOver.summary', { rule, year: org.vacationCarryOverSince ?? orgYear() });
 }
 
+/** What happens to left-over days, in a few words ("Rest verfällt nicht"): the vacation line on the Firma page. */
+export function leftOverText(mode: string | null | undefined, expiry: string | null | undefined): string {
+	if (mode === 'None') return t('company.vacation.yearEnd');
+	return mode === 'Unlimited' ? t('company.vacation.keeps') : t('company.vacation.until', { date: formatExpiry(expiry) });
+}
+
 /** The vacation fields of an org detail member row. */
 export interface MemberVacationRow {
 	vacationDaysPerYear?: number;

@@ -255,6 +255,10 @@
 							<li class="menu-title break-words">{auth.user?.firstName} {auth.user?.lastName}<br /><span class="font-normal [overflow-wrap:anywhere]">{auth.user?.email}</span></li>
 							<li role="none"><a role="menuitem" class="min-h-11" href="/inbox"><span class="flex-1">{t('nav.requests')}</span>{#if inbox.count > 0}<span class="badge badge-error badge-xs">{inbox.count}</span>{/if}</a></li>
 							<li role="none"><a role="menuitem" class="min-h-11" href={orgHome}>{orgContext.selectedOrgSlug ? t('nav.myCompany') : t('nav.org.create')}</a></li>
+							{#if orgContext.selectedOrgSlug}
+								<li role="none"><a role="menuitem" class="min-h-11" href="{orgHome}/export#csv">{t('nav.myHours')}</a></li>
+								<li role="none"><a role="menuitem" class="min-h-11" href={isOrgAdmin(orgContext.selectedOrg?.role) ? `${orgHome}#my-rules` : `${orgHome}/settings`}>{t('nav.myRules')}</a></li>
+							{/if}
 							<li role="none"><a role="menuitem" class="min-h-11" href="/settings">{t('nav.settings')}</a></li>
 							{#if operator.allowed}<li role="none"><a role="menuitem" class="min-h-11" href="/operations">{t('operations.title')}</a></li>{/if}
 							{#if !install.installed}<li role="none"><button type="button" role="menuitem" class="min-h-11" onclick={installApp}>{t('pwa.install.button')}</button></li>{/if}

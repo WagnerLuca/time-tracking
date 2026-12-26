@@ -2,7 +2,7 @@
 export const de = {
 	title: 'Sichtbarkeit unter Mitgliedern',
 	intro:
-		'Was normale Mitglieder über andere sehen – getrennt für Personen, mit denen sie mindestens eine Gruppe teilen, und für alle anderen. Admins sehen alles, jede Person sieht sich selbst, Gruppen-Admins behalten ihre Gruppenrechte.',
+		'Was normale Mitglieder über andere sehen – getrennt für Personen, mit denen sie mindestens eine Gruppe teilen, und für alle anderen. Admins sehen alles, jede Person sieht sich selbst, Gruppen-Admins behalten ihre Gruppenrechte und sehen immer, wer aus ihrer Gruppe gerade da ist.',
 	groupIntro:
 		'Abweichungen für die Mitglieder dieser Gruppe: Was andere über sie sehen. Gehört eine Person zu mehreren Gruppen, gewinnt die großzügigste Abweichung; ohne Abweichung gilt die Organisation.',
 	needsMember: 'Nur sichtbar, wenn die Person selbst sichtbar ist.',

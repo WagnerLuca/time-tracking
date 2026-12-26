@@ -1,5 +1,8 @@
-import type { AbsenceDayResponse, OrgChartPersonResponse, OrgChartResponse } from '$lib/api';
+import type { AbsenceDayResponse, OrganizationDetailResponse, OrgChartPersonResponse, OrgChartResponse, TeamMemberResponse } from '$lib/api';
+import { absenceName } from './calendarDays';
 import { addDays, dateKey } from './dateHelpers';
+import { formatDateShort, formatTime } from './formatters';
+import { t } from '$lib/i18n';
 
 /** The team page shows a search field above this many people. */
 export const TEAM_SEARCH_THRESHOLD = 12;
@@ -11,7 +14,7 @@ export interface TeamGroup {
 	people: OrgChartPersonResponse[];
 }
 
-const fullName = (p: OrgChartPersonResponse) => `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim();
+const fullName = (p: { firstName?: string | null; lastName?: string | null }) => `${p.firstName ?? ''} ${p.lastName ?? ''}`.trim();
 
 /**
  * The people of an organization by group (the groups of `me` first, then by name; leads first, then by name). Somebody in two groups appears in both;
@@ -50,4 +53,29 @@ export function awayToday(absences: AbsenceDayResponse[], today: string): Map<nu
 		result.set(absence.userId!, { absence, until });
 	}
 	return result;
+}
+
+/** "da seit 08:02", "Urlaub bis 5. Jan.", "nicht eingestempelt"; '' when the caller may not see it. */
+export function statusText(p: { userId?: number; present?: boolean | null; presentSince?: string | null }, away: ReturnType<typeof awayToday>, today = dateKey(new Date())): string {
+	if (p.present) return p.presentSince ? t('team.since', { time: formatTime(p.presentSince) }) : t('team.present');
+	const off = away.get(p.userId!);
+	if (off) return off.until === today ? t('team.awayToday', { what: absenceName(off.absence) }) : t('team.awayUntil', { what: absenceName(off.absence), date: formatDateShort(off.until) });
+	return p.present === false ? t('team.absent') : '';
+}
+
+/**
+ * The people on the start page of `me`: those of the groups they lead, by name. Org admins get
+ * everyone from the overview, so for them the groups (inherited memberships included) decide too.
+ */
+export function ledPeople(members: TeamMemberResponse[], org: Pick<OrganizationDetailResponse, 'members'> | null, me: number | undefined): TeamMemberResponse[] {
+	const led = ledGroupIds(org, me);
+	const inLed = new Set(org?.members?.filter((m) => m.groups?.some((g) => led.has(g.groupId!))).map((m) => m.id));
+	return members
+		.filter((m) => m.userId !== me && (inLed.has(m.userId!) || m.groupIds?.some((id) => led.has(id))))
+		.sort((a, b) => fullName(a).localeCompare(fullName(b)));
+}
+
+/** The groups `me` is an admin of. */
+export function ledGroupIds(org: Pick<OrganizationDetailResponse, 'members'> | null, me: number | undefined): Set<number> {
+	return new Set(org?.members?.find((m) => m.id === me)?.groups?.filter((g) => g.isGroupAdmin).map((g) => g.groupId!));
 }

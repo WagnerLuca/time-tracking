@@ -14,8 +14,10 @@ export const en: typeof de = {
 		elsewhere: 'Currently running for {org}.',
 		forOrg: 'For {org}',
 		note: 'Note',
-		noteIs: 'Note: {note}'
+		noteIs: 'Note: {note}',
+		week: 'This week {worked} of {target}'
 	},
+	team: { title: 'My team', all: 'Go to team' },
 	need: {
 		label: 'Waiting for you',
 		missingEnd: 'The end is missing on {day}.',

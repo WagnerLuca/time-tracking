@@ -5,6 +5,8 @@ export const de = {
 	team: 'Team',
 	company: 'Firma',
 	myCompany: 'Meine Firma',
+	myHours: 'Meine Stunden laden',
+	myRules: 'Meine Regeln',
 	waiting: 'Wartet auf dich: ',
 	requests: 'Anfragen',
 	skipToContent: 'Zum Inhalt springen',

@@ -63,6 +63,14 @@ describe('inbox store', () => {
 		expect(inbox.notices.map((n) => n.id)).toEqual([10, 11]);
 	});
 
+	it('a corrected end leaves no notice behind', async () => {
+		api.failures.mockReturnValue(ok([]));
+		await inbox.load();
+		expect(inbox.notices.map((n) => n.id)).toEqual([10]);
+		expect(inbox.count).toBe(3);
+		expect(api.read).toHaveBeenCalledExactlyOnceWith(11);
+	});
+
 	it('throttles refreshes', async () => {
 		await inbox.load();
 		await inbox.refresh();

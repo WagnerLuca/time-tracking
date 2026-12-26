@@ -23,6 +23,9 @@ export const de = {
 	readOnly: { missing: 'Nichts eingetragen', nothingYet: 'Noch nichts eingetragen', workday: 'Arbeitstag', free: 'Frei', worked: '{value} Stunden gearbeitet' },
 	request: { entry: 'Eine Änderung wartet auf Genehmigung.', absence: 'Beantragt: {range}', decide: 'Entscheiden' },
 	absence: {
+		askVacation: 'Urlaub beantragen',
+		enterVacation: 'Urlaub eintragen',
+		from: 'Von',
 		what: 'Was',
 		until: 'Bis einschließlich',
 		save: 'Eintragen',

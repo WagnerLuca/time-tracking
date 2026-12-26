@@ -214,3 +214,4 @@ Einfach is the real frontend now: Ich, Team, a person's page and Firma, with the
 - **Every other page** follows the same pattern since 2026-12-26: rules, people, groups, days off, name and time, terminals, export and import, own settings and organizations are lines that show their value and unfold; usage, response times and evaluations are flat, without cards. The unlinked hours overview (`/organizations/<slug>/time-overview`) leads to Team.
 - **Org chart:** out of the navigation, its address still works.
 - **Old addresses:** `/time` and `/history` lead to Ich.
+- **Shortcuts after the before/after review:** the week's hours and "Urlaub beantragen" on Ich, "Meine Stunden laden" and "Meine Regeln" in the menu, and on wide screens the led people beside a lead's own month: who is at work, on vacation or sick today, and the balance where the lead may see hours.

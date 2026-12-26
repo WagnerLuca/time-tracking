@@ -6,13 +6,13 @@
 	import { organizationsApi, timeTrackingApi, workScheduleApi, absenceDayApi, groupApi, reportsApi, memberEntriesApi } from '$lib/apiClient';
 	import type { TimeEntryResponse, WorkScheduleResponse, OrganizationDetailResponse, AbsenceTypeDefinitionResponse, EffectivePermissionsResponse, ComplianceDayResponse, FrozenDayResponse } from '$lib/api';
 	import { formatHm, formatDate, formatNumber, getMonthName, dayNamesShort } from '$lib/utils/formatters';
-	import { addDays, dateKey, daysBetween } from '$lib/utils/dateHelpers';
+	import { addDays, dateKey, daysBetween, parseDateKey } from '$lib/utils/dateHelpers';
 	import { extractErrorMessage, getErrorStatus } from '$lib/utils/errorHandler';
 	import { balanceToMinutes, type BalanceMinutes } from '$lib/utils/balance';
 	import { isOrgAdmin } from '$lib/utils/orgRules';
 	import { loadDaysOff as fetchDaysOff, emptyDaysOff, type DaysOffData } from '$lib/utils/daysOff';
 	import { createEntryEditor } from '$lib/utils/entryEditor.svelte';
-	import { buildDay, buildMonth, cellText, differenceText, hoursTint, type CalendarData, type CalendarDay } from '$lib/utils/calendarDays';
+	import { buildDay, buildMonth, cellText, dayFacts, differenceText, hoursTint, type CalendarData, type CalendarDay } from '$lib/utils/calendarDays';
 	import { requestDays } from '$lib/utils/requestDays';
 	import { fetchAllPages } from '$lib/utils/pagination';
 	import { vacationTotal } from '$lib/utils/vacation';
@@ -145,10 +145,35 @@
 
 	async function open(from: string, to = from, as?: DayKind) {
 		editor.cancel();
+		asking = null;
 		selection = { from, to };
 		kind = as ?? defaultKind(from, to);
 		await tick();
 		grid?.querySelector('[data-testid="day-details"]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+	}
+
+	/** "Urlaub beantragen": the same panel above the days, with both dates to choose. */
+	let asking = $state<{ from: string; to: string } | null>(null);
+	const askDay = $derived(asking ? buildDay(parseDateKey(asking.from), data, today) : null);
+	let askLink = $state<HTMLButtonElement>();
+	async function toggleAsk() {
+		if (asking) return closeAsk();
+		editor.cancel();
+		selection = null;
+		kind = 'vacation';
+		const facts = dayFacts(data);
+		let day = addDays(today, 1);
+		for (let i = 0; i < 30 && (facts.cost(dateKey(day)) === 0 || facts.absent(dateKey(day))); i++) day = addDays(day, 1);
+		asking = { from: dateKey(day), to: dateKey(day) };
+	}
+	function closeAsk() {
+		asking = null;
+		askLink?.focus();
+	}
+	/** The month (and the holidays of its year) follow the first day. */
+	async function setAsked(from: string, to: string) {
+		asking = { from, to };
+		if (!yearOpen && !from.startsWith(monthKey)) await goTo(Number(from.slice(0, 4)), Number(from.slice(5, 7)) - 1);
 	}
 
 	function close() {
@@ -169,8 +194,8 @@
 	let drag = $state<{ from: string; to: string } | null>(null);
 	let dragged = false;
 	const marked = $derived.by(() => {
-		const r = drag ?? selection;
-		return r && r.from !== r.to ? new Set(daysBetween(r.from, r.to)) : null;
+		const r = drag ?? selection ?? asking;
+		return r && (r.from !== r.to || r === asking) ? new Set(daysBetween(r.from, r.to)) : null;
 	});
 
 	function dragStart(e: PointerEvent, key: string) {
@@ -444,10 +469,27 @@
 				<button type="button" class="btn btn-ghost btn-square text-xl text-base-content/70" aria-label={yearOpen ? t('calendar.prevYear') : t('calendar.prevMonth')} onclick={() => step(-1)}>‹</button>
 				<button type="button" class="btn btn-ghost btn-square text-xl text-base-content/70" aria-label={yearOpen ? t('calendar.nextYear') : t('calendar.nextMonth')} onclick={() => step(1)}>›</button>
 				{#if !yearOpen && closed.has(monthKey)}<LockIcon title={lockText(monthKey)} class="ml-1" />{/if}
-				{#if vacationLeft != null}
-					<p class="m-0 ml-auto text-right text-sm text-base-content/70" data-testid="vacation-left"><b class="text-base font-semibold {vacationLeft < 0 ? 'text-error' : 'text-base-content'}">{formatNumber(vacationLeft)}</b> {tp('calendar.vacationLeft', vacationLeft)}</p>
-				{/if}
+				<div class="ml-auto flex flex-wrap items-center justify-end gap-x-4">
+					{#if vacationLeft != null}
+						<p class="m-0 text-right text-sm text-base-content/70" data-testid="vacation-left"><b class="text-base font-semibold {vacationLeft < 0 ? 'text-error' : 'text-base-content'}">{formatNumber(vacationLeft)}</b> {tp('calendar.vacationLeft', vacationLeft)}</p>
+					{/if}
+					{#if isSelf && canAbsence && !yearOpen}
+						<button bind:this={askLink} type="button" class="quiet-link text-sm" aria-expanded={!!asking} onclick={toggleAsk}>{t(mustRequest ? 'calendar.absence.askVacation' : 'calendar.absence.enterVacation')}</button>
+					{/if}
+				</div>
 			</div>
+			{#if asking && askDay && !yearOpen}
+				<DayPanel
+					day={askDay} to={asking.to} {kind} {data} {orgSlug} {userId} {orgDetail} {absenceTypes} {editor} {isSelf} {isAdmin} {canWork} {canAbsence} {mustRequest}
+					closed={isClosedDay(askDay.key, closed)}
+					finding=""
+					pickStart
+					onkind={(k) => (kind = k)}
+					onrange={setAsked}
+					onclose={closeAsk}
+					onchanged={onAbsenceChanged}
+				/>
+			{/if}
 
 			{#if yearOpen}
 				<div class="grid grid-cols-3 gap-x-4 gap-y-5 sm:grid-cols-4" data-testid="year-view">

@@ -1,24 +1,22 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { absenceDayApi, organizationsApi } from '$lib/apiClient';
-	import type { AbsenceDayResponse, OrgChartPersonResponse, OrgChartResponse, TeamMemberResponse } from '$lib/api';
+	import { organizationsApi } from '$lib/apiClient';
+	import type { OrgChartPersonResponse, OrgChartResponse, TeamMemberResponse } from '$lib/api';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { orgContext } from '$lib/stores/orgContext.svelte';
-	import { absenceName } from '$lib/utils/calendarDays';
-	import { addDays, dateKey } from '$lib/utils/dateHelpers';
+	import { loadAwayToday } from '$lib/utils/away';
 	import { extractErrorMessage } from '$lib/utils/errorHandler';
-	import { formatDateShort, formatHmSigned, formatTime, getInitials } from '$lib/utils/formatters';
+	import { formatHmSigned, getInitials } from '$lib/utils/formatters';
 	import { isOrgAdmin } from '$lib/utils/orgRules';
-	import { fetchAllPages } from '$lib/utils/pagination';
-	import { awayToday, TEAM_SEARCH_THRESHOLD, teamGroups } from '$lib/utils/team';
+	import { statusText, TEAM_SEARCH_THRESHOLD, teamGroups } from '$lib/utils/team';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import TeamTabs from '$lib/components/TeamTabs.svelte';
 	import { t } from '$lib/i18n';
 
 	/** Who is here today, by group. Leads and admins also see balances and what is unclear. */
 	let chart = $state<OrgChartResponse | null>(null);
-	let absences = $state<AbsenceDayResponse[]>([]);
+	let away = $state<Awaited<ReturnType<typeof loadAwayToday>>>(new Map());
 	/** Balance and open points of the people the caller leads; empty for everyone else. */
 	let led = $state(new Map<number, TeamMemberResponse>());
 	let error = $state('');
@@ -27,16 +25,14 @@
 	const slug = $derived(orgContext.selectedOrgSlug);
 	const isAdmin = $derived(isOrgAdmin(orgContext.selectedOrg?.role));
 	const groups = $derived(chart ? teamGroups(chart, query, auth.user?.id) : []);
-	const away = $derived(awayToday(absences, dateKey(new Date())));
 	const oneList = $derived(groups.length === 1 && groups[0].id === null);
 
 	let loadedAt = 0;
 	async function load(s: string) {
 		loadedAt = Date.now();
-		const today = new Date();
 		const [people, days, overview] = await Promise.allSettled([
 			organizationsApi.apiV1OrganizationsSlugOrgChartGet(s),
-			fetchAllPages((limit, offset) => absenceDayApi.apiV1OrganizationsSlugAbsencesGet(s, undefined, dateKey(today), dateKey(addDays(today, 60)), limit, offset).then((r) => r.data)),
+			loadAwayToday(s),
 			organizationsApi.apiV1OrganizationsSlugTeamOverviewGet(s)
 		]);
 		if (s !== slug) return;
@@ -44,7 +40,7 @@
 			chart = people.value.data;
 			error = '';
 		} else error = extractErrorMessage(people.reason, t('team.loadFailed'));
-		absences = days.status === 'fulfilled' ? days.value : [];
+		away = days.status === 'fulfilled' ? days.value : new Map();
 		led = new Map(overview.status === 'fulfilled' ? (overview.value.data.members ?? []).map((m) => [m.userId!, m]) : []); // 403: leads nobody
 	}
 
@@ -72,12 +68,6 @@
 		};
 	});
 
-	function status(p: OrgChartPersonResponse): string {
-		if (p.present) return p.presentSince ? t('team.since', { time: formatTime(p.presentSince) }) : t('team.present');
-		const off = away.get(p.userId!);
-		if (off) return off.until === dateKey(new Date()) ? t('team.awayToday', { what: absenceName(off.absence) }) : t('team.awayUntil', { what: absenceName(off.absence), date: formatDateShort(off.until) });
-		return p.present === false ? t('team.absent') : '';
-	}
 	/** A person's page has something to show: their hours, or the caller manages members. */
 	const opens = (p: OrgChartPersonResponse) => isAdmin || p.userId === auth.user?.id || !!p.visibleInfo?.includes('TrackedTime');
 </script>
@@ -91,7 +81,7 @@
 	<span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-base-200 text-sm font-semibold" aria-hidden="true">{getInitials(p.firstName, p.lastName)}</span>
 	<span class="min-w-0 flex-1">
 		<span class="block font-medium break-words">{p.firstName} {p.lastName}{#if lead}<span class="font-normal text-base-content/70">{' · '}{t('team.lead')}</span>{/if}</span>
-		<span class="block text-[0.9375rem] {p.present ? 'text-success' : 'text-base-content/70'}">{status(p)}</span>
+		<span class="block text-[0.9375rem] {p.present ? 'text-success' : 'text-base-content/70'}">{statusText(p, away)}</span>
 		{#if (info?.failureCount ?? 0) > 0}<span class="block text-sm text-error">{t('team.endMissing')}</span>{/if}
 		{#if info?.coreHoursViolationToday}<span class="block text-sm text-warning">{t('team.coreHours')}</span>{/if}
 	</span>

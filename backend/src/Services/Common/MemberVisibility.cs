@@ -23,9 +23,9 @@ namespace TimeTracking.Api.Services;
 /// <item>Nothing is visible about a person whose <see cref="MemberInfo.Member"/> is hidden.</item>
 /// <item>Group admins (org admins too, which matters for tracked times) keep their capability-based
 /// rights over the members of the groups they administer and of all their sub-groups (per the administered
-/// group's effective capabilities), on top of the matrix: they always see them (name, email, groups);
+/// group's effective capabilities), on top of the matrix: they always see them (name, email, groups) and whether they are at work (presence);
 /// <c>GroupAdminCanApproveAbsences</c> adds all absence kinds, notes, the vacation balance and appointments with their notes;
-/// <c>GroupAdminCanViewAllTimeEntries</c> adds tracked times, work schedule and presence;
+/// <c>GroupAdminCanViewAllTimeEntries</c> adds tracked times and work schedule;
 /// <c>GroupAdminCanExportData</c> adds tracked times and work schedule; and
 /// <c>GroupAdminCanManageMembers</c> lets them see every org member (to pick whom to add).</item>
 /// </list>
@@ -146,9 +146,9 @@ public sealed class MemberVisibility
             foreach (var id in chain)
             {
                 if (!administered.TryGetValue(id, out var admin)) continue;
-                flags |= MemberInfo.Member | MemberInfo.Email | MemberInfo.Groups;
+                flags |= MemberInfo.Member | MemberInfo.Email | MemberInfo.Groups | MemberInfo.Presence;
                 if (admin.GroupAdminCanApproveAbsences == true) flags |= Absences;
-                if (admin.GroupAdminCanViewAllTimeEntries == true) flags |= MemberInfo.TrackedTime | MemberInfo.WorkSchedule | MemberInfo.Presence;
+                if (admin.GroupAdminCanViewAllTimeEntries == true) flags |= MemberInfo.TrackedTime | MemberInfo.WorkSchedule;
                 if (admin.GroupAdminCanExportData == true) flags |= MemberInfo.TrackedTime | MemberInfo.WorkSchedule;
             }
             if (managesMembers) flags |= MemberInfo.Member;

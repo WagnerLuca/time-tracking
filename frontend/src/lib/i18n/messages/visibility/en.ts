@@ -3,7 +3,7 @@ import type { de } from './de';
 export const en: typeof de = {
 	title: 'Visibility among members',
 	intro:
-		'What regular members see about others – separately for people they share at least one group with and for everyone else. Admins see everything, everyone sees themselves, group admins keep their group rights.',
+		'What regular members see about others – separately for people they share at least one group with and for everyone else. Admins see everything, everyone sees themselves, group admins keep their group rights and always see who of their group is at work.',
 	groupIntro:
 		"Overrides for this group's members: what others see about them. For a person in several groups the most permissive override wins; without an override the organization's setting applies.",
 	needsMember: 'Only visible when the person is visible.',

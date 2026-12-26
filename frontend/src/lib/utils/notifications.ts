@@ -84,11 +84,17 @@ export function decisionNotificationIds(items: (NotificationLike & { id?: number
 }
 
 /**
- * Notices for the inbox: unread, no request decisions (they show as requests), and no
- * FailureEntry notice whose entry is still open — the inbox lists the open entry itself.
+ * Notices for the inbox: unread, no request decisions (they show as requests), and no FailureEntry notice — the inbox
+ * lists the open entry itself, and once that is corrected or deleted nothing is left to do. Only when the open entries
+ * could not be loaded (null) the notice stands in for them.
  */
-export function inboxNotices<T extends NotificationLike & { isRead?: boolean }>(items: T[], openFailureIds: (number | undefined)[]): T[] {
-	return bellNotifications(items).filter((n) => !(n.type === 'FailureEntry' && n.relatedEntityId != null && openFailureIds.includes(n.relatedEntityId)));
+export function inboxNotices<T extends NotificationLike & { isRead?: boolean }>(items: T[], openFailureIds: (number | undefined)[] | null): T[] {
+	return bellNotifications(items).filter((n) => !(n.type === 'FailureEntry' && n.relatedEntityId != null && openFailureIds));
+}
+
+/** Unread FailureEntry notices whose entry has been corrected or deleted meanwhile. */
+export function settledFailureNotices(items: (NotificationLike & { id?: number })[], openFailureIds: (number | undefined)[]): number[] {
+	return items.filter((n) => n.type === 'FailureEntry' && n.id != null && n.relatedEntityId != null && !openFailureIds.includes(n.relatedEntityId)).map((n) => n.id!);
 }
 
 /** The caller's own requests that still wait for a decision, newest first. */

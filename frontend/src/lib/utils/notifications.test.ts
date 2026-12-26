@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bellNotifications, coreHoursNotice, decisionNotificationIds, inboxNotices, notificationTarget, openOwnRequests, vacationExpiryNotice } from './notifications';
+import { bellNotifications, coreHoursNotice, decisionNotificationIds, inboxNotices, notificationTarget, openOwnRequests, settledFailureNotices, vacationExpiryNotice } from './notifications';
 
 describe('vacationExpiryNotice', () => {
 	it('reads the figures of the server sentence', () => {
@@ -76,7 +76,7 @@ describe('bell notifications', () => {
 });
 
 describe('inbox helpers', () => {
-	it('drops decisions, read items and failure notices whose entry is listed as open', () => {
+	it('drops decisions, read items and failure notices (the open entry itself is listed)', () => {
 		const items = [
 			{ id: 1, type: 'FailureEntry', relatedEntityId: 7, isRead: false },
 			{ id: 2, type: 'FailureEntry', relatedEntityId: 8, isRead: false },
@@ -84,7 +84,9 @@ describe('inbox helpers', () => {
 			{ id: 4, type: 'CoreHoursViolation', isRead: false },
 			{ id: 5, type: 'SettingsChanged', isRead: true }
 		];
-		expect(inboxNotices(items, [7]).map((n) => n.id)).toEqual([2, 4]);
+		expect(inboxNotices(items, [7]).map((n) => n.id)).toEqual([4]);
+		expect(inboxNotices(items, null).map((n) => n.id)).toEqual([1, 2, 4]); // the open entries could not be loaded
+		expect(settledFailureNotices(items, [7])).toEqual([2]);
 	});
 
 	it('keeps only pending own requests, newest first', () => {

@@ -5,7 +5,7 @@
 	import { toast } from '$lib/stores/toast.svelte';
 	import { formatNumber, holidayRegionLabel } from '$lib/utils/formatters';
 	import { parseRuleMode, settingTopics, type SettingKey } from '$lib/utils/orgRules';
-	import { carryOverModeValue, formatExpiry } from '$lib/utils/vacation';
+	import { leftOverText } from '$lib/utils/vacation';
 	import { presetOf, presetRows, VISIBILITY_PRESETS, type VisibilityPreset } from '$lib/utils/visibility';
 	import RuleHistory from './RuleHistory.svelte';
 	import UnfoldLine from './UnfoldLine.svelte';
@@ -61,7 +61,7 @@
 		if (patch.coreHoursStart === '' || patch.coreHoursEnd === '') return; // a time is still being typed
 		return save(patch);
 	}
-	const carry = $derived(carryOverModeValue(org.vacationCarryOverMode) === 1 ? t('company.vacation.keeps') : carryOverModeValue(org.vacationCarryOverMode) === 2 ? t('company.vacation.yearEnd') : t('company.vacation.until', { date: formatExpiry(org.vacationCarryOverExpiry) }));
+	const carry = $derived(leftOverText(org.vacationCarryOverMode, org.vacationCarryOverExpiry));
 </script>
 
 {#snippet modeRow(key: SettingKey)}

@@ -10,6 +10,7 @@ import {
 	expiryValue,
 	formatExpiry,
 	isValidExpiry,
+	leftOverText,
 	memberCarryFigures,
 	openCarry,
 	orgYear,
@@ -251,5 +252,13 @@ describe('member vacation rows', () => {
 			carriedIn: undefined, carriedUsed: undefined, expired: undefined, expiresOn: undefined, adjustment: undefined
 		});
 		expect(vacationDetailLines(memberCarryFigures({}), 2027)).toEqual([]);
+	});
+});
+
+describe('leftOverText', () => {
+	it('says what happens to left-over days', () => {
+		expect(leftOverText('Unlimited', '03-31')).toBe('Rest verfällt nicht');
+		expect(leftOverText('None', '03-31')).toBe('Rest verfällt am Jahresende');
+		expect(leftOverText('UntilDate', '03-31')).toBe('Rest verfällt nach dem 31.03.');
 	});
 });

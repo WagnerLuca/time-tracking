@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { page } from '$app/state';
 	import { auth } from '$lib/stores/auth.svelte';
 	import { inbox } from '$lib/stores/inbox.svelte';
@@ -14,7 +15,9 @@
 	import MemberCalendar from '$lib/components/MemberCalendar.svelte';
 	import NeedBox from '$lib/components/NeedBox.svelte';
 	import PersonalEntries from '$lib/components/PersonalEntries.svelte';
+	import MyTeam from '$lib/components/MyTeam.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
+	import { ledGroupIds } from '$lib/utils/team';
 	import { t } from '$lib/i18n';
 
 	/** "Ich": today's clock, the one thing that needs the person, and their month. */
@@ -51,6 +54,10 @@
 	/** Without weekly hours there is no target and no balance. */
 	const noSchedule = $derived(balanceLoaded && !!balance && balance.weekDays.every((d) => d.target === 0) && balance.month.target === 0);
 
+	/** Leads see their people beside their month; a phone has no room for it and does not load them. */
+	const wide = new MediaQuery('(min-width: 75rem)');
+	const showTeam = $derived(wide.current && ledGroupIds(orgDetail, userId).size > 0);
+
 	// Deep links (missing end, core hours, push): ?date=YYYY-MM-DD, &entry=<id>, &do=add|absence
 	const query = $derived(page.url.searchParams);
 	const entryId = $derived(Number(query.get('entry')) || null);
@@ -61,7 +68,7 @@
 	<title>{t('common.pageTitle', { page: t('nav.me') })}</title>
 </svelte:head>
 
-<div class="mx-auto max-w-160">
+<div class="relative mx-auto max-w-160">
 	<h1 class="sr-only">{t('nav.me')}</h1>
 	<DayClock {orgDetail} {balance} {dayOff} version={edits} onchanged={() => { calendar?.reload(); inbox.load(); }} />
 	<NeedBox {orgDetail} canEdit={canEditEntries(perms, orgDetail)} onchanged={() => { edits++; calendar?.reload(); }} />
@@ -106,4 +113,6 @@
 		</section>
 		<PersonalEntries version={edits} />
 	{/if}
+	<!-- In the free margin, so the own month stays where it is -->
+	{#if showTeam && orgDetail}<div class="absolute left-full top-2 ml-10 w-55"><MyTeam org={orgDetail} /></div>{/if}
 </div>

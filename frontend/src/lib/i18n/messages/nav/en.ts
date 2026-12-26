@@ -6,6 +6,8 @@ export const en: typeof de = {
 	team: 'Team',
 	company: 'Company',
 	myCompany: 'My company',
+	myHours: 'Download my hours',
+	myRules: 'My rules',
 	waiting: 'Waiting for you: ',
 	requests: 'Requests',
 	skipToContent: 'Skip to content',

@@ -24,6 +24,9 @@ export const en: typeof de = {
 	readOnly: { missing: 'Nothing entered', nothingYet: 'Nothing entered yet', workday: 'Working day', free: 'Free', worked: '{value} hours worked' },
 	request: { entry: 'A change is waiting for approval.', absence: 'Requested: {range}', decide: 'Decide' },
 	absence: {
+		askVacation: 'Ask for vacation',
+		enterVacation: 'Enter vacation',
+		from: 'From',
 		what: 'What',
 		until: 'Until and including',
 		save: 'Enter',

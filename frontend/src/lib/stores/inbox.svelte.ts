@@ -1,6 +1,6 @@
 import { notificationsApi, requestsApi, timeTrackingApi } from '$lib/apiClient';
 import type { NotificationResponse, OrgRequestResponse, TimeEntryResponse } from '$lib/api';
-import { decisionNotificationIds, inboxNotices, openOwnRequests } from '$lib/utils/notifications';
+import { decisionNotificationIds, inboxNotices, openOwnRequests, settledFailureNotices } from '$lib/utils/notifications';
 
 /**
  * Everything that waits for the user, shared by the bell (count) and the /inbox page:
@@ -14,10 +14,11 @@ function createInbox() {
 	let ownOpen = $state<OrgRequestResponse[]>([]);
 	let notifications = $state<NotificationResponse[]>([]);
 	let failures = $state<TimeEntryResponse[]>([]);
+	let failuresLoaded = $state(false);
 	let loaded = $state(false);
 	let loadedAt = 0;
 
-	const notices = $derived(inboxNotices(notifications, failures.map((f) => f.id)));
+	const notices = $derived(inboxNotices(notifications, failuresLoaded ? failures.map((f) => f.id) : null));
 	const count = $derived(toApprove.length + decisions.length + notices.length + failures.length);
 
 	async function load() {
@@ -34,7 +35,11 @@ function createInbox() {
 		ownOpen = mine.status === 'fulfilled' ? openOwnRequests(mine.value.data.items ?? []) : [];
 		notifications = notifs.status === 'fulfilled' ? (notifs.value.data.items ?? []).filter((n) => !n.isRead) : [];
 		failures = fails.status === 'fulfilled' ? fails.value.data : [];
+		failuresLoaded = fails.status === 'fulfilled';
 		loaded = true;
+		// Done by correcting the entry; left unread they would fill up the 50 notices loaded above
+		const settled = failuresLoaded ? settledFailureNotices(notifications, failures.map((f) => f.id)) : [];
+		if (settled.length > 0) markRead(settled).catch(() => {});
 	}
 
 	/** Reload unless the last load is younger than `maxAgeMs` (navigation refreshes are throttled). */
@@ -73,6 +78,7 @@ function createInbox() {
 		ownOpen = [];
 		notifications = [];
 		failures = [];
+		failuresLoaded = false;
 		loaded = false;
 		loadedAt = 0;
 	}

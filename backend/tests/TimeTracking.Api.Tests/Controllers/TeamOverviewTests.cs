@@ -178,7 +178,7 @@ public class TeamOverviewTests : IClassFixture<TimeTrackingApiFactory>
     }
 
     [Fact]
-    public async Task GroupAdminWithoutViewEntries_GetsPresenceOnly_AndOnlyWhereTheMatrixShowsIt()
+    public async Task GroupAdminWithoutViewEntries_GetsPresence_WithoutHours()
     {
         var s = await SetupAsync("tov-lead-noview", leadViewsEntries: false);
         var (_, members) = await OverviewAsync(s.Lead, s.Slug);
@@ -188,15 +188,11 @@ public class TeamOverviewTests : IClassFixture<TimeTrackingApiFactory>
         {
             IsNull(m, "balanceHours").Should().BeTrue();
             IsNull(m, "failureCount").Should().BeTrue();
-            IsNull(m, "present").Should().BeTrue("the default matrix hides presence");
         }
 
-        (await s.Owner.PutAsJsonAsync($"/api/v1/Organizations/{s.Slug}/settings",
-            new { visibility = TestHelpers.Matrix(("Presence", true, false)) })).EnsureSuccessStatusCode();
-        (_, members) = await OverviewAsync(s.Lead, s.Slug);
+        // Who is at work is shown to every lead, also where the matrix hides it from colleagues (the default)
         members[s.AnaId].GetProperty("present").GetBoolean().Should().BeTrue();
         members[s.BenId].GetProperty("present").GetBoolean().Should().BeFalse();
-        IsNull(members[s.AnaId], "balanceHours").Should().BeTrue();
     }
 
     [Fact]

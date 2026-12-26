@@ -275,7 +275,8 @@ public class MemberVisibilityTests : IClassFixture<TimeTrackingApiFactory>
         var v = await VisibilityAsync(s, l.User.Id);
         v.Can(s.OutsiderId, MemberInfo.Member | MemberInfo.Email | MemberInfo.Groups | MemberInfo.SickDays | MemberInfo.AbsenceNotes
                             | MemberInfo.TrackedTime | MemberInfo.WorkSchedule).Should().BeTrue();
-        v.Can(s.OutsiderId, MemberInfo.Presence).Should().BeFalse();          // only with "view all time entries"
+        v.Can(s.OutsiderId, MemberInfo.Presence).Should().BeTrue();           // leads always see who is at work
+        v.Can(s.ColleagueId, MemberInfo.Presence).Should().BeFalse();         // …in their own groups only
         v.Can(s.ColleagueId, MemberInfo.Member).Should().BeTrue();            // may manage members → sees whom to add
         v.Can(s.ColleagueId, MemberInfo.Email).Should().BeFalse();
         (await lead.GetAsync($"/api/v1/organizations/{s.Slug}/members/{s.OutsiderId}/balance")).StatusCode.Should().Be(HttpStatusCode.OK);

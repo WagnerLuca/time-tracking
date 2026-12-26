@@ -59,11 +59,13 @@
 		finding: string;
 		onkind: (kind: DayKind) => void;
 		onrange: (from: string, to: string) => void;
+		/** Opened by "Urlaub beantragen" instead of a day: the first day is chosen here too. */
+		pickStart?: boolean;
 		onclose: () => void;
 		/** After an absence was saved or deleted. */
 		onchanged: () => Promise<void> | void;
 	}
-	let { day, to, kind, data, orgSlug, userId, orgDetail, absenceTypes, editor, isSelf, isAdmin, canWork, canAbsence, mustRequest, closed, finding, onkind, onrange, onclose, onchanged }: Props = $props();
+	let { day, to, kind, data, orgSlug, userId, orgDetail, absenceTypes, editor, isSelf, isAdmin, canWork, canAbsence, mustRequest, closed, finding, onkind, onrange, pickStart = false, onclose, onchanged }: Props = $props();
 
 	const today = dateKey(new Date());
 	const started = $derived(day.key <= today);
@@ -77,10 +79,10 @@
 			.sort((a, b) => a.startTime!.localeCompare(b.startTime!))
 	);
 	const dayAbsences = $derived(data.daysOff.absences.filter((a) => a.date === day.key));
-	const mayWork = $derived(canWork && !locked && started && !isRange);
+	const mayWork = $derived(canWork && !locked && started && !isRange && !pickStart);
 	const mayAbsence = $derived(canAbsence && !locked);
 	const kinds = $derived<[DayKind, string][]>([
-		...(mayWork || (entries.length > 0 && !isRange) ? [['work', t('calendar.kind.work')] as [DayKind, string]] : []),
+		...(mayWork || (entries.length > 0 && !isRange && !pickStart) ? [['work', t('calendar.kind.work')] as [DayKind, string]] : []),
 		...(mayAbsence
 			? ([['vacation', t('calendar.kind.vacation')], ['sick', t('calendar.kind.sick')], ['other', t('calendar.kind.other')]] as [DayKind, string][])
 			: [])
@@ -124,6 +126,16 @@
 	const cost = $derived(vacationCost(day.key, to, facts) * (halfDay ? 0.5 : 1));
 	const carryLines = $derived(member && left != null ? vacationDetailLines(memberCarryFigures(member), orgYear(orgDetail?.timeZone)) : []);
 	const bridge = $derived(kind === 'vacation' && !halfDay && cost > 0 ? bridgeDay(day.key, to, facts, left ?? 0, today) : null);
+	/** A date field also reports the years it passes while typing ("0002"): those are not taken over. */
+	const typed = (value: string) => value >= '2000';
+	/** Opened by the link right above: go on in the first field. */
+	const focusFirst = (input: HTMLInputElement) => untrack(() => input.focus({ preventScroll: true }));
+	function setStart(value: string) {
+		if (typed(value)) onrange(value, to === day.key || to < value ? value : to);
+	}
+	function setEnd(value: string) {
+		if (typed(value)) onrange(day.key, value >= day.key ? value : day.key);
+	}
 	/** A second half can still be added to a half day off. */
 	const dayFull = $derived(!isRange && (dayAbsences.length > 1 || dayAbsences.some((a) => !a.isHalfDay)));
 
@@ -309,7 +321,7 @@
 				{#if difference}<span class={hoursTint(day, data, today)} data-testid="day-difference">{difference}</span>{/if}
 			</p>
 		{/if}
-	{:else if !dayFull}
+	{:else if !dayFull || pickStart}
 		{#if error}<p role="alert" class="m-0 mb-3 text-sm text-error">{error}</p>{/if}
 		<form class="flex flex-wrap items-end gap-3" onsubmit={submitAbsence} data-testid="absence-form">
 			{#if kind === 'other'}
@@ -320,8 +332,13 @@
 					</select>
 				</label>
 			{/if}
+			{#if pickStart}
+				<label class="field">{t('calendar.absence.from')}
+					<input type="date" class="input w-42" value={day.key} min="2000-01-01" required {@attach focusFirst} onchange={(e) => setStart(e.currentTarget.value)} disabled={saving} />
+				</label>
+			{/if}
 			<label class="field">{t('calendar.absence.until')}
-				<input type="date" class="input w-42" value={to} min={day.key} onchange={(e) => onrange(day.key, e.currentTarget.value >= day.key ? e.currentTarget.value : day.key)} disabled={saving} />
+				<input type="date" class="input w-42" value={to} min={day.key} required onchange={(e) => setEnd(e.currentTarget.value)} disabled={saving} />
 			</label>
 			<label class="field min-w-36 flex-1">{t('entries.note')}
 				<input type="text" class="input w-full" maxlength="500" bind:value={note} disabled={saving} />

@@ -79,6 +79,12 @@
 		if (!today || today.target <= 0) return null;
 		return today.target - Math.max(0, today.worked - worked);
 	});
+	/** Hours of the current week against its target; the running timer counts along. */
+	const week = $derived.by(() => {
+		const target = balance?.weekDays.reduce((s, d) => s + d.target, 0) ?? 0;
+		const done = balance?.weekDays.reduce((s, d) => s + d.worked, 0) ?? 0;
+		return target > 0 ? t('me.clock.week', { worked: formatHm(done + (current ? shown - worked : 0)), target: formatHm(target) }) : '';
+	});
 	const text = $derived.by(() => {
 		if (current) {
 			const since = t('me.clock.since', { time: formatTime(current.startTime!) });
@@ -126,6 +132,7 @@
 			<p class="m-0 mt-3 text-base-content/70">
 				{#if elsewhere}{t('me.clock.elsewhere', { org: timer.current?.organizationName ?? t('timer.personal') })}{:else}{text}{#if orgContext.organizations.length > 1 && orgContext.selectedOrg} {t('me.clock.forOrg', { org: orgContext.selectedOrg.name ?? '' })}{/if}{/if}
 			</p>
+			{#if week}<p class="m-0 mt-1 text-base-content/70 tabular-nums" data-testid="week-hours">{week}</p>{/if}
 		</div>
 		<button type="button" class="btn btn-primary min-h-15 rounded-2xl px-8 text-lg max-sm:w-full" onclick={timer.current ? stop : start} disabled={pending || !timer.loaded} data-testid="clock-button">
 			{timer.current ? t('me.clock.stop') : t('me.clock.start')}
