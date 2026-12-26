@@ -194,7 +194,7 @@ def main():
     t.act("canned", value="")
 
     print("Status pages")
-    t.tap("i")
+    t.tap("Status")
     t.shows("Abgelehnt")
     t.picture("status")
     t.tap("Abgelehnt")

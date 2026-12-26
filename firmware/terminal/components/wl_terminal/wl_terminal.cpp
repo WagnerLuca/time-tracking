@@ -407,7 +407,7 @@ std::string WlTerminal::waiting_text() const {
   return out;
 }
 
-std::string WlTerminal::status_text() const {
+std::string WlTerminal::status_text(bool values) const {
   const bool de = this->lang_ == Lang::DE;
   const auto state = [de](Check check) {
     return check == Check::OK ? "OK" : check == Check::FAILED ? (de ? "Fehler" : "failed") : (de ? "offen" : "pending");
@@ -424,8 +424,10 @@ std::string WlTerminal::status_text() const {
     }
   }
   std::string out;
-  const auto row = [&out](const char *name, const std::string &value) { out += std::string(name) + ": " + value + "\n"; };
-  row("Terminal", this->device_);
+  const auto row = [&out, values](const char *name, const std::string &value) {
+    out += (out.empty() ? "" : "\n") + (values ? value : std::string(name));
+  };
+  row("Terminal", std::string(this->device_) + ", " ESPHOME_PROJECT_VERSION);
   row(de ? "Netzwerk" : "Network", ip);
   row("Server", state(this->server_));
   row(de ? "Schlüssel" : "Key", state(this->key_));
@@ -434,7 +436,6 @@ std::string WlTerminal::status_text() const {
       std::to_string(this->waiting()) +
           (this->waiting() ? (de ? " seit " : " since ") + this->local_time_(this->queue_->oldest_ms()) : ""));
   row(de ? "Letzter Kontakt" : "Last contact", this->last_contact_ms_ >= EARLIEST_CLOCK * 1000 ? this->local_time_(this->last_contact_ms_) : "-");
-  out += "Version: " ESPHOME_PROJECT_VERSION;
   return out;
 }
 

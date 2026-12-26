@@ -244,14 +244,34 @@ The admin sees the reason in the punch log of the web app.
 
 ### 3.5 Other screens and touch
 
+The screens look like the web app: light, one big figure, one sentence, one box, texts from the left edge.
+The whole screen turns green for in, blue for out, mustard or red when nothing was booked.
+
 - **Idle:** large clock, date, "Karte vorhalten", Wi-Fi state, and the number
   of waiting scans if there are any.
 - **No valid time:** "Uhrzeit fehlt – bitte die App benutzen". No scans until the time is known, normally a few
   seconds after the network is up.
 
-Touch adds a language switch (DE/EN), a status page ("i" button: network, server, key, waiting scans, version, and the latest refused scans)
+Touch adds a language switch (DE/EN), a status page ("Status" button: network, server, key, waiting scans, version, and the latest refused scans)
 and waking the dimmed display. It should **not** offer start/stop buttons: the API only toggles, so a
 button could promise something the server does not do. There is no on-screen typing in version 1.
+
+### 3.6 Saving power (idea, not built)
+
+Decided on 2026-12-26: not needed for now. The dimming works on the real device.
+
+At rest the terminal needs roughly 0.7 W **(estimate)**: about 6 kWh a year. The backlight is not the big part any more:
+after 60 s it is at 30 %, which is 3.4 % of its power because of the brightness curve. Biggest first:
+
+| Part | Today | Possible | Saves (estimate) |
+|---|---|---|---|
+| Wi-Fi | receiver always on (`power_save_mode: none`) | `light`: sleeps between the router's beacons, answers up to about 0.3 s later. [Espressif measured](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-guides/low-power-mode/low-power-mode-wifi.html) 40 mA on average | about 50 mA |
+| Reader | field on for up to 100 ms, 4 times a second | twice a second after 10 minutes without a scan or touch | 10 to 20 mA |
+| Processor | ESPHome's default frequency | 80 or 160 MHz, if the screens stay quick enough | 5 to 15 mA |
+| Backlight | 3.4 % after 60 s | off after 10 minutes; a card, a touch or card setup wakes it | about 2 mA |
+
+By inactivity instead of business hours: the server knows no opening hours (only `BusinessDayEnd`), and early or late
+shifts must be able to clock in at any time. The reader therefore never sleeps completely. Measure with a USB meter first.
 
 ## 4. Setup and operation
 

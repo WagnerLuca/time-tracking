@@ -6,3 +6,12 @@ substitutions:
   device: eingang # letters, digits, - and _; starts every punch id
   server: !secret terminal_server
   api_key: !secret terminal_key_eingang # one key per device
+
+# Bench test on the home network only: key and scans travel unencrypted. Remove for an https server.
+wl_terminal: { allow_http: true }
+
+# Buzzer test: three rising tones at every start
+esphome:
+  on_boot:
+    priority: -100 # after everything is set up
+    then: [delay: 1s, rtttl.play: "test:d=4,o=5,b=120:c,e,g"]

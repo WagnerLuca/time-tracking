@@ -13,7 +13,7 @@ external_components:
 
 esphome:
   name: wl-terminal-emulator
-  project: { name: wagnerluca.wl-terminal, version: "0.2.0" }
+  project: { name: wagnerluca.wl-terminal, version: "0.3.0" }
 
 esp32:
   variant: esp32s3

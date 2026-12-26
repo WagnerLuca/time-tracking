@@ -3,11 +3,16 @@
 # The including file provides: tft (display), touch (touchscreen), backlight_pwm and buzzer (outputs),
 # and calls script card_read with every card.
 substitutions:
-  c_bg: "0x141B17"
-  c_card: "0x24302A"
-  c_text: "0xF2F5F3"
-  c_muted: "0xA9B8AF"
-  c_accent: "0x8FBFA0"
+  # The web app's light colours (frontend/src/lib/theme/wl-tokens.fallback.css). The panel only has 65,536:
+  # paper and quiet areas are the nearest ones that do not turn pink
+  c_bg: "0xFFFBF7"
+  c_soft: "0xEFEFE7" # quiet areas and buttons
+  c_pressed: "0xDEDBCE"
+  c_text: "0x2A2B2E"
+  c_muted: "0x6B6B71"
+  c_ready: "0xD2E1D7" # soft green
+  c_warn: "0xC4A44A"
+  c_setup: "0xC4D1DF" # soft blue, only while cards are set up
 
 json:
 
@@ -24,8 +29,11 @@ wl_terminal:
   on_change: [script.execute: refresh]
   on_show:
     - lambda: |-
-        static const uint32_t COLOURS[] = {0x166534, 0x1D4ED8, 0x3F4B45, 0x9A4A07, 0xA61B1B}; // Tone
+        // By Tone: in, out, info, warn, error. Paper stays paper until the server has answered
+        static const uint32_t COLOURS[] = {0x49725C, 0x3F5F7D, ${c_bg}, ${c_warn}, 0x8F3D3D};
+        const bool dark_text = tone == 2 || tone == 3;
         lv_obj_set_style_bg_color(id(result_panel), lv_color_hex(COLOURS[tone]), 0);
+        lv_obj_set_style_text_color(id(result_panel), lv_color_hex(dark_text ? ${c_text} : 0xFFFFFF), 0); // the labels inherit it
         const auto set = [](lv_obj_t *label, const std::string &text) {
           lv_label_set_text(label, text.c_str());
           lv_obj_set_hidden(label, text.empty()); // hidden ones take no room
@@ -67,20 +75,21 @@ script:
             if (text != lv_label_get_text(label)) // unchanged texts must not redraw the screen
               lv_label_set_text(label, text.c_str());
           };
-          const Problem problem = t.problem();
           set(id(idle_clock), t.clock_text());
           set(id(idle_date), t.date_text());
           set(id(idle_hint), t.hint_text());
           set(id(idle_waiting), t.waiting_text());
-          lv_obj_set_style_bg_color(id(idle_dot), lv_color_hex(problem == Problem::NONE ? ${c_accent} : 0xF59E0B), 0);
+          lv_obj_set_hidden(id(idle_dot), t.waiting_text().empty()); // nothing to say, nothing to see
           const bool ready = t.hint_text() == t.label(Label::HOLD_CARD);
-          lv_obj_set_style_bg_color(id(idle_strip), lv_color_hex(ready ? ${c_accent} : 0xF59E0B), 0);
+          lv_obj_set_style_bg_color(id(idle_strip), lv_color_hex(ready ? ${c_ready} : ${c_warn}), 0);
           set(id(setup_title), t.label(Label::SETUP_TITLE));
           set(id(setup_card), t.label(Label::HOLD_CARD));
           set(id(setup_hint), t.label(Label::SETUP_HINT));
           set(id(language_text), t.label(Label::OTHER_LANGUAGE));
+          set(id(info_text), t.label(Label::STATUS));
           set(id(status_title), t.label(Label::STATUS));
-          set(id(status_rows), t.status_text());
+          set(id(status_names), t.status_text(false));
+          set(id(status_values), t.status_text(true));
           set(id(status_back), t.label(Label::BACK));
           set(id(status_refused), t.label(Label::REFUSED));
           set(id(refused_title), t.label(Label::REFUSED));
@@ -105,17 +114,17 @@ light:
 
 rtttl: { output: buzzer }
 
-font:
-  - { file: "gfonts://Roboto", id: f_small, size: 16, bpp: 4, glyphsets: [GF_Latin_Core], ignore_missing_glyphs: true }
-  - file: "gfonts://Roboto" # also draws names: every letter that printable_name() lets through
+font: # as in the web app: Inter, and Space Grotesk for headings and the big figure
+  - { file: "gfonts://Inter", id: f_small, size: 16, bpp: 4, glyphsets: [GF_Latin_Core], ignore_missing_glyphs: true }
+  - file: "gfonts://Inter" # also draws names: every letter that printable_name() lets through
     id: f_text
     size: 22
     bpp: 4
     ignore_missing_glyphs: true
     glyphsets: [GF_Latin_Core]
     glyphs: "ĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľŁłŃńŅņŇňŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſȘșȚț"
-  - { file: "gfonts://Roboto@500", id: f_head, size: 30, bpp: 4, glyphsets: [GF_Latin_Core], ignore_missing_glyphs: true }
-  - { file: "gfonts://Roboto@500", id: f_clock, size: 80, bpp: 4, glyphs: "0123456789:-" }
+  - { file: "gfonts://Space Grotesk@500", id: f_head, size: 30, bpp: 4, glyphsets: [GF_Latin_Core], ignore_missing_glyphs: true }
+  - { file: "gfonts://Space Grotesk@500", id: f_clock, size: 88, bpp: 4, glyphs: "0123456789:-" }
 
 lvgl:
   rotation: 90 # here, not on the display: LVGL refuses a rotated display
@@ -124,28 +133,35 @@ lvgl:
   default_font: f_text
   on_boot: [script.execute: wake]
   theme:
-    button: { bg_color: "${c_card}", bg_opa: COVER, border_width: 0, shadow_width: 0, radius: 10, text_color: "${c_text}" }
-  pages:
+    button:
+      bg_color: "${c_soft}"
+      bg_opa: COVER
+      border_width: 0
+      shadow_width: 0
+      radius: 12
+      text_color: "${c_text}"
+      pressed: { bg_color: "${c_pressed}" }
+  pages: # like the web app: everything starts at the left edge, one big figure, one sentence, one box
     - id: idle_page
       bg_color: ${c_bg}
       widgets:
-        - obj: { id: idle_dot, x: 14, y: 26, width: 10, height: 10, radius: 5, border_width: 0, clickable: false }
-        - label: { id: idle_waiting, x: 32, y: 12, width: 158, height: 40, text_font: f_small, text_color: "${c_muted}", long_mode: WRAP, text: "" }
+        - obj: { id: idle_dot, x: 12, y: 18, width: 8, height: 8, radius: 4, border_width: 0, bg_color: "${c_warn}", clickable: false, hidden: true }
+        - label: { id: idle_waiting, x: 26, y: 12, width: 174, height: 40, text_font: f_small, text_color: "${c_muted}", long_mode: WRAP, text: "" }
         - button:
-            { id: language_button, x: 196, y: 8, width: 56, height: 48, on_click: [lambda: "id(terminal)->toggle_language();", script.execute: wake], widgets: [label: { id: language_text, align: CENTER, text: "EN" }] }
+            { id: language_button, x: 202, y: 8, width: 44, height: 44, on_click: [lambda: "id(terminal)->toggle_language();", script.execute: wake], widgets: [label: { id: language_text, align: CENTER, text_font: f_small, text: "EN" }] }
         - button:
-            { id: info_button, x: 260, y: 8, width: 52, height: 48, on_click: [lvgl.page.show: status_page, script.execute: wake, script.execute: { id: back_to_idle, seconds: 60 }], widgets: [label: { align: CENTER, text: "i" }] }
-        - label: { id: idle_clock, align: TOP_MID, y: 60, text_font: f_clock, text_color: "${c_text}", text: "--:--" }
-        - label: { id: idle_date, align: TOP_MID, y: 150, text_color: "${c_muted}", text: "" }
+            { id: info_button, x: 252, y: 8, width: 60, height: 44, on_click: [lvgl.page.show: status_page, script.execute: wake, script.execute: { id: back_to_idle, seconds: 60 }], widgets: [label: { id: info_text, align: CENTER, text_font: f_small, text: "Status" }] }
+        - label: { id: idle_clock, x: 12, y: 44, text_font: f_clock, text_letter_space: -3, text_color: "${c_text}", text: "--:--" }
+        - label: { id: idle_date, x: 16, y: 142, text_color: "${c_muted}", text: "" }
         - obj:
-            { id: idle_strip, align: BOTTOM_MID, y: -8, width: 304, height: 48, radius: 10, border_width: 0, pad_all: 0, clickable: false, scrollable: false, widgets: [label: { id: idle_hint, align: CENTER, text_color: 0x141B17, text: "" }] }
+            { id: idle_strip, align: BOTTOM_MID, y: -8, width: 304, height: 52, radius: 16, border_width: 0, pad_all: 0, clickable: false, scrollable: false, widgets: [label: { id: idle_hint, align: LEFT_MID, x: 16, text_color: "${c_text}", text: "" }] }
 
     - id: setup_page
-      bg_color: 0x1E3A5F
+      bg_color: ${c_setup}
       widgets:
-        - label: { id: setup_title, align: TOP_MID, y: 34, text_color: 0xBFD7F2, text: "" }
-        - label: { id: setup_card, align: CENTER, width: 300, text_align: CENTER, text_font: f_head, text_color: 0xFFFFFF, text: "" }
-        - label: { id: setup_hint, align: BOTTOM_MID, y: -30, width: 300, text_align: CENTER, text_font: f_small, text_color: 0xBFD7F2, text: "" }
+        - label: { id: setup_title, x: 16, y: 16, text_color: "${c_text}", text: "" }
+        - label: { id: setup_card, align: LEFT_MID, x: 16, width: 288, text_font: f_head, text_color: "${c_text}", text: "" }
+        - label: { id: setup_hint, align: BOTTOM_LEFT, x: 16, y: -16, width: 288, text_font: f_small, text_color: "${c_text}", text: "" }
 
     - id: result_page
       widgets:
@@ -155,30 +171,34 @@ lvgl:
             height: 100%
             radius: 0
             border_width: 0
-            pad_all: 8
+            pad_left: 16
+            pad_right: 16
+            pad_top: 8
+            pad_bottom: 8
             scrollable: false
             bg_opa: COVER
-            layout: { type: FLEX, flex_flow: COLUMN, flex_align_main: CENTER, flex_align_cross: CENTER, flex_align_track: CENTER }
+            layout: { type: FLEX, flex_flow: COLUMN, pad_row: 0, flex_align_main: CENTER, flex_align_cross: START, flex_align_track: START }
             on_click: [script.stop: back_to_idle, script.execute: home]
             widgets:
-              - label: { id: result_headline, width: 100%, text_align: CENTER, text_font: f_head, text_color: 0xFFFFFF, text: "" }
-              - label: { id: result_time, text_font: f_clock, text_color: 0xFFFFFF, text: "" }
-              - label: { id: result_detail, width: 100%, text_align: CENTER, text_color: 0xFFFFFF, text: "" }
+              - label: { id: result_headline, width: 100%, text_font: f_head, text: "" }
+              - label: { id: result_time, text_font: f_clock, text_letter_space: -3, text: "" }
+              - label: { id: result_detail, width: 100%, text: "" }
 
     - id: status_page
       bg_color: ${c_bg}
       widgets:
-        - label: { id: status_title, x: 12, y: 6, text_color: "${c_accent}", text: "" }
-        - label: { id: status_rows, x: 12, y: 34, width: 300, text_font: f_small, text_color: "${c_text}", text: "" }
+        - label: { id: status_title, x: 16, y: 6, text_color: "${c_text}", text: "" }
+        - label: { id: status_names, x: 16, y: 35, width: 124, text_font: f_small, text_color: "${c_muted}", text: "" }
+        - label: { id: status_values, x: 144, y: 35, width: 168, text_font: f_small, text_color: "${c_text}", text: "" }
         - button:
-            { x: 8, y: 188, width: 148, height: 46, on_click: [script.execute: home], widgets: [label: { id: status_back, align: CENTER, text: "" }] }
+            { x: 8, y: 188, width: 148, height: 44, on_click: [script.execute: home], widgets: [label: { id: status_back, align: CENTER, text: "" }] }
         - button:
-            { x: 164, y: 188, width: 148, height: 46, on_click: [lambda: "lv_label_set_text(id(refused_rows), id(terminal)->refused_text().c_str());", lvgl.page.show: refused_page], widgets: [label: { id: status_refused, align: CENTER, text: "" }] }
+            { x: 164, y: 188, width: 148, height: 44, on_click: [lambda: "lv_label_set_text(id(refused_rows), id(terminal)->refused_text().c_str());", lvgl.page.show: refused_page], widgets: [label: { id: status_refused, align: CENTER, text: "" }] }
 
     - id: refused_page
       bg_color: ${c_bg}
       widgets:
-        - label: { id: refused_title, x: 12, y: 6, text_color: "${c_accent}", text: "" }
-        - label: { id: refused_rows, x: 12, y: 34, width: 300, text_font: f_small, text_color: "${c_text}", text: "" }
+        - label: { id: refused_title, x: 16, y: 6, text_color: "${c_text}", text: "" }
+        - label: { id: refused_rows, x: 16, y: 35, width: 296, text_font: f_small, text_color: "${c_text}", text: "" }
         - button:
-            { x: 8, y: 188, width: 304, height: 46, on_click: [lvgl.page.show: status_page], widgets: [label: { id: refused_back, align: CENTER, text: "" }] }
+            { x: 8, y: 188, width: 304, height: 44, on_click: [lvgl.page.show: status_page], widgets: [label: { id: refused_back, align: CENTER, text: "" }] }

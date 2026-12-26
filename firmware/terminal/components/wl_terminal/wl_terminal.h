@@ -51,7 +51,8 @@ class WlTerminal : public Component {
   std::string date_text() const;
   std::string hint_text() const;     // "Karte vorhalten" or what is wrong
   std::string waiting_text() const;  // empty when nothing waits
-  std::string status_text() const;
+  /// The status page as two columns: the names, or the values beside them.
+  std::string status_text(bool values) const;
   std::string refused_text();
 
   Trigger<int, std::string, std::string, std::string, std::string> *get_show_trigger() { return &this->show_trigger_; }
