@@ -47,7 +47,7 @@ display:
     cs_pin: GPIO20
     dc_pin: { number: GPIO3, ignore_strapping_warning: true } # only selects the JTAG source
     # RESET is wired to the board's EN/RST pin
-    data_rate: 40MHz
+    data_rate: 20MHz # LVGL redraws only what changed: a pixel garbled at 40 MHz on loose wires would stay
     auto_clear_enabled: false
     update_interval: never
 
@@ -57,6 +57,7 @@ touchscreen:
     display: tft
     cs_pin: { number: GPIO0, ignore_strapping_warning: true } # high at boot = normal boot
     calibration: { x_min: 280, x_max: 3860, y_min: 340, y_max: 3860 }
+    transform: { mirror_x: false, mirror_y: true, swap_xy: false } # y is left-right in landscape
 
 output:
   - { platform: ledc, id: backlight_pwm, pin: GPIO19 }
