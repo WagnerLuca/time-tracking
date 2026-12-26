@@ -17,6 +17,7 @@ export const en: typeof de = {
 	legendAbsent: 'sick or away',
 	legendPending: 'requested',
 	range: '{from} to {to}',
+	target: { met: 'exactly on target', over: '{time} over target', under: '{time} under target' },
 	dayOfTarget: '{worked} of {target} hours',
 	cell: { vacation: 'off', sick: 'sick', other: 'away', request: 'request', missingEnd: 'no end', holiday: 'holiday' },
 	kind: { question: 'What about this day?', work: 'Worked', vacation: 'Vacation', sick: 'Sick', other: 'Other' },

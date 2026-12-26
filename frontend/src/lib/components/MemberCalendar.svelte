@@ -5,14 +5,14 @@
 	import { inbox } from '$lib/stores/inbox.svelte';
 	import { organizationsApi, timeTrackingApi, workScheduleApi, absenceDayApi, groupApi, reportsApi, memberEntriesApi } from '$lib/apiClient';
 	import type { TimeEntryResponse, WorkScheduleResponse, OrganizationDetailResponse, AbsenceTypeDefinitionResponse, EffectivePermissionsResponse, ComplianceDayResponse, FrozenDayResponse } from '$lib/api';
-	import { formatDate, formatNumber, getMonthName, dayNamesShort } from '$lib/utils/formatters';
+	import { formatHm, formatDate, formatNumber, getMonthName, dayNamesShort } from '$lib/utils/formatters';
 	import { addDays, dateKey, daysBetween } from '$lib/utils/dateHelpers';
 	import { extractErrorMessage, getErrorStatus } from '$lib/utils/errorHandler';
 	import { balanceToMinutes, type BalanceMinutes } from '$lib/utils/balance';
 	import { isOrgAdmin } from '$lib/utils/orgRules';
 	import { loadDaysOff as fetchDaysOff, emptyDaysOff, type DaysOffData } from '$lib/utils/daysOff';
 	import { createEntryEditor } from '$lib/utils/entryEditor.svelte';
-	import { buildDay, buildMonth, cellText, type CalendarData, type CalendarDay } from '$lib/utils/calendarDays';
+	import { buildDay, buildMonth, cellText, differenceText, hoursTint, type CalendarData, type CalendarDay } from '$lib/utils/calendarDays';
 	import { requestDays } from '$lib/utils/requestDays';
 	import { fetchAllPages } from '$lib/utils/pagination';
 	import { vacationTotal } from '$lib/utils/vacation';
@@ -405,8 +405,10 @@
 
 	/** Today's own hours are the big figure above the calendar. */
 	const text = (day: CalendarDay) => (isSelf && day.isToday && day.workedMinutes > 0 && !day.dayType && !day.hasFailure ? '' : cellText(day, today));
+	/** The cell shows hours (not "Urlaub", "Antrag" …). */
+	const hours = (day: CalendarDay) => day.workedMinutes > 0 && cellText(day, today) === formatHm(day.workedMinutes);
 	const label = (day: CalendarDay) =>
-		[formatDate(day.date, { weekday: 'long', day: 'numeric', month: 'long' }), day.dayTypeLabel || cellText(day, today).replace('–', t('calendar.readOnly.missing')), finding(day.key)].filter(Boolean).join(', ');
+		[formatDate(day.date, { weekday: 'long', day: 'numeric', month: 'long' }), day.dayTypeLabel || cellText(day, today).replace('–', t('calendar.readOnly.missing')), hours(day) ? differenceText(day, data, today) : '', finding(day.key)].filter(Boolean).join(', ');
 
 	function cellClass(day: CalendarDay): string {
 		if (marked?.has(day.key)) return 'is-marked';
@@ -481,13 +483,13 @@
 									aria-label={label(day)}
 									aria-expanded={selection?.from === day.key}
 									aria-current={day.isToday ? 'date' : undefined}
-									title={note || (day.dayType === 'holiday' || day.dayType === 'other-absence' ? day.dayTypeLabel : undefined)}
+									title={note || (day.dayType === 'holiday' || day.dayType === 'other-absence' ? day.dayTypeLabel : hours(day) ? differenceText(day, data, today) || undefined : undefined)}
 									onpointerdown={(e) => dragStart(e, day.key)}
 									onpointerenter={() => dragOver(day.key)}
 									onclick={() => press(day.key)}
 								>
 									<span class={day.isToday ? 'cell-today' : ''}>{day.date.getDate()}</span>
-									<small>{text(day)}</small>
+									<small class={hours(day) ? hoursTint(day, data, today) : ''}>{text(day)}</small>
 									{#if note}<span class="absolute right-1 top-0.5 text-[0.7rem] leading-none text-warning" data-testid="compliance-marker" aria-hidden="true">⚠</span>{/if}
 								</button>
 							{:else}

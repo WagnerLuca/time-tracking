@@ -16,6 +16,7 @@ export const de = {
 	legendAbsent: 'krank oder weg',
 	legendPending: 'beantragt',
 	range: '{from} bis {to}',
+	target: { met: 'genau im Soll', over: '{time} über dem Soll', under: '{time} unter dem Soll' },
 	dayOfTarget: '{worked} von {target} Stunden',
 	cell: { vacation: 'Urlaub', sick: 'krank', other: 'weg', request: 'Antrag', missingEnd: 'Ende fehlt', holiday: 'Feiertag' },
 	kind: { question: 'Was war an dem Tag?', work: 'Gearbeitet', vacation: 'Urlaub', sick: 'Krank', other: 'Anderes' },

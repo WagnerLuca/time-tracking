@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { absenceSpan, buildMonth, cellText, dayFacts, rangeLabel, type CalendarData } from './calendarDays';
+import { absenceSpan, buildMonth, cellText, dayFacts, differenceText, hoursTint, rangeLabel, type CalendarData } from './calendarDays';
 import { emptyDaysOff } from './daysOff';
 import type { AbsenceDayResponse, TimeEntryResponse, WorkScheduleResponse } from '$lib/api';
 
@@ -48,6 +48,28 @@ describe('calendarDays', () => {
 		const frozen = new Map([['2026-11-02', { date: '2026-11-02', workedHours: 6.5, targetHours: 7, creditHours: 0, status: null }]]);
 		const day = buildMonth(2026, 10, data({ frozen, entries: [entry('2026-11-02', 999)] }), TODAY).flat().find((d) => d?.key === '2026-11-02');
 		expect(day).toMatchObject({ workedMinutes: 390, targetMinutes: 420, dayType: null });
+	});
+
+	it('colours hours by how far they are from the target', () => {
+		const tints = (d: CalendarData) => (key: string) => {
+			const day = buildMonth(2026, 10, d, TODAY).flat().find((x) => x?.key === key)!;
+			return [hoursTint(day, d, TODAY), differenceText(day, d, TODAY)];
+		};
+		const off = emptyDaysOff();
+		off.holidayDates.set('2026-11-17', '');
+		const entries = [['02', 480], ['03', 476], ['04', 474], ['05', 420], ['06', 539], ['09', 540], ['14', 60], ['17', 90], ['18', 60]].map(([d, m]) => entry(`2026-11-${d}`, m as number));
+		const at = tints(data({ entries: [...entries, entry('2026-11-10', 0, { isFailure: true })], daysOff: off }));
+		expect(at('2026-11-02')).toEqual(['hours-over', 'genau im Soll']);
+		expect(at('2026-11-03')).toEqual(['hours-over', '0:04 unter dem Soll']); // a few minutes do not turn it red
+		expect(at('2026-11-04')).toEqual(['hours-under', '0:06 unter dem Soll']);
+		expect(at('2026-11-05')).toEqual(['hours-under is-strong', '1:00 unter dem Soll']);
+		expect(at('2026-11-06')).toEqual(['hours-over', '0:59 über dem Soll']);
+		expect(at('2026-11-09')).toEqual(['hours-over is-strong', '1:00 über dem Soll']);
+		expect(at('2026-11-14')).toEqual(['hours-over is-strong', '1:00 über dem Soll']); // Saturday: everything is on top
+		expect(at('2026-11-17')[0]).toBe('hours-over is-strong');
+		// No hours, a missing end, today and people without a schedule have nothing to compare
+		for (const key of ['2026-11-11', '2026-11-10', TODAY]) expect(at(key)).toEqual(['', '']);
+		expect(tints(data({ entries, schedule: null }))('2026-11-02')).toEqual(['', '']);
 	});
 
 	it('knows what a vacation day costs', () => {

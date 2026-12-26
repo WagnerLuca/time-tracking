@@ -14,7 +14,7 @@
 	import { saveAbsence } from '$lib/utils/absenceSave';
 	import { deleteAbsences } from '$lib/utils/absences';
 	import { awayColleagues, shortNames } from '$lib/utils/away';
-	import { absenceName, absenceSpan, dayFacts, rangeLabel, type CalendarData, type CalendarDay } from '$lib/utils/calendarDays';
+	import { absenceName, absenceSpan, dayFacts, differenceText, hoursTint, rangeLabel, type CalendarData, type CalendarDay } from '$lib/utils/calendarDays';
 	import { formatMonth, lockText } from '$lib/utils/closedPeriods';
 	import { dateKey, toLocalDateTimeInput } from '$lib/utils/dateHelpers';
 	import type { EntryEditor } from '$lib/utils/entryEditor.svelte';
@@ -303,7 +303,11 @@
 			{/if}
 		{/if}
 		{#if day.workedMinutes > 0 && day.targetMinutes > 0}
-			<p class="m-0 mt-2 text-sm text-base-content/70">{t('calendar.dayOfTarget', { worked: formatHm(day.workedMinutes), target: formatHm(day.targetMinutes) })}</p>
+			{@const difference = differenceText(day, data, today)}
+			<p class="m-0 mt-2 flex flex-wrap items-center gap-x-2 text-sm text-base-content/70">
+				{t('calendar.dayOfTarget', { worked: formatHm(day.workedMinutes), target: formatHm(day.targetMinutes) })}
+				{#if difference}<span class={hoursTint(day, data, today)} data-testid="day-difference">{difference}</span>{/if}
+			</p>
 		{/if}
 	{:else if !dayFull}
 		{#if error}<p role="alert" class="m-0 mb-3 text-sm text-error">{error}</p>{/if}

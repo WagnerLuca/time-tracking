@@ -1407,6 +1407,23 @@
 			font-size: 0.72rem;
 		}
 	}
+	/* Hours against the day's target: a pill behind the time only, a whole green cell is a vacation */
+	:is(.hours-over, .hours-under) {
+		--tint: var(--color-success);
+		padding-inline: 0.4375rem;
+		border-radius: 99px;
+		background: color-mix(in oklab, var(--tint) 16%, transparent);
+		color: var(--color-base-content);
+	}
+	.hours-under {
+		--tint: var(--color-error);
+	}
+	:is(.hours-over, .hours-under).is-strong {
+		background: color-mix(in oklab, var(--tint) 42%, transparent);
+	}
+	.cell > small:is(.hours-over, .hours-under) {
+		color: var(--color-base-content);
+	}
 	.cell.is-free {
 		font-weight: 400;
 		color: color-mix(in oklab, var(--color-base-content) 70%, transparent);

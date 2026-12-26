@@ -83,3 +83,24 @@ test('calendar: the month name shows the year, a month leads back; the balance i
 	await expect(page.getByTestId('year-view')).toHaveCount(0);
 	await expect(page.locator('[data-day$="-01-15"]')).toBeVisible();
 });
+
+test('calendar: hours are coloured by how far the day is from its target', async ({ page }) => {
+	await login(page, 'tom.weber@example.com');
+	const hours = page.locator('.cell small:is(.hours-over, .hours-under)');
+	// the first days of a month may have no hours yet
+	await expect(page.locator('.cell').first()).toBeVisible();
+	await page.getByRole('button', { name: 'Vorheriger Monat' }).click();
+	await expect(hours.first()).toBeVisible();
+	// the drawn colours, not the classes: every level has its own
+	const colours = await hours.first().evaluate((cell) =>
+		['hours-over', 'hours-over is-strong', 'hours-under', 'hours-under is-strong'].map((level) => {
+			const copy = cell.cloneNode(true) as HTMLElement;
+			copy.className = level;
+			cell.after(copy);
+			const colour = getComputedStyle(copy).backgroundColor;
+			copy.remove();
+			return colour;
+		})
+	);
+	expect(new Set(colours).size).toBe(4);
+});

@@ -83,6 +83,35 @@ export function cellText(day: CalendarDay, today: string): string {
 	return day.targetMinutes > 0 && day.key < today ? '–' : '';
 }
 
+/** Shorter by up to this many minutes still counts as reached. */
+const TARGET_TOLERANCE = 5;
+
+/**
+ * How a finished day's hours compare to its target: minutes over (+) or under (−), credits for half days off included.
+ * Null when there is nothing to compare: no hours, today (still going), a missing end, or no known work schedule.
+ */
+export function targetDifference(day: CalendarDay, data: CalendarData, today: string): number | null {
+	if (day.workedMinutes <= 0 || day.key >= today || day.hasFailure) return null;
+	const planned = data.frozen.has(day.key) || [...data.periods, ...(data.schedule ? [data.schedule] : [])].some((p) => (p.weeklyWorkHours ?? 0) > 0);
+	return planned ? Math.round(day.workedMinutes + day.creditedMinutes - day.targetMinutes) : null;
+}
+
+/** The colour of a day's hours: soft green or red, stronger from an eighth of the target (one hour of eight). */
+export function hoursTint(day: CalendarDay, data: CalendarData, today: string): string {
+	const diff = targetDifference(day, data, today);
+	if (diff == null) return '';
+	const strong = Math.abs(diff) >= day.targetMinutes / 8 ? ' is-strong' : '';
+	return (diff >= -TARGET_TOLERANCE ? 'hours-over' : 'hours-under') + strong;
+}
+
+/** "0:50 unter dem Soll"; '' when there is nothing to compare. */
+export function differenceText(day: CalendarDay, data: CalendarData, today: string): string {
+	const diff = targetDifference(day, data, today);
+	if (diff == null) return '';
+	if (diff === 0) return t('calendar.target.met');
+	return t(diff > 0 ? 'calendar.target.over' : 'calendar.target.under', { time: formatHm(Math.abs(diff)) });
+}
+
 /** What a vacation on a day would cost the person; without a work schedule Monday to Friday count. */
 export function dayFacts(data: CalendarData): DayFacts {
 	const { daysOff: off, schedule, periods } = data;
