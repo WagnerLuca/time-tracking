@@ -16,6 +16,15 @@ export const en: typeof de = {
 		register: 'Create one',
 		forgot: 'Forgot password?'
 	},
+	demo: {
+		title: 'Demo users',
+		hint: 'One click signs you in. Only shown during development.',
+		owner: 'Owner',
+		admin: 'Admin',
+		lead: 'Team lead',
+		accountant: 'Accounting',
+		member: 'Member'
+	},
 	twoFactor: {
 		title: 'Two-factor authentication',
 		subtitle: 'Enter the 6-digit code from your authenticator app',

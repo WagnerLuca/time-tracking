@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { auth } from '$lib/stores/auth.svelte';
 	import { orgContext } from '$lib/stores/orgContext.svelte';
+	import { dev } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { extractErrorMessage } from '$lib/utils/errorHandler';
 	import { t } from '$lib/i18n';
 	import AuthLanguageToggle from '$lib/components/AuthLanguageToggle.svelte';
+	import DemoLogins from '$lib/components/DemoLogins.svelte';
 	import { safeNext, withNext } from '$lib/utils/redirect';
 
 	let email = $state('');
@@ -40,12 +42,16 @@
 		}
 	}
 
-	async function handleLogin(e: Event) {
+	function handleLogin(e: Event) {
 		e.preventDefault();
+		return signIn({ email, password });
+	}
+
+	async function signIn(login: { email: string; password: string }) {
 		error = '';
 		submitting = true;
 		try {
-			const result = await auth.login({ email, password });
+			const result = await auth.login(login);
 			if (result === '2fa') return; // 2FA step — stay on page, show code input
 			await navigateAfterLogin();
 		} catch (err) {
@@ -175,5 +181,8 @@
 			{/if}
 		</div>
 	</div>
+	{#if dev && !auth.twoFactorRequired}
+		<DemoLogins disabled={submitting} onpick={signIn} />
+	{/if}
 </div>
 

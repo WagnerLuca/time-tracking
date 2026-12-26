@@ -15,6 +15,15 @@ export const de = {
 		register: 'Konto erstellen',
 		forgot: 'Passwort vergessen?'
 	},
+	demo: {
+		title: 'Demo-Nutzer',
+		hint: 'Ein Klick meldet dich an. Nur in der Entwicklung sichtbar.',
+		owner: 'Inhaber',
+		admin: 'Admin',
+		lead: 'Teamleitung',
+		accountant: 'Buchhaltung',
+		member: 'Mitglied'
+	},
 	twoFactor: {
 		title: 'Zwei-Faktor-Authentifizierung',
 		subtitle: 'Den 6-stelligen Code aus der Authenticator-App eingeben',
