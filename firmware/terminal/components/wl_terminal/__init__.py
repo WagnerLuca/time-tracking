@@ -20,6 +20,7 @@ CONF_ALLOW_HTTP = "allow_http"
 CONF_CA_CERTIFICATE_PATH = "ca_certificate_path"
 CONF_ON_SHOW = "on_show"
 CONF_ON_CHANGE = "on_change"
+CONF_ON_SETTINGS = "on_settings"
 
 # 3,000 scans need about 200 kB; the rest keeps NVS from rewriting the same pages all the time
 PARTITION_SIZE = 0x80000
@@ -70,6 +71,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_CA_CERTIFICATE_PATH): cv.file_,
             cv.Optional(CONF_ON_SHOW): automation.validate_automation(single=True),
             cv.Optional(CONF_ON_CHANGE): automation.validate_automation(single=True),
+            cv.Optional(CONF_ON_SETTINGS): automation.validate_automation(single=True),
         }
     ).extend(cv.COMPONENT_SCHEMA),
     _https,
@@ -106,3 +108,5 @@ async def to_code(config):
         )
     if CONF_ON_CHANGE in config:
         await automation.build_automation(var.get_change_trigger(), [], config[CONF_ON_CHANGE])
+    if CONF_ON_SETTINGS in config:
+        await automation.build_automation(var.get_settings_trigger(), [], config[CONF_ON_SETTINGS])

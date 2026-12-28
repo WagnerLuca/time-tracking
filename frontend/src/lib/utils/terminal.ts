@@ -1,6 +1,7 @@
-import type { TerminalPunchResponse, TimeEntryResponse } from '$lib/api';
-import { t, type MessageKey } from '$lib/i18n';
+import type { TerminalInfoResponse, TerminalPunchResponse, TimeEntryResponse } from '$lib/api';
+import { t, tp, type MessageKey } from '$lib/i18n';
 import { translateErrorCode } from './errorHandler';
+import { formatDateTime, formatNumber, formatTimeAgo } from './formatters';
 
 /** Small source badge of an entry ("Terminal Eingang", "Nachgetragen", …); null for plain app timers. */
 export function entrySourceBadge(entry: TimeEntryResponse): { label: string; title?: string } | null {
@@ -73,4 +74,77 @@ export function punchResultClass(result: string | null | undefined): string {
 export function isQueuedPunch(punch: Pick<TerminalPunchResponse, 'scannedAt' | 'receivedAt'>): boolean {
 	if (!punch.scannedAt || !punch.receivedAt) return false;
 	return new Date(punch.receivedAt).getTime() - new Date(punch.scannedAt).getTime() > 60_000;
+}
+
+const restartKeys: Record<string, MessageKey> = {
+	PowerOn: 'orgSettings.terminalInfo.restarts.PowerOn',
+	Brownout: 'orgSettings.terminalInfo.restarts.Brownout',
+	Crash: 'orgSettings.terminalInfo.restarts.Crash',
+	Software: 'orgSettings.terminalInfo.restarts.Software'
+};
+
+export function signalQuality(dbm: number): 'good' | 'fair' | 'weak' {
+	return dbm >= -67 ? 'good' : dbm >= -75 ? 'fair' : 'weak';
+}
+
+export function signalText(dbm: number): string {
+	return t(`orgSettings.terminalInfo.signals.${signalQuality(dbm)}`, { dbm: formatNumber(dbm) });
+}
+
+export interface TerminalInfoSection {
+	title: string;
+	rows: { label: string; value: string; problem?: boolean }[];
+}
+
+/** Everything a terminal told about itself, by subject; what it left out is left out here too. */
+export function terminalInfoSections(info: TerminalInfoResponse): TerminalInfoSection[] {
+	const restart = info.restartReason ? restartKeys[info.restartReason] : undefined;
+	type Row = [label: MessageKey, value: string | null | undefined, problem?: boolean];
+	const sections: [MessageKey, Row[]][] = [
+		[
+			'orgSettings.terminalInfo.sections.state',
+			[
+				['orgSettings.terminalInfo.reader', info.readerOk == null ? null : t(info.readerOk ? 'orgSettings.terminalInfo.readerOk' : 'orgSettings.terminalInfo.readerSilent'), info.readerOk === false],
+				['orgSettings.terminalInfo.waiting', info.waitingScans == null ? null : formatNumber(info.waitingScans)],
+				['orgSettings.terminalInfo.started', info.startedAt && formatDateTime(info.startedAt)],
+				['orgSettings.terminalInfo.restart', restart && t(restart), info.restartReason === 'Brownout' || info.restartReason === 'Crash'],
+				['orgSettings.terminalInfo.reported', info.reportedAt && formatTimeAgo(info.reportedAt)]
+			]
+		],
+		[
+			'orgSettings.terminalInfo.sections.network',
+			[
+				['orgSettings.terminalInfo.wifi', info.wifiName],
+				['orgSettings.terminalInfo.signal', info.wifiSignal == null ? null : signalText(info.wifiSignal)],
+				['orgSettings.terminalInfo.ip', info.ipAddress],
+				['orgSettings.terminalInfo.mac', info.macAddress]
+			]
+		],
+		[
+			'orgSettings.terminalInfo.sections.device',
+			[
+				['orgSettings.terminalInfo.firmware', info.firmwareVersion],
+				['orgSettings.terminalInfo.built', info.firmwareBuiltAt && formatDateTime(info.firmwareBuiltAt)],
+				['orgSettings.terminalInfo.device', info.device]
+			]
+		]
+	];
+	return sections
+		.map(([title, rows]) => ({
+			title: t(title),
+			rows: rows.filter(([, value]) => value).map(([label, value, problem]) => ({ label: t(label), value: value!, ...(problem && { problem }) }))
+		}))
+		.filter((section) => section.rows.length > 0);
+}
+
+/** When the display dims; a value set elsewhere stays selectable. */
+export function dimAfterOptions(current?: number): { value: number; label: string }[] {
+	const seconds = [30, 60, 300, 600, 1800];
+	if (current && !seconds.includes(current)) seconds.push(current);
+	const label = (s: number) =>
+		s % 60 === 0 ? tp('orgSettings.terminalSettings.minutes', s / 60) : t('orgSettings.terminalSettings.seconds', { count: s });
+	return [
+		...seconds.sort((a, b) => a - b).map((value) => ({ value, label: label(value) })),
+		{ value: 0, label: t('orgSettings.terminalSettings.never') }
+	];
 }

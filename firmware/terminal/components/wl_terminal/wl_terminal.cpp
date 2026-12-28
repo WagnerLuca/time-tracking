@@ -3,6 +3,7 @@
 #ifdef USE_ESP32
 
 #include <esp_random.h>
+#include <esp_system.h>
 #include <esp_timer.h>
 #include <sys/time.h>
 
@@ -11,7 +12,11 @@
 #include "esphome/components/json/json_util.h"
 #include "esphome/components/network/util.h"
 #include "esphome/core/application.h"
+#include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
+#ifdef USE_WIFI
+#include "esphome/components/wifi/wifi_component.h"
+#endif
 
 namespace esphome::wl_terminal {
 
@@ -23,6 +28,9 @@ static constexpr int64_t NTP_WAIT_MS = 30000;     // then the server's clock has
 static constexpr int64_t HEALTH_OK_MS = 5 * 60000;
 static constexpr int64_t HEALTH_FAILED_MS = 60000;
 static constexpr int64_t STATE_MS = 5000;  // how soon the terminal hears that an admin has started card setup
+static constexpr int64_t LANGUAGE_MS = 60000;  // back to the language set by the admins
+static constexpr int64_t INFO_MS = 60000;  // what admins see about the terminal
+static constexpr int64_t INFO_UNKNOWN_MS = 10 * 60000;  // the server is older than this firmware
 static constexpr int64_t EARLIEST_CLOCK = 1767225600;  // 2026-01-01: anything before is a clock that was never set
 static constexpr const char *const PARTITION = "punchq";
 
@@ -39,6 +47,16 @@ void WlTerminal::setup() {
   uint8_t lang = 0;
   if (this->lang_pref_.load(&lang) && lang <= 1)
     this->lang_ = static_cast<Lang>(lang);
+  this->settings_pref_ = global_preferences->make_preference<Settings>(fnv1_hash("wl_terminal.settings"), true);
+  Settings settings;
+  if (this->settings_pref_.load(&settings))
+    this->settings_ = settings;
+  if (this->settings_.language != 0)
+    this->lang_ = this->settings_.language == 1 ? Lang::DE : Lang::EN;
+  this->restart_pref_ = global_preferences->make_preference<uint32_t>(fnv1_hash("wl_terminal.restart"), true);
+  uint32_t restart_id = 0;
+  if (this->restart_pref_.load(&restart_id))
+    this->restart_id_ = restart_id;
 
   this->store_ = std::make_unique<NvsPunchStore>(PARTITION);
   Config config;
@@ -85,6 +103,8 @@ void WlTerminal::show_(const View &view) {
 }
 
 void WlTerminal::scan(const std::string &uid) {
+  if (this->lang_until_ms_ != 0)
+    this->lang_until_ms_ = mono_ms() + LANGUAGE_MS;  // whoever switched is still here
   // Known to be useless until an admin acts: say so instead of storing scans that may never be sent
   if (this->key_ == Check::FAILED) {
     this->show_(problem_view(Problem::WRONG_KEY, this->lang_));
@@ -124,14 +144,19 @@ void WlTerminal::scan(const std::string &uid) {
 void WlTerminal::set_reader_failed(bool failed) {
   if (failed != this->reader_failed_) {
     this->reader_failed_ = failed;
+    this->next_info_ms_ = 0;  // admins should hear of it now
     this->change_trigger_.trigger();
   }
 }
 
 void WlTerminal::toggle_language() {
   this->lang_ = this->lang_ == Lang::DE ? Lang::EN : Lang::DE;
-  const auto lang = static_cast<uint8_t>(this->lang_);
-  this->lang_pref_.save(&lang);
+  if (this->settings_.language != 0) {
+    this->lang_until_ms_ = mono_ms() + LANGUAGE_MS;
+  } else {
+    const auto lang = static_cast<uint8_t>(this->lang_);
+    this->lang_pref_.save(&lang);
+  }
   this->change_trigger_.trigger();
 }
 
@@ -166,6 +191,7 @@ void WlTerminal::loop() {
     this->online_since_ms_ = now;
     this->next_health_ms_ = now;
     this->next_state_ms_ = now;
+    this->next_info_ms_ = now;  // the address may be another one
     if (online)
       this->queue_->wake();
     else
@@ -188,6 +214,12 @@ void WlTerminal::loop() {
       Outcome saved;
       this->show_(outcome_view(saved, "", {"", this->local_time_(this->shown_at_utc_ms_), ""}, this->lang_));
     }
+  }
+
+  if (this->lang_until_ms_ != 0 && now >= this->lang_until_ms_) {
+    this->lang_until_ms_ = 0;
+    if (this->settings_.language != 0)
+      this->lang_ = this->settings_.language == 1 ? Lang::DE : Lang::EN;
   }
 
   if (now - this->last_change_check_ms_ >= 1000) {
@@ -229,9 +261,68 @@ void WlTerminal::send_next_() {
   }
   // Also checks the key, and finds out quickly when the server is gone
   if (this->key_ != Check::FAILED && this->server_ == Check::OK && now >= this->next_state_ms_) {
+    // Once a minute the question carries the terminal's own data; the answer is the same
+    if (now >= this->next_info_ms_) {
+      if (this->http_.send({INFO, "/api/v1/terminal/info", this->info_json_()})) {
+        this->next_info_ms_ = now + INFO_MS;
+        this->next_state_ms_ = now + HEALTH_FAILED_MS;
+      }
+      return;
+    }
     if (this->http_.send({STATE, "/api/v1/terminal/state", ""}))
       this->next_state_ms_ = now + HEALTH_FAILED_MS;
   }
+}
+
+static const char *restart_reason() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:
+    case ESP_RST_EXT:  // the RST button, or the pin during power-up
+      return "PowerOn";
+    case ESP_RST_BROWNOUT:
+      return "Brownout";
+    case ESP_RST_PANIC:
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:
+      return "Crash";
+    case ESP_RST_SW:
+      return "Software";
+    default:
+      return "Other";
+  }
+}
+
+std::string WlTerminal::info_json_() const {
+  return json::build_json([this](JsonObject root) {
+    root["device"] = this->device_;
+    root["firmwareVersion"] = ESPHOME_PROJECT_VERSION;
+    root["firmwareBuiltAt"] = iso_utc(static_cast<int64_t>(App.get_build_time()) * 1000);
+    for (const auto &address : network::get_ip_addresses()) {
+      if (address.is_set()) {
+        char ip[network::IP_ADDRESS_BUFFER_SIZE];
+        address.str_to(ip);
+        root["ipAddress"] = std::string(ip);
+        break;
+      }
+    }
+    char mac[MAC_ADDRESS_PRETTY_BUFFER_SIZE];
+    root["macAddress"] = std::string(get_mac_address_pretty_into_buffer(mac));
+#ifdef USE_WIFI
+    if (wifi::global_wifi_component->is_connected()) {
+      char ssid[wifi::SSID_BUFFER_SIZE];
+      root["wifiName"] = std::string(wifi::global_wifi_component->wifi_ssid_to(ssid));
+      const int signal = wifi::global_wifi_component->wifi_rssi();
+      if (signal <= 0 && signal >= -127)
+        root["wifiSignal"] = signal;
+    }
+#endif
+    root["uptimeSeconds"] = static_cast<uint32_t>(mono_ms() / 1000);
+    root["restartReason"] = restart_reason();
+    root["waitingScans"] = static_cast<uint32_t>(this->waiting());
+    root["readerOk"] = !this->reader_failed_;
+    root["remoteSettings"] = true;
+  });
 }
 
 static bool starts_with(const std::string &text, const char *prefix) { return text.rfind(prefix, 0) == 0; }
@@ -250,7 +341,7 @@ static Answer read_answer(const HttpReply &reply, JsonDocument &doc) {
 
 void WlTerminal::handle_(const HttpReply &reply) {
   // Every few seconds: only worth a line when something is wrong
-  if (reply.kind != STATE || reply.status != 200)
+  if ((reply.kind != STATE && reply.kind != INFO) || reply.status != 200)
     ESP_LOGD(TAG, "Job %d: HTTP %d in %" PRIu32 " ms", reply.kind, reply.status, reply.took_ms);
   if (reply.kind == HEALTH) {
     this->handle_health_(reply);
@@ -258,6 +349,8 @@ void WlTerminal::handle_(const HttpReply &reply) {
     this->handle_punch_(reply);
   } else if (reply.kind == SETUP_SCAN) {
     this->handle_setup_scan_(reply);
+  } else if (reply.kind == INFO) {
+    this->handle_info_(reply);
   } else {
     this->handle_state_(reply);
   }
@@ -277,12 +370,66 @@ void WlTerminal::handle_state_(const HttpReply &reply) {
     this->set_server_state_(Check::OK);
     this->set_card_setup_(doc["cardSetup"].as<bool>());
     this->next_state_ms_ = mono_ms() + STATE_MS;
+    if (doc["settings"].is<JsonObjectConst>())  // an older server sends none
+      this->apply_settings_(doc["settings"]);
+    this->restart_(doc["restartId"] | 0u);
   } else if (key_refused(answer)) {
     this->key_ = Check::FAILED;
     this->set_card_setup_(false);
   } else if (answer.status < 400 || answer.status >= 500) {
     this->next_health_ms_ = mono_ms();  // no answer, a proxy or a guest Wi-Fi page: the health check decides
   }
+}
+
+void WlTerminal::apply_settings_(JsonObjectConst json) {
+  Settings next = this->settings_;
+  // Within the range whatever the server says: a black display could not even show what is wrong
+  next.brightness = clamp(json["brightness"] | static_cast<int>(next.brightness), 10, 100);
+  next.dimmed = clamp(json["dimmedBrightness"] | static_cast<int>(next.dimmed), 0, static_cast<int>(next.brightness));
+  const int dim_after = json["dimAfterSeconds"] | static_cast<int>(next.dim_after_s);
+  next.dim_after_s = dim_after <= 0 ? 0 : clamp(dim_after, 10, 3600);
+  next.sound = (json["sound"] | (next.sound != 0)) ? 1 : 0;
+  const std::string language = json["language"] | "";
+  next.language = language == "de" ? 1 : language == "en" ? 2 : 0;
+  if (next == this->settings_)
+    return;
+  const bool new_language = next.language != this->settings_.language;
+  this->settings_ = next;
+  this->settings_pref_.save(&this->settings_);
+  global_preferences->sync();  // at once: a power cut must not bring the old ones back
+  if (new_language) {
+    this->lang_until_ms_ = 0;
+    if (next.language != 0)
+      this->lang_ = next.language == 1 ? Lang::DE : Lang::EN;
+  }
+  ESP_LOGI(TAG, "Settings: brightness %d/%d %%, dims after %d s, sound %s, language %s", next.brightness, next.dimmed,
+           next.dim_after_s, next.sound ? "on" : "off", language.empty() ? "free" : language.c_str());
+  this->settings_trigger_.trigger();
+}
+
+void WlTerminal::restart_(uint32_t id) {
+  if (id == 0 || id == this->restart_id_)
+    return;
+  if (this->shown_seq_ != 0 && mono_ms() - this->shown_since_ms_ < LATE_ANSWER_MS)
+    return;  // somebody is waiting for an answer: the server repeats the request
+  // Noted in flash first, or it would restart again and again
+  this->restart_id_ = id;
+  if (!this->restart_pref_.save(&id) || !global_preferences->sync()) {
+    ESP_LOGE(TAG, "Cannot note the restart, not restarting");
+    return;
+  }
+  ESP_LOGI(TAG, "Restarting, asked for by an admin");
+  App.safe_reboot();
+}
+
+void WlTerminal::handle_info_(const HttpReply &reply) {
+  if (reply.status >= 400 && reply.status < 500 && reply.status != 401) {
+    // Nothing a terminal needs for its work: ask the plain question instead
+    this->next_info_ms_ = mono_ms() + INFO_UNKNOWN_MS;
+    this->next_state_ms_ = mono_ms();
+    return;
+  }
+  this->handle_state_(reply);
 }
 
 void WlTerminal::handle_setup_scan_(const HttpReply &reply) {

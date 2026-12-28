@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using TimeTracking.Api.Data;
 using TimeTracking.Api.Models;
@@ -593,7 +594,7 @@ public class ApiKeyService : IApiKeyService
         _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
     };
 
-    private static ApiKeyResponse MapKey(ApiKey k) => new()
+    internal static ApiKeyResponse MapKey(ApiKey k) => new()
     {
         Id = k.Id,
         Name = k.Name,
@@ -602,7 +603,9 @@ public class ApiKeyService : IApiKeyService
         LastUsedAt = k.LastUsedAt,
         LastSeenAt = k.LastSeenAt,
         IsOnline = k.LastSeenAt >= DateTime.UtcNow - CardSetupService.OnlineWindow,
-        CardSetupActive = k.IsSettingUpCards(DateTime.UtcNow)
+        CardSetupActive = k.IsSettingUpCards(DateTime.UtcNow),
+        Info = k.Info == null ? null : JsonSerializer.Deserialize<TerminalInfoResponse>(k.Info),
+        Settings = CardSetupService.SettingsOf(k)
     };
 
     private static BadgeCardResponse MapCard(BadgeCard c) => new()

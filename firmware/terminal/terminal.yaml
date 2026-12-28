@@ -12,7 +12,7 @@ external_components:
 esphome:
   name: wl-terminal-${device}
   friendly_name: WL Terminal ${device}
-  project: { name: wagnerluca.wl-terminal, version: "0.3.0" }
+  project: { name: wagnerluca.wl-terminal, version: "0.5.0" }
 
 esp32:
   variant: esp32s3
@@ -55,6 +55,7 @@ touchscreen:
   - platform: xpt2046
     id: touch
     display: tft
+    on_touch: [script.execute: wake] # the display may be dark
     cs_pin: { number: GPIO0, ignore_strapping_warning: true } # high at boot = normal boot
     calibration: { x_min: 280, x_max: 3860, y_min: 340, y_max: 3860 }
     transform: { mirror_x: false, mirror_y: true, swap_xy: false } # y is left-right in landscape

@@ -14,7 +14,10 @@
 	import { confirmDialog } from '$lib/stores/confirm.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import type { ApiKeyResponse, OrganizationMemberResponse } from '$lib/api';
+	import Modal from './Modal.svelte';
 	import CardSetup from './terminal/CardSetup.svelte';
+	import TerminalInfo from './terminal/TerminalInfo.svelte';
+	import WifiIcon from './terminal/WifiIcon.svelte';
 	import UnknownCards from './terminal/UnknownCards.svelte';
 	import PunchLog from './terminal/PunchLog.svelte';
 
@@ -34,6 +37,9 @@
 	let punchLog = $state<ReturnType<typeof PunchLog>>();
 	let unknownCards = $state<ReturnType<typeof UnknownCards>>();
 	let setupId = $state<number | null>(null);
+	/** The terminal whose popup (device information and settings) is open */
+	let infoId = $state<number | null>(null);
+	const infoKey = $derived(keys.find((k) => k.id === infoId));
 	let startingId = $state<number | null>(null);
 	const setupKey = $derived(keys.find((k) => k.id === setupId));
 	const fieldId = $props.id();
@@ -200,9 +206,25 @@
 										<button type="button" class="btn btn-ghost btn-sm" onclick={() => (renamingId = null)} disabled={renameSaving}>{t('common.cancel')}</button>
 									</form>
 								{:else}
-									<div class="font-semibold break-words">
-										{key.name}
-										<span class="font-normal {key.isOnline ? 'text-success' : 'text-base-content/70'}">{' · '}{key.isOnline ? t('orgSettings.cardSetup.online') : t('orgSettings.cardSetup.offline')}</span>
+									<div class="flex flex-wrap items-center gap-x-2 font-semibold">
+										<span class="min-w-0 break-words">{key.name}</span>
+										<span class="font-normal {key.isOnline ? 'text-success' : 'text-base-content/70'}">{key.isOnline ? t('orgSettings.cardSetup.online') : t('orgSettings.cardSetup.offline')}</span>
+										{#if key.isOnline && key.info?.wifiSignal != null}<WifiIcon dbm={key.info.wifiSignal} />{/if}
+										{#if key.info || key.lastSeenAt}
+											<button
+												type="button"
+												class="btn btn-ghost btn-sm btn-circle"
+												aria-label={t('orgSettings.terminalInfo.details')}
+												title={t('orgSettings.terminalInfo.details')}
+												aria-haspopup="dialog"
+												onclick={() => (infoId = key.id ?? null)}
+											>
+												<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+													<circle cx="12" cy="12" r="9" />
+													<path d="M12 11v5M12 7.75v.01" />
+												</svg>
+											</button>
+										{/if}
 									</div>
 								{/if}
 								<div class="text-sm text-base-content/70">
@@ -224,10 +246,18 @@
 								{/if}
 								<button class="btn btn-ghost btn-sm text-error shrink-0" disabled={revokingId === key.id} onclick={() => revoke(key)}>{revokingId === key.id ? t('orgSettings.apiKeys.revoking') : t('orgSettings.apiKeys.revoke')}</button>
 							</div>
+							{#if key.info?.readerOk === false}
+								<p class="m-0 w-full text-sm text-error">{t('orgSettings.terminalInfo.readerFailed')}</p>
+							{/if}
 						</li>
 					{/each}
 				</ul>
 			{/if}
+	<Modal open={!!infoKey} onclose={() => (infoId = null)} title={infoKey?.name ?? ''} maxWidth="32rem">
+		{#if infoKey}
+			<TerminalInfo {orgSlug} terminal={infoKey} onsaved={refresh} onclose={() => (infoId = null)} />
+		{/if}
+	</Modal>
 	{#if setupKey}
 		{#key setupKey.id}
 			<CardSetup {orgSlug} terminal={setupKey} {members} onassigned={() => unknownCards?.load()} onchanged={setupChanged} onclose={() => (setupId = null)} />

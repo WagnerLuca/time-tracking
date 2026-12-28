@@ -87,6 +87,22 @@ public class ApiKeysController : OrganizationBaseController
     public async Task<IActionResult> FinishCardSetup(string slug, int keyId)
         => ToResponse(await _cardSetup.FinishAsync(slug, keyId));
 
+    /// <summary>Replace a terminal's settings (admins only): brightness, dimming, sound, language. It applies them within seconds, or once it is back online.</summary>
+    [HttpPut("organizations/{slug}/api-keys/{keyId}/terminal-settings")]
+    [RequireOrgRole(OrganizationRole.Admin)]
+    [ProducesResponseType(typeof(ApiKeyResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UpdateTerminalSettings(string slug, int keyId, [FromBody] TerminalSettings settings)
+        => ToResponse(await _cardSetup.UpdateSettingsAsync(slug, keyId, settings));
+
+    /// <summary>Restart a terminal that is online (admins only); 409 when it is not. Scans it still holds are kept.</summary>
+    [HttpPost("organizations/{slug}/api-keys/{keyId}/restart")]
+    [RequireOrgRole(OrganizationRole.Admin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RestartTerminal(string slug, int keyId)
+        => ToResponse(await _cardSetup.RestartAsync(slug, keyId));
+
     /// <summary>A member's terminal cards (admins only); only the last characters of each card value.</summary>
     [HttpGet("organizations/{slug}/members/{memberId}/cards")]
     [RequireOrgRole(OrganizationRole.Admin)]
@@ -157,6 +173,19 @@ public class ApiKeysController : OrganizationBaseController
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> TerminalState([FromHeader(Name = ApiKeyHeader)] string? apiKey)
         => ToResponse(await _cardSetup.StateAsync(apiKey));
+
+    /// <summary>
+    /// The terminal tells about itself (<c>X-Api-Key</c> header): firmware, address, signal, waiting scans. Admins see it in
+    /// the list of terminals. Same answer as <c>GET terminal/state</c>, so it replaces one of those calls about once a minute.
+    /// </summary>
+    [HttpPost("terminal/info")]
+    [AllowAnonymous]
+    [EnableRateLimiting("Terminal")]
+    [ProducesResponseType(typeof(TerminalStateResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ReportTerminalInfo([FromBody] TerminalInfoRequest request, [FromHeader(Name = ApiKeyHeader)] string? apiKey)
+        => ToResponse(await _cardSetup.ReportAsync(apiKey, request));
 
     /// <summary>A card held up in card setup mode (<c>X-Api-Key</c> header). Never books; 409 when the mode is off.</summary>
     [HttpPost("terminal/card-setup")]

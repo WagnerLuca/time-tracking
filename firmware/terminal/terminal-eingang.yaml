@@ -14,4 +14,8 @@ wl_terminal: { allow_http: true }
 esphome:
   on_boot:
     priority: -100 # after everything is set up
-    then: [delay: 1s, rtttl.play: "test:d=4,o=5,b=120:c,e,g"]
+    then:
+      - delay: 1s
+      - if:
+          condition: { lambda: "return id(terminal)->sound();" }
+          then: [rtttl.play: "test:d=4,o=5,b=120:c,e,g"]

@@ -15,6 +15,82 @@ public record ApiKeyResponse
     /// <summary>The terminal was in contact within the last 90 seconds. Only terminals that ask for their state are ever online for long.</summary>
     public bool IsOnline { get; init; }
     public bool CardSetupActive { get; init; }
+    /// <summary>What the terminal last told about itself; null for devices that never did.</summary>
+    public TerminalInfoResponse? Info { get; init; }
+    public TerminalSettings Settings { get; init; } = new();
+}
+
+/// <summary>What admins set for one terminal. The defaults are what a terminal does on its own.</summary>
+public record TerminalSettings
+{
+    /// <summary>Display brightness in percent, 10 to 100.</summary>
+    public int Brightness { get; init; } = 100;
+    /// <summary>Brightness while nobody uses it, 0 (off) up to <see cref="Brightness"/>.</summary>
+    public int DimmedBrightness { get; init; } = 30;
+    /// <summary>Dim after this many seconds without use, 10 to 3600; 0 = never.</summary>
+    public int DimAfterSeconds { get; init; } = 60;
+    public bool Sound { get; init; } = true;
+    /// <summary>"de" or "en": the display returns to it a minute after somebody switched. Null = stays as chosen on the terminal.</summary>
+    public string? Language { get; init; }
+
+    public bool IsValid() => Brightness is >= 10 and <= 100 && DimmedBrightness >= 0 && DimmedBrightness <= Brightness
+        && DimAfterSeconds is 0 or (>= 10 and <= 3600) && Language is null or "de" or "en";
+}
+
+/// <summary>What a terminal tells about itself, for the admins. Everything is optional.</summary>
+public record TerminalInfoRequest
+{
+    /// <summary>The name built into the firmware, not the key's name.</summary>
+    [MaxLength(50)]
+    public string? Device { get; init; }
+    [MaxLength(50)]
+    public string? FirmwareVersion { get; init; }
+    /// <summary>When the firmware was built (UTC).</summary>
+    public DateTime? FirmwareBuiltAt { get; init; }
+    [MaxLength(45)]
+    public string? IpAddress { get; init; }
+    [MaxLength(20)]
+    public string? MacAddress { get; init; }
+    /// <summary>Name of the Wi-Fi network; empty on a cable.</summary>
+    [MaxLength(32)]
+    public string? WifiName { get; init; }
+    /// <summary>Wi-Fi signal in dBm, e.g. -61.</summary>
+    [Range(-127, 0)]
+    public int? WifiSignal { get; init; }
+    [Range(0, int.MaxValue)]
+    public int? UptimeSeconds { get; init; }
+    /// <summary>Why it last started: PowerOn, Brownout, Crash, Software or Other.</summary>
+    [MaxLength(20)]
+    public string? RestartReason { get; init; }
+    /// <summary>Scans on the device that are not sent yet.</summary>
+    [Range(0, int.MaxValue)]
+    public int? WaitingScans { get; init; }
+    /// <summary>False when the card reader does not answer.</summary>
+    public bool? ReaderOk { get; init; }
+    /// <summary>True when the firmware applies <see cref="TerminalSettings"/> and restarts on request.</summary>
+    public bool? RemoteSettings { get; init; }
+}
+
+/// <summary>What a terminal last told about itself (<see cref="TerminalInfoRequest"/>).</summary>
+public record TerminalInfoResponse
+{
+    public DateTime ReportedAt { get; init; }
+    public string? Device { get; init; }
+    public string? FirmwareVersion { get; init; }
+    public DateTime? FirmwareBuiltAt { get; init; }
+    public string? IpAddress { get; init; }
+    public string? MacAddress { get; init; }
+    public string? WifiName { get; init; }
+    /// <summary>dBm</summary>
+    public int? WifiSignal { get; init; }
+    /// <summary>When the terminal last started.</summary>
+    public DateTime? StartedAt { get; init; }
+    /// <summary>PowerOn, Brownout, Crash, Software or Other.</summary>
+    public string? RestartReason { get; init; }
+    public int? WaitingScans { get; init; }
+    public bool? ReaderOk { get; init; }
+    /// <summary>True when the firmware applies <see cref="TerminalSettings"/> and restarts on request.</summary>
+    public bool? RemoteSettings { get; init; }
 }
 
 /// <summary>Card setup mode of a terminal, with the cards of its latest setup (also after it ended).</summary>
@@ -49,6 +125,9 @@ public record TerminalStateResponse
 {
     /// <summary>Show the card setup screen and send cards to <c>terminal/card-setup</c>.</summary>
     public bool CardSetup { get; init; }
+    public required TerminalSettings Settings { get; init; }
+    /// <summary>Restart once for every new value; null = no restart asked for.</summary>
+    public long? RestartId { get; init; }
 }
 
 /// <summary>A card held up at a terminal in card setup mode.</summary>

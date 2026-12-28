@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using TimeTracking.Api.Data;
 using TimeTracking.Api.Models;
@@ -10,8 +11,11 @@ public interface ICardSetupService
     Task<ServiceResult<CardSetupResponse>> GetAsync(string slug, int keyId);
     Task<ServiceResult<CardSetupResponse>> StartAsync(string slug, int keyId);
     Task<ServiceResult> FinishAsync(string slug, int keyId);
+    Task<ServiceResult<ApiKeyResponse>> UpdateSettingsAsync(string slug, int keyId, TerminalSettings settings);
+    Task<ServiceResult> RestartAsync(string slug, int keyId);
 
     Task<ServiceResult<TerminalStateResponse>> StateAsync(string? apiKey);
+    Task<ServiceResult<TerminalStateResponse>> ReportAsync(string? apiKey, TerminalInfoRequest request);
     Task<ServiceResult<SetupScanResponse>> ScanAsync(string? apiKey, SetupScanRequest request);
 }
 
@@ -29,6 +33,8 @@ public class CardSetupService : ICardSetupService
     public static readonly TimeSpan IdleLimit = TimeSpan.FromMinutes(10);
     /// <summary>A terminal asks for its state every few seconds; silent for this long means offline.</summary>
     public static readonly TimeSpan OnlineWindow = TimeSpan.FromSeconds(90);
+    /// <summary>A restart the terminal has not heard of by then is forgotten: nobody expects it any more.</summary>
+    public static readonly TimeSpan RestartWindow = TimeSpan.FromMinutes(5);
     /// <summary>Contacts are stored at most this often.</summary>
     private static readonly TimeSpan SeenInterval = TimeSpan.FromSeconds(30);
 
@@ -82,6 +88,32 @@ public class CardSetupService : ICardSetupService
         return ServiceResult.Ok();
     }
 
+    /// <summary>Replaces the terminal's settings; it asks every few seconds and applies them then.</summary>
+    public async Task<ServiceResult<ApiKeyResponse>> UpdateSettingsAsync(string slug, int keyId, TerminalSettings settings)
+    {
+        if (!settings.IsValid()) return ServiceResult.BadRequest<ApiKeyResponse>("These terminal settings are out of range.");
+        var key = await _context.ApiKeys.FirstOrDefaultAsync(k => k.Id == keyId && k.Organization.Slug == slug);
+        if (key == null) return ServiceResult.NotFound<ApiKeyResponse>("API key not found");
+
+        key.Settings = JsonSerializer.Serialize(settings);
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Settings of terminal key {KeyId} in org {OrgSlug} changed", keyId, slug);
+        return ServiceResult.Ok(ApiKeyService.MapKey(key));
+    }
+
+    public async Task<ServiceResult> RestartAsync(string slug, int keyId)
+    {
+        var key = await _context.ApiKeys.FirstOrDefaultAsync(k => k.Id == keyId && k.Organization.Slug == slug);
+        if (key == null) return ServiceResult.NotFound("API key not found");
+        var now = DateTime.UtcNow;
+        if (!(key.LastSeenAt >= now - OnlineWindow)) return ServiceResult.Conflict("The terminal is not connected.");
+
+        key.RestartRequestedAt = now;
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Restart of terminal key {KeyId} in org {OrgSlug} requested", keyId, slug);
+        return ServiceResult.Ok();
+    }
+
     // ── Terminal ──
 
     /// <summary>What the terminal should be doing. Asked every few seconds, so it also tells that the terminal is online.</summary>
@@ -98,7 +130,35 @@ public class CardSetupService : ICardSetupService
             key.LastSeenAt = now;
             await _context.SaveChangesAsync();
         }
-        return ServiceResult.Ok(new TerminalStateResponse { CardSetup = setup });
+        return ServiceResult.Ok(State(key, now));
+    }
+
+    /// <summary>The terminal tells about itself (firmware, address, …) and gets the same answer as from <see cref="StateAsync"/>.</summary>
+    public async Task<ServiceResult<TerminalStateResponse>> ReportAsync(string? apiKey, TerminalInfoRequest request)
+    {
+        var key = await ApiKeyService.FindKeyAsync(_context, apiKey);
+        if (key == null) return InvalidKey<TerminalStateResponse>(apiKey);
+
+        var now = DateTime.UtcNow;
+        key.LastSeenAt = now;
+        key.Info = JsonSerializer.Serialize(new TerminalInfoResponse
+        {
+            ReportedAt = now,
+            Device = Clean(request.Device),
+            FirmwareVersion = Clean(request.FirmwareVersion),
+            FirmwareBuiltAt = request.FirmwareBuiltAt?.ToUniversalTime(),
+            IpAddress = Clean(request.IpAddress),
+            MacAddress = Clean(request.MacAddress),
+            WifiName = Clean(request.WifiName),
+            WifiSignal = request.WifiSignal,
+            StartedAt = request.UptimeSeconds is int uptime ? now.AddSeconds(-uptime) : null,
+            RestartReason = Clean(request.RestartReason),
+            WaitingScans = request.WaitingScans,
+            ReaderOk = request.ReaderOk,
+            RemoteSettings = request.RemoteSettings
+        });
+        await _context.SaveChangesAsync();
+        return ServiceResult.Ok(State(key, now));
     }
 
     /// <summary>A card held up in setup mode. Safe to repeat: the same card keeps its number.</summary>
@@ -149,6 +209,17 @@ public class CardSetupService : ICardSetupService
     }
 
     // ── Helpers ──
+
+    private static TerminalStateResponse State(ApiKey key, DateTime now) => new()
+    {
+        CardSetup = key.IsSettingUpCards(now),
+        Settings = SettingsOf(key),
+        RestartId = key.RestartRequestedAt is { } asked && now - asked < RestartWindow
+            ? new DateTimeOffset(DateTime.SpecifyKind(asked, DateTimeKind.Utc)).ToUnixTimeSeconds() : null
+    };
+
+    internal static TerminalSettings SettingsOf(ApiKey key) =>
+        key.Settings == null ? new() : JsonSerializer.Deserialize<TerminalSettings>(key.Settings)!;
 
     /// <summary>The scans of the key's latest setup, also after it ended.</summary>
     private IQueryable<TerminalPunch> Session(ApiKey key) => _context.TerminalPunches.AsNoTracking()
@@ -201,6 +272,8 @@ public class CardSetupService : ICardSetupService
         await _context.Entry(key).ReloadAsync();
         return _context.Entry(key).State != EntityState.Detached;
     }
+
+    private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     private static ServiceResult<T> InvalidKey<T>(string? apiKey) =>
         ServiceResult.Unauthorized<T>(string.IsNullOrWhiteSpace(apiKey) ? "Missing API key." : "Invalid API key.");

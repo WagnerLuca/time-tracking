@@ -16,7 +16,7 @@ public sealed partial class RequestMetricsMiddleware(RequestDelegate next, Opera
     /// <summary>Calls that hit no endpoint are one line, whatever path and method the client made up.</summary>
     public const string UnknownRoute = "(unknown)";
 
-    private const string TerminalStateRoute = "terminal/state";
+    private static readonly string[] TerminalPollRoutes = ["terminal/state", "terminal/info"];
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -60,7 +60,7 @@ public sealed partial class RequestMetricsMiddleware(RequestDelegate next, Opera
         }
         var route = Normalize(template);
         // Every terminal asks every few seconds: thousands of quick answers a day would hide everybody else's times
-        if (route == TerminalStateRoute && status < 400) return;
+        if (TerminalPollRoutes.Contains(route) && status < 400) return;
         recorder.Request(context.Request.Method.ToUpperInvariant(), route, status, ms, sqlCommands, now);
 
         if (status < 400 && context.GetRouteValue("slug") is string slug

@@ -707,6 +707,111 @@ public class ApiKeysControllerTests : IClassFixture<TimeTrackingApiFactory>
     }
 
     [Fact]
+    public async Task TerminalInfo_IsShownToAdmins_AndAnswersLikeTheState()
+    {
+        var s = await SetupAsync("info");
+        async Task<JsonElement> KeyAsync() => (await s.Owner.GetFromJsonAsync<List<JsonElement>>($"/api/v1/organizations/{s.Slug}/api-keys"))!.Single();
+        (await KeyAsync()).GetProperty("info").ValueKind.Should().Be(JsonValueKind.Null);
+
+        var terminal = _factory.CreateClient();
+        (await terminal.PostAsJsonAsync("/api/v1/terminal/info", new { firmwareVersion = "0.4.0" })).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        terminal.DefaultRequestHeaders.Add("X-Api-Key", s.Key);
+        var response = await terminal.PostAsJsonAsync("/api/v1/terminal/info", new
+        {
+            device = "eingang", firmwareVersion = "0.4.0", firmwareBuiltAt = "2026-12-28T10:00:00Z", ipAddress = "192.168.1.40",
+            macAddress = "AA:BB:CC:DD:EE:FF", wifiName = " ", wifiSignal = -61, uptimeSeconds = 3600, restartReason = "Brownout",
+            waitingScans = 2, readerOk = false
+        });
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await JsonAsync(response)).GetProperty("cardSetup").GetBoolean().Should().BeFalse();
+
+        var key = await KeyAsync();
+        key.GetProperty("isOnline").GetBoolean().Should().BeTrue();
+        var info = key.GetProperty("info");
+        info.GetProperty("firmwareVersion").GetString().Should().Be("0.4.0");
+        info.GetProperty("ipAddress").GetString().Should().Be("192.168.1.40");
+        info.GetProperty("wifiName").ValueKind.Should().Be(JsonValueKind.Null);
+        info.GetProperty("wifiSignal").GetInt32().Should().Be(-61);
+        info.GetProperty("firmwareBuiltAt").GetDateTime().ToUniversalTime().Should().Be(new DateTime(2026, 12, 28, 10, 0, 0, DateTimeKind.Utc));
+        info.GetProperty("startedAt").GetDateTime().ToUniversalTime().Should().BeCloseTo(DateTime.UtcNow.AddHours(-1), TimeSpan.FromSeconds(30));
+        info.GetProperty("waitingScans").GetInt32().Should().Be(2);
+        info.GetProperty("readerOk").GetBoolean().Should().BeFalse();
+
+        await StartSetupAsync(s);
+        (await JsonAsync(await terminal.PostAsJsonAsync("/api/v1/terminal/info", new { }))).GetProperty("cardSetup").GetBoolean().Should().BeTrue();
+        (await terminal.PostAsJsonAsync("/api/v1/terminal/info", new { firmwareVersion = new string('x', 51) })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task TerminalSettings_ReachTheTerminal_AndAreValidated()
+    {
+        var s = await SetupAsync("remote");
+        var url = $"/api/v1/organizations/{s.Slug}/api-keys/{s.KeyId}/terminal-settings";
+        var terminal = _factory.CreateClient();
+        terminal.DefaultRequestHeaders.Add("X-Api-Key", s.Key);
+        async Task<JsonElement> SettingsAsync() => (await terminal.GetFromJsonAsync<JsonElement>("/api/v1/terminal/state")).GetProperty("settings");
+
+        var defaults = await SettingsAsync();
+        defaults.GetProperty("brightness").GetInt32().Should().Be(100);
+        defaults.GetProperty("dimmedBrightness").GetInt32().Should().Be(30);
+        defaults.GetProperty("dimAfterSeconds").GetInt32().Should().Be(60);
+        defaults.GetProperty("sound").GetBoolean().Should().BeTrue();
+        defaults.GetProperty("language").ValueKind.Should().Be(JsonValueKind.Null);
+
+        var changed = await s.Owner.PutAsJsonAsync(url, new { brightness = 80, dimmedBrightness = 0, dimAfterSeconds = 0, sound = false, language = "en" });
+        changed.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await JsonAsync(changed)).GetProperty("settings").GetProperty("brightness").GetInt32().Should().Be(80);
+        var settings = await SettingsAsync();
+        settings.GetProperty("brightness").GetInt32().Should().Be(80);
+        settings.GetProperty("dimmedBrightness").GetInt32().Should().Be(0);
+        settings.GetProperty("dimAfterSeconds").GetInt32().Should().Be(0);
+        settings.GetProperty("sound").GetBoolean().Should().BeFalse();
+        settings.GetProperty("language").GetString().Should().Be("en");
+
+        foreach (var bad in new object[]
+                 {
+                     new { brightness = 9, dimmedBrightness = 0 }, new { brightness = 101 }, new { brightness = 20, dimmedBrightness = 21 },
+                     new { dimmedBrightness = -1 }, new { dimAfterSeconds = 9 }, new { dimAfterSeconds = 3601 }, new { language = "fr" }
+                 })
+        {
+            var response = await s.Owner.PutAsJsonAsync(url, bad);
+            response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            (await CodeAsync(response)).Should().Be("terminal.settingsRange");
+        }
+        (await SettingsAsync()).GetProperty("brightness").GetInt32().Should().Be(80);
+
+        var other = await SetupAsync("remote-other");
+        (await other.Owner.PutAsJsonAsync($"/api/v1/organizations/{other.Slug}/api-keys/{s.KeyId}/terminal-settings", new { })).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await other.Owner.PostAsync($"/api/v1/organizations/{other.Slug}/api-keys/{s.KeyId}/restart", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await other.Owner.PutAsJsonAsync(url, new { })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Restart_NeedsATerminalThatIsOnline_AndIsForgottenAfterAWhile()
+    {
+        var s = await SetupAsync("restart");
+        var url = $"/api/v1/organizations/{s.Slug}/api-keys/{s.KeyId}/restart";
+        var terminal = _factory.CreateClient();
+        terminal.DefaultRequestHeaders.Add("X-Api-Key", s.Key);
+        async Task<JsonElement> RestartIdAsync() => (await terminal.GetFromJsonAsync<JsonElement>("/api/v1/terminal/state")).GetProperty("restartId");
+
+        (await CodeAsync(await s.Owner.PostAsync(url, null))).Should().Be("terminal.offline");
+        (await RestartIdAsync()).ValueKind.Should().Be(JsonValueKind.Null);
+        (await s.Owner.PostAsync(url, null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var id = (await RestartIdAsync()).GetInt64();
+        id.Should().BeGreaterThan(0);
+        (await RestartIdAsync()).GetInt64().Should().Be(id, "an answer may get lost, so it is repeated");
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TimeTrackingDbContext>();
+            (await db.ApiKeys.SingleAsync(k => k.Id == s.KeyId)).RestartRequestedAt -= CardSetupService.RestartWindow;
+            await db.SaveChangesAsync();
+        }
+        (await RestartIdAsync()).ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
     public async Task KeyList_TellsWhetherTheTerminalIsOnline()
     {
         var s = await SetupAsync("online");

@@ -194,6 +194,8 @@ public static class ErrorCodes
         ["A timer is running outside this organization. Stop it in the app first."] = "terminal.timerElsewhere",
         ["This card is already registered."] = "terminal.cardTaken",
         ["Enter a card ID or pick a scanned card."] = "terminal.cardRequired",
+        ["These terminal settings are out of range."] = "terminal.settingsRange",
+        ["The terminal is not connected."] = "terminal.offline",
         ["Card not found."] = "terminal.cardNotFound",
         ["Scan not found."] = "terminal.scanNotFound",
 

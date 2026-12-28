@@ -402,7 +402,7 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseSerilogRequestLogging(options => options.GetLevel = (http, _, error) =>
     error != null || http.Response.StatusCode >= 500 ? LogEventLevel.Error
     // Asked by every terminal every few seconds
-    : http.Response.StatusCode < 400 && http.Request.Path.Value?.EndsWith("/terminal/state") == true ? LogEventLevel.Debug
+    : http.Response.StatusCode < 400 && http.Request.Path.Value is { } path && (path.EndsWith("/terminal/state") || path.EndsWith("/terminal/info")) ? LogEventLevel.Debug
     : LogEventLevel.Information);
 
 // API docs only in development unless explicitly enabled (Swagger:Enabled)

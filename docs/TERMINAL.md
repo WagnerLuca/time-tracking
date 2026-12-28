@@ -141,7 +141,7 @@ An admin starts it per terminal (Organisation → Terminal → *Karten anlernen*
 this terminal are listed for the admin instead of booked. It ends by itself 10 minutes after the last **new** card.
 
 ```
-GET /api/v1/terminal/state            → 200 { "cardSetup": true }
+GET /api/v1/terminal/state            → 200 { "cardSetup": true, ... }
 X-Api-Key: tt_...
 
 POST /api/v1/terminal/card-setup      → 200 { "number": 3, "alreadyAssigned": false }
@@ -159,6 +159,42 @@ X-Api-Key: tt_...
 - Without a connection leave card setup and queue scans as usual.
 - Scans queued before (with `scannedAt`) are still accepted at `terminal/punch` and booked.
 - A terminal that does not know card setup keeps working: it is never switched, because it never shows as online for long.
+
+## Device information
+
+```
+POST /api/v1/terminal/info            → 200, the same answer as terminal/state
+X-Api-Key: tt_...
+{ "device": "eingang", "firmwareVersion": "0.4.0", "firmwareBuiltAt": "2026-12-28T10:00:00Z",
+  "ipAddress": "192.168.1.40", "macAddress": "AA:BB:CC:DD:EE:FF", "wifiName": "Office", "wifiSignal": -61,
+  "uptimeSeconds": 3600, "restartReason": "PowerOn", "waitingScans": 0, "readerOk": true,
+  "remoteSettings": true }
+```
+
+- Optional, and so is every field. Admins see it under the terminal's name (Organisation → Terminal); it changes nothing else.
+- Send it after connecting, about once a minute, and at once when the reader fails or works again. The answer is the one
+  of `terminal/state`, so it replaces one of those calls. Each report replaces the last one completely; there is no history.
+- `wifiSignal` in dBm (-127 to 0). `restartReason`: `PowerOn`, `Brownout`, `Crash`, `Software` or `Other`.
+- `remoteSettings`: true when the device follows the next section. Only then does the app offer the settings.
+- 404: the server is older than this. Go on without it.
+
+## Settings from the app
+
+Admins set these per terminal (Organisation → Terminal → *Einstellungen des Geräts*). Every answer of `terminal/state` and
+`terminal/info` carries them, complete:
+
+```
+{ "cardSetup": false,
+  "settings": { "brightness": 100, "dimmedBrightness": 30, "dimAfterSeconds": 60, "sound": true, "language": null },
+  "restartId": null }
+```
+
+- `brightness` 10 to 100 %, `dimmedBrightness` 0 (off) up to `brightness`, `dimAfterSeconds` 10 to 3600 or 0 = never.
+- `language`: `de`, `en`, or null = whatever was chosen on the device. With a language set, switching on the device
+  lasts a minute.
+- Keep them in flash, so they hold after a restart without a connection. A missing `settings` (older server) changes nothing.
+- `restartId`: restart **once** for every new value, and write it to flash **before** restarting, otherwise the device restarts
+  again and again. The server repeats it for 5 minutes; an admin can ask only while the terminal is online.
 
 ## Security notes
 

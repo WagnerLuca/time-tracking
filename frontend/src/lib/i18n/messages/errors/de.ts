@@ -205,6 +205,8 @@ export const de = {
 		notFound: 'API-Schlüssel nicht gefunden.'
 	},
 	terminal: {
+		settingsRange: 'Diese Terminal-Einstellungen liegen außerhalb des erlaubten Bereichs.',
+		offline: 'Das Terminal ist gerade nicht verbunden.',
 		invalidKey: 'Der API-Schlüssel fehlt oder ist ungültig.',
 		cardSetup: 'Am Terminal wurden gerade Karten angelernt. Es wurde nichts gebucht.',
 		setupEnded: 'Dieses Terminal lernt gerade keine Karten an.',

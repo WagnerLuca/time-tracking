@@ -313,14 +313,17 @@ class Backend:
 
     def card_setup(self, on):
         """What an admin does in the app: Organisation, Terminal, "Karten anlernen"."""
-        path = f"organizations/{self.args.org}/api-keys/{self.key_id}/card-setup"
+        self.admin("card-setup", "POST" if on else "DELETE")
+
+    def admin(self, what, method, body=None):
+        path = f"organizations/{self.args.org}/api-keys/{self.key_id}/{what}"
         try:
-            self.call(path, "POST" if on else "DELETE")
+            self.call(path, method, body)
         except urllib.error.HTTPError as e:
             if e.code != 401:
                 raise
             self.log_in()  # the login of the start has expired
-            self.call(path, "POST" if on else "DELETE")
+            self.call(path, method, body)
 
     def card(self, org, member, uid, label):
         try:
@@ -361,7 +364,7 @@ def network_handler(panel, backend):
         def handle_request(self):
             body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
             fault, punch = panel.state["fault"], self.path.endswith("/terminal/punch")
-            self.quiet = self.path.endswith("/terminal/state")  # asked every five seconds
+            self.quiet = self.path.endswith(("/terminal/state", "/terminal/info"))  # asked every five seconds
             if fault == "down":
                 return self.drop("no answer")
             if fault == "badGateway":
@@ -494,6 +497,15 @@ def panel_handler(panel, device, backend):
                     panel.write("emulator", "Admin: card setup " + ("started" if body["on"] else "finished"))
                 except OSError as e:
                     panel.write("emulator", f"Card setup: {e}")
+            elif do in ("settings", "restart") and backend.key_id:  # what an admin does to this terminal in the app
+                try:
+                    if do == "settings":
+                        backend.admin("terminal-settings", "PUT", dict(body["value"]))
+                    else:
+                        backend.admin("restart", "POST")
+                    panel.write("emulator", f"Admin: {do}")
+                except OSError as e:
+                    panel.write("emulator", f"{do}: {e}")
             elif do == "fault" and body["value"] in FAULTS:
                 panel.set(fault=body["value"])
             elif do == "canned" and (not body["value"] or body["value"] in CANNED):

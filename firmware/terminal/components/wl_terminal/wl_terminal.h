@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 
+#include "esphome/components/json/json_util.h"
 #include "esphome/components/time/real_time_clock.h"
 #include "esphome/core/automation.h"
 #include "esphome/core/component.h"
@@ -20,6 +21,20 @@
 namespace esphome::wl_terminal {
 
 using namespace ::punch;
+
+/// Set by admins in the app and kept in flash, so they hold without a connection too. The defaults are the server's.
+struct Settings {
+  uint8_t brightness{100};  // percent
+  uint8_t dimmed{30};
+  uint16_t dim_after_s{60};  // 0 = never
+  uint8_t sound{1};
+  uint8_t language{0};  // 0 = as chosen here, 1 = German, 2 = English
+
+  bool operator==(const Settings &o) const {
+    return brightness == o.brightness && dimmed == o.dimmed && dim_after_s == o.dim_after_s && sound == o.sound &&
+           language == o.language;
+  }
+};
 
 class WlTerminal : public Component {
  public:
@@ -40,6 +55,12 @@ class WlTerminal : public Component {
   void set_reader_failed(bool failed);
   void toggle_language();
 
+  // Set from remote
+  float brightness() const { return this->settings_.brightness / 100.0f; }
+  float dimmed_brightness() const { return this->settings_.dimmed / 100.0f; }
+  uint32_t dim_after_ms() const { return this->settings_.dim_after_s * 1000u; }  // 0 = never
+  bool sound() const { return this->settings_.sound != 0; }
+
   Lang lang() const { return this->lang_; }
   Problem problem() const;
   /// An admin has switched this terminal to card setup: cards get a number, nothing is booked.
@@ -57,9 +78,10 @@ class WlTerminal : public Component {
 
   Trigger<int, std::string, std::string, std::string, std::string> *get_show_trigger() { return &this->show_trigger_; }
   Trigger<> *get_change_trigger() { return &this->change_trigger_; }
+  Trigger<> *get_settings_trigger() { return &this->settings_trigger_; }
 
  protected:
-  enum Job { HEALTH, STATE, PUNCH, SETUP_SCAN };
+  enum Job { HEALTH, STATE, PUNCH, SETUP_SCAN, INFO };
   enum class Check : uint8_t { UNKNOWN, OK, FAILED };
 
   void show_(const View &view);
@@ -68,6 +90,10 @@ class WlTerminal : public Component {
   void handle_(const HttpReply &reply);
   void handle_health_(const HttpReply &reply);
   void handle_state_(const HttpReply &reply);
+  void handle_info_(const HttpReply &reply);
+  std::string info_json_() const;
+  void apply_settings_(JsonObjectConst json);
+  void restart_(uint32_t id);
   void handle_punch_(const HttpReply &reply);
   void handle_setup_scan_(const HttpReply &reply);
   void set_card_setup_(bool on);
@@ -85,6 +111,11 @@ class WlTerminal : public Component {
   HttpSender http_;
   ESPPreferenceObject lang_pref_;
   Lang lang_{Lang::DE};
+  int64_t lang_until_ms_{0};  // somebody switched for the moment
+  ESPPreferenceObject settings_pref_;
+  Settings settings_;
+  ESPPreferenceObject restart_pref_;
+  uint32_t restart_id_{0};  // the last restart asked for that was carried out
 
   bool storage_ok_{false};
   bool reader_failed_{false};
@@ -94,6 +125,7 @@ class WlTerminal : public Component {
   Check key_{Check::UNKNOWN};
   int64_t next_health_ms_{0};
   int64_t next_state_ms_{0};
+  int64_t next_info_ms_{0};
   int64_t last_contact_ms_{0};  // UTC
 
   bool card_setup_{false};
@@ -109,6 +141,7 @@ class WlTerminal : public Component {
   int64_t last_change_check_ms_{0};
   Trigger<int, std::string, std::string, std::string, std::string> show_trigger_;
   Trigger<> change_trigger_;
+  Trigger<> settings_trigger_;
 };
 
 }  // namespace esphome::wl_terminal

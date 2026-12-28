@@ -245,6 +245,35 @@ def main():
     t.act("fault", value="none")
     t.log(r"GET /health: 200", 70)
 
+    print("Settings and restart from remote")
+    t.act("settings", value={"brightness": 50, "dimmedBrightness": 0, "dimAfterSeconds": 10, "sound": False, "language": "en"})
+    t.shows("DE", 10)  # the button names the other language
+    t.until(lambda: 0 < t.state["backlight"] < 0.5, "half brightness")
+    t.until(lambda: t.state["backlight"] == 0, "a dark display", 14)
+    t.act("canned", value="started")
+    sounds = t.sounds
+    t.act("card", uid=card)
+    t.shows("Clocked in")
+    t.until(lambda: t.state["backlight"] > 0, "a card to wake the display")
+    assert t.sounds == sounds, "a sound although it is switched off"
+    t.act("canned", value="")
+    t.idle()
+    t.forget_log()
+    t.act("restart")
+    t.log("Restarting, asked for by an admin", 20)
+    t.log(r"Queue loaded in \d+ ms, 0 waiting", 20)
+    t.log("Key accepted", 40)
+    t.shows("DE")
+    t.forget_log()
+    t.act("settings", value={"language": "de"})
+    t.log("Settings: brightness 100/30 %, dims after 60 s, sound on, language de", 10)
+    t.shows("EN")
+    time.sleep(6)  # asked again meanwhile
+    while not t.lines.empty():
+        assert "Restarting" not in t.lines.get(), "restarted twice"
+    t.act("settings", value={})
+    t.log("language free", 10)
+
     print("Finger still down from the last message when the next card comes")
     t.act("canned", value="started")
     t.act("card", uid=card)

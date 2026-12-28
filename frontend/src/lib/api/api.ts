@@ -235,6 +235,8 @@ export interface ApiKeyResponse {
      */
     'isOnline'?: boolean;
     'cardSetupActive'?: boolean;
+    'info'?: TerminalInfoResponse;
+    'settings'?: TerminalSettings;
 }
 /**
  * An appointment as the caller may see it: TimeTracking.Api.Models.Dtos.AppointmentResponse.Note is null when the note is hidden (`AppointmentNotes`), TimeTracking.Api.Models.Dtos.AppointmentResponse.StartTime/TimeTracking.Api.Models.Dtos.AppointmentResponse.EndTime (\"HH:mm\") null = all day.
@@ -669,6 +671,8 @@ export interface CreatedApiKeyResponse {
      */
     'isOnline'?: boolean;
     'cardSetupActive'?: boolean;
+    'info'?: TerminalInfoResponse;
+    'settings'?: TerminalSettings;
     'key': string | null;
 }
 /**
@@ -2274,6 +2278,77 @@ export interface TeamOverviewResponse {
     'members'?: Array<TeamMemberResponse> | null;
 }
 /**
+ * What a terminal tells about itself, for the admins. Everything is optional.
+ */
+export interface TerminalInfoRequest {
+    /**
+     * The name built into the firmware, not the key\'s name.
+     */
+    'device'?: string | null;
+    'firmwareVersion'?: string | null;
+    /**
+     * When the firmware was built (UTC).
+     */
+    'firmwareBuiltAt'?: string | null;
+    'ipAddress'?: string | null;
+    'macAddress'?: string | null;
+    /**
+     * Name of the Wi-Fi network; empty on a cable.
+     */
+    'wifiName'?: string | null;
+    /**
+     * Wi-Fi signal in dBm, e.g. -61.
+     */
+    'wifiSignal'?: number | null;
+    'uptimeSeconds'?: number | null;
+    /**
+     * Why it last started: PowerOn, Brownout, Crash, Software or Other.
+     */
+    'restartReason'?: string | null;
+    /**
+     * Scans on the device that are not sent yet.
+     */
+    'waitingScans'?: number | null;
+    /**
+     * False when the card reader does not answer.
+     */
+    'readerOk'?: boolean | null;
+    /**
+     * True when the firmware applies TimeTracking.Api.Models.Dtos.TerminalSettings and restarts on request.
+     */
+    'remoteSettings'?: boolean | null;
+}
+/**
+ * What a terminal last told about itself (TimeTracking.Api.Models.Dtos.TerminalInfoRequest).
+ */
+export interface TerminalInfoResponse {
+    'reportedAt'?: string;
+    'device'?: string | null;
+    'firmwareVersion'?: string | null;
+    'firmwareBuiltAt'?: string | null;
+    'ipAddress'?: string | null;
+    'macAddress'?: string | null;
+    'wifiName'?: string | null;
+    /**
+     * dBm
+     */
+    'wifiSignal'?: number | null;
+    /**
+     * When the terminal last started.
+     */
+    'startedAt'?: string | null;
+    /**
+     * PowerOn, Brownout, Crash, Software or Other.
+     */
+    'restartReason'?: string | null;
+    'waitingScans'?: number | null;
+    'readerOk'?: boolean | null;
+    /**
+     * True when the firmware applies TimeTracking.Api.Models.Dtos.TerminalSettings and restarts on request.
+     */
+    'remoteSettings'?: boolean | null;
+}
+/**
  * One row of the punch protocol.
  */
 export interface TerminalPunchResponse {
@@ -2296,6 +2371,28 @@ export interface TerminalPunchResponse {
     'timeEntryId'?: number | null;
 }
 /**
+ * What admins set for one terminal. The defaults are what a terminal does on its own.
+ */
+export interface TerminalSettings {
+    /**
+     * Display brightness in percent, 10 to 100.
+     */
+    'brightness'?: number;
+    /**
+     * Brightness while nobody uses it, 0 (off) up to TimeTracking.Api.Models.Dtos.TerminalSettings.Brightness.
+     */
+    'dimmedBrightness'?: number;
+    /**
+     * Dim after this many seconds without use, 10 to 3600; 0 = never.
+     */
+    'dimAfterSeconds'?: number;
+    'sound'?: boolean;
+    /**
+     * \"de\" or \"en\": the display returns to it a minute after somebody switched. Null = stays as chosen on the terminal.
+     */
+    'language'?: string | null;
+}
+/**
  * What a terminal should be doing.
  */
 export interface TerminalStateResponse {
@@ -2303,6 +2400,11 @@ export interface TerminalStateResponse {
      * Show the card setup screen and send cards to `terminal/card-setup`.
      */
     'cardSetup'?: boolean;
+    'settings': TerminalSettings;
+    /**
+     * Restart once for every new value; null = no restart asked for.
+     */
+    'restartId'?: number | null;
 }
 /**
  * One recorded change of a time entry.
@@ -4694,6 +4796,94 @@ export const ApiKeysApiAxiosParamCreator = function (configuration?: Configurati
         },
         /**
          * 
+         * @summary Restart a terminal that is online (admins only); 409 when it is not. Scans it still holds are kept.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugApiKeysKeyIdRestartPost: async (slug: string, keyId: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'slug' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugApiKeysKeyIdRestartPost', 'slug', slug)
+            // verify required parameter 'keyId' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugApiKeysKeyIdRestartPost', 'keyId', keyId)
+            const localVarPath = `/api/v1/organizations/{slug}/api-keys/{keyId}/restart`
+                .replace(`{${"slug"}}`, encodeURIComponent(String(slug)))
+                .replace(`{${"keyId"}}`, encodeURIComponent(String(keyId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
+         * @summary Replace a terminal\'s settings (admins only): brightness, dimming, sound, language. It applies them within seconds, or once it is back online.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {TerminalSettings} [terminalSettings] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugApiKeysKeyIdTerminalSettingsPut: async (slug: string, keyId: number, terminalSettings?: TerminalSettings, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'slug' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugApiKeysKeyIdTerminalSettingsPut', 'slug', slug)
+            // verify required parameter 'keyId' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugApiKeysKeyIdTerminalSettingsPut', 'keyId', keyId)
+            const localVarPath = `/api/v1/organizations/{slug}/api-keys/{keyId}/terminal-settings`
+                .replace(`{${"slug"}}`, encodeURIComponent(String(slug)))
+                .replace(`{${"keyId"}}`, encodeURIComponent(String(keyId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(terminalSettings, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Create an API key (admins only). The plaintext key is returned once, in this response only.
          * @param {string} slug 
          * @param {CreateApiKeyRequest} [createApiKeyRequest] 
@@ -5057,6 +5247,48 @@ export const ApiKeysApiAxiosParamCreator = function (configuration?: Configurati
         },
         /**
          * 
+         * @summary The terminal tells about itself (`X-Api-Key` header): firmware, address, signal, waiting scans. Admins see it in the list of terminals. Same answer as `GET terminal/state`, so it replaces one of those calls about once a minute.
+         * @param {string} [xApiKey] 
+         * @param {TerminalInfoRequest} [terminalInfoRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1TerminalInfoPost: async (xApiKey?: string, terminalInfoRequest?: TerminalInfoRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/api/v1/terminal/info`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            if (xApiKey != null) {
+                localVarHeaderParameter['X-Api-Key'] = String(xApiKey);
+            }
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(terminalInfoRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key` header (no user login) and toggles the card owner\'s timer: stops it if running, otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the double-scan, offline queue and idempotency rules.
          * @param {string} [xApiKey] 
          * @param {PunchRequest} [punchRequest] 
@@ -5230,6 +5462,35 @@ export const ApiKeysApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary Restart a terminal that is online (admins only); 409 when it is not. Scans it still holds are kept.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1OrganizationsSlugApiKeysKeyIdRestartPost(slug: string, keyId: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OrganizationsSlugApiKeysKeyIdRestartPost(slug, keyId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ApiKeysApi.apiV1OrganizationsSlugApiKeysKeyIdRestartPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
+         * @summary Replace a terminal\'s settings (admins only): brightness, dimming, sound, language. It applies them within seconds, or once it is back online.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {TerminalSettings} [terminalSettings] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1OrganizationsSlugApiKeysKeyIdTerminalSettingsPut(slug: string, keyId: number, terminalSettings?: TerminalSettings, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApiKeyResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OrganizationsSlugApiKeysKeyIdTerminalSettingsPut(slug, keyId, terminalSettings, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ApiKeysApi.apiV1OrganizationsSlugApiKeysKeyIdTerminalSettingsPut']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Create an API key (admins only). The plaintext key is returned once, in this response only.
          * @param {string} slug 
          * @param {CreateApiKeyRequest} [createApiKeyRequest] 
@@ -5347,6 +5608,20 @@ export const ApiKeysApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary The terminal tells about itself (`X-Api-Key` header): firmware, address, signal, waiting scans. Admins see it in the list of terminals. Same answer as `GET terminal/state`, so it replaces one of those calls about once a minute.
+         * @param {string} [xApiKey] 
+         * @param {TerminalInfoRequest} [terminalInfoRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1TerminalInfoPost(xApiKey?: string, terminalInfoRequest?: TerminalInfoRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<TerminalStateResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1TerminalInfoPost(xApiKey, terminalInfoRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ApiKeysApi.apiV1TerminalInfoPost']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary Terminal endpoint: authenticates with an organization API key in the `X-Api-Key` header (no user login) and toggles the card owner\'s timer: stops it if running, otherwise starts a new entry in the key\'s organization. See docs/TERMINAL.md for the double-scan, offline queue and idempotency rules.
          * @param {string} [xApiKey] 
          * @param {PunchRequest} [punchRequest] 
@@ -5449,6 +5724,29 @@ export const ApiKeysApiFactory = function (configuration?: Configuration, basePa
         },
         /**
          * 
+         * @summary Restart a terminal that is online (admins only); 409 when it is not. Scans it still holds are kept.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugApiKeysKeyIdRestartPost(slug: string, keyId: number, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.apiV1OrganizationsSlugApiKeysKeyIdRestartPost(slug, keyId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary Replace a terminal\'s settings (admins only): brightness, dimming, sound, language. It applies them within seconds, or once it is back online.
+         * @param {string} slug 
+         * @param {number} keyId 
+         * @param {TerminalSettings} [terminalSettings] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugApiKeysKeyIdTerminalSettingsPut(slug: string, keyId: number, terminalSettings?: TerminalSettings, options?: RawAxiosRequestConfig): AxiosPromise<ApiKeyResponse> {
+            return localVarFp.apiV1OrganizationsSlugApiKeysKeyIdTerminalSettingsPut(slug, keyId, terminalSettings, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
          * @summary Create an API key (admins only). The plaintext key is returned once, in this response only.
          * @param {string} slug 
          * @param {CreateApiKeyRequest} [createApiKeyRequest] 
@@ -5539,6 +5837,17 @@ export const ApiKeysApiFactory = function (configuration?: Configuration, basePa
          */
         apiV1TerminalCardSetupPost(xApiKey?: string, setupScanRequest?: SetupScanRequest, options?: RawAxiosRequestConfig): AxiosPromise<SetupScanResponse> {
             return localVarFp.apiV1TerminalCardSetupPost(xApiKey, setupScanRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary The terminal tells about itself (`X-Api-Key` header): firmware, address, signal, waiting scans. Admins see it in the list of terminals. Same answer as `GET terminal/state`, so it replaces one of those calls about once a minute.
+         * @param {string} [xApiKey] 
+         * @param {TerminalInfoRequest} [terminalInfoRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1TerminalInfoPost(xApiKey?: string, terminalInfoRequest?: TerminalInfoRequest, options?: RawAxiosRequestConfig): AxiosPromise<TerminalStateResponse> {
+            return localVarFp.apiV1TerminalInfoPost(xApiKey, terminalInfoRequest, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -5642,6 +5951,31 @@ export class ApiKeysApi extends BaseAPI {
 
     /**
      * 
+     * @summary Restart a terminal that is online (admins only); 409 when it is not. Scans it still holds are kept.
+     * @param {string} slug 
+     * @param {number} keyId 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1OrganizationsSlugApiKeysKeyIdRestartPost(slug: string, keyId: number, options?: RawAxiosRequestConfig) {
+        return ApiKeysApiFp(this.configuration).apiV1OrganizationsSlugApiKeysKeyIdRestartPost(slug, keyId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary Replace a terminal\'s settings (admins only): brightness, dimming, sound, language. It applies them within seconds, or once it is back online.
+     * @param {string} slug 
+     * @param {number} keyId 
+     * @param {TerminalSettings} [terminalSettings] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1OrganizationsSlugApiKeysKeyIdTerminalSettingsPut(slug: string, keyId: number, terminalSettings?: TerminalSettings, options?: RawAxiosRequestConfig) {
+        return ApiKeysApiFp(this.configuration).apiV1OrganizationsSlugApiKeysKeyIdTerminalSettingsPut(slug, keyId, terminalSettings, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
      * @summary Create an API key (admins only). The plaintext key is returned once, in this response only.
      * @param {string} slug 
      * @param {CreateApiKeyRequest} [createApiKeyRequest] 
@@ -5739,6 +6073,18 @@ export class ApiKeysApi extends BaseAPI {
      */
     public apiV1TerminalCardSetupPost(xApiKey?: string, setupScanRequest?: SetupScanRequest, options?: RawAxiosRequestConfig) {
         return ApiKeysApiFp(this.configuration).apiV1TerminalCardSetupPost(xApiKey, setupScanRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary The terminal tells about itself (`X-Api-Key` header): firmware, address, signal, waiting scans. Admins see it in the list of terminals. Same answer as `GET terminal/state`, so it replaces one of those calls about once a minute.
+     * @param {string} [xApiKey] 
+     * @param {TerminalInfoRequest} [terminalInfoRequest] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1TerminalInfoPost(xApiKey?: string, terminalInfoRequest?: TerminalInfoRequest, options?: RawAxiosRequestConfig) {
+        return ApiKeysApiFp(this.configuration).apiV1TerminalInfoPost(xApiKey, terminalInfoRequest, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

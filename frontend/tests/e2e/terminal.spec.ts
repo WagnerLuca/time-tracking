@@ -158,3 +158,84 @@ test('terminal: card setup lists new cards with the number the terminal shows', 
 		await request.delete(`${keys}/${id}`, { headers });
 	}
 });
+
+/** What the device tells about itself is behind the info button; the list shows only the Wi-Fi symbol and a failed reader. */
+test('terminal: the info button shows firmware and address, the list only signal and a failed reader', async ({ page, request }) => {
+	const name = `E2E Angaben ${Date.now()}`;
+	const token = await apiToken(request, 'max.mueller@example.com');
+	const headers = { Authorization: `Bearer ${token}` };
+	const keys = `${API}/organizations/mueller-software/api-keys`;
+	const { id, key } = await (await request.post(keys, { headers, data: { name } })).json();
+	try {
+		const report = await request.post(`${API}/terminal/info`, {
+			headers: { 'X-Api-Key': key },
+			data: {
+				device: 'eingang', firmwareVersion: '0.4.0', firmwareBuiltAt: '2026-12-28T10:00:00Z', ipAddress: '192.168.1.40',
+				macAddress: 'AA:BB:CC:DD:EE:FF', wifiName: 'W'.repeat(32), wifiSignal: -61, uptimeSeconds: 3600,
+				restartReason: 'Brownout', waitingScans: 2, readerOk: false
+			}
+		});
+		expect(report.status()).toBe(200);
+		await login(page, 'max.mueller@example.com');
+		await page.goto('/organizations/mueller-software/terminal');
+		const row = page.getByTestId('terminal-row').filter({ hasText: name });
+		await expect(row.getByText('Der Kartenleser antwortet nicht.').first()).toBeVisible();
+		await expect(row.getByRole('img', { name: 'WLAN-Signal: gut (-61 dBm)' })).toBeVisible();
+		await expect(row.getByText('192.168.1.40')).toHaveCount(0);
+		await page.screenshot({ path: 'test-results/terminal-list-1280.png', fullPage: true });
+		await row.getByRole('button', { name: 'Angaben und Einstellungen des Geräts' }).click();
+		const popup = page.getByRole('dialog', { name, exact: true });
+		await expect(popup.getByText('192.168.1.40')).toBeVisible();
+		await expect(popup.getByRole('definition').filter({ hasText: 'gut (-61 dBm)' })).toBeVisible();
+		await expect(popup.getByText('Spannung zu niedrig')).toBeVisible();
+		await page.screenshot({ path: 'test-results/terminal-info-1280.png' });
+		await page.setViewportSize({ width: 360, height: 800 });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+		await page.screenshot({ path: 'test-results/terminal-info-360.png' });
+	} finally {
+		await request.delete(`${keys}/${id}`, { headers });
+	}
+});
+
+/** Settings per terminal: saved in the app, handed to the terminal with its next question; so is a restart. */
+test('terminal: settings and a restart reach the terminal', async ({ page, request }) => {
+	const name = `E2E Fernsteuerung ${Date.now()}`;
+	const token = await apiToken(request, 'max.mueller@example.com');
+	const headers = { Authorization: `Bearer ${token}` };
+	const keys = `${API}/organizations/mueller-software/api-keys`;
+	const { id, key } = await (await request.post(keys, { headers, data: { name } })).json();
+	const terminal = { 'X-Api-Key': key };
+	const state = async () => (await request.get(`${API}/terminal/state`, { headers: terminal })).json();
+	try {
+		await request.post(`${API}/terminal/info`, { headers: terminal, data: { firmwareVersion: '0.5.0', remoteSettings: true } });
+		await login(page, 'max.mueller@example.com');
+		await page.goto('/organizations/mueller-software/terminal');
+		const row = page.getByTestId('terminal-row').filter({ hasText: name });
+		await row.getByRole('button', { name: 'Angaben und Einstellungen des Geräts' }).click();
+		const popup = page.getByRole('dialog', { name, exact: true });
+		const settings = popup.getByTestId('terminal-settings');
+		await settings.getByLabel('Helligkeit', { exact: false }).first().fill('20');
+		await expect(settings.getByText('20 %')).toHaveCount(2); // the idle brightness follows
+		await settings.getByLabel('Abdunkeln nach').selectOption({ label: '5 Minuten' });
+		await settings.getByLabel('Sprache').selectOption({ label: 'English' });
+		await settings.getByLabel('Töne beim Stempeln').uncheck();
+		await page.screenshot({ path: 'test-results/terminal-settings-1280.png' });
+		await page.setViewportSize({ width: 360, height: 800 });
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+		await page.screenshot({ path: 'test-results/terminal-settings-360.png' });
+		await settings.getByRole('button', { name: 'Speichern' }).click();
+		await expect(page.getByText('Das Terminal übernimmt es in wenigen Sekunden.')).toBeVisible();
+		await expect(popup).toHaveCount(0); // closed, so the confirmation is not behind it
+		expect((await state()).settings).toEqual({ brightness: 20, dimmedBrightness: 20, dimAfterSeconds: 300, sound: false, language: 'en' });
+		expect((await state()).restartId).toBeNull();
+
+		await row.getByRole('button', { name: 'Angaben und Einstellungen des Geräts' }).click();
+		await expect(settings.getByLabel('Sprache')).toHaveValue('en');
+		await settings.getByRole('button', { name: 'Neu starten' }).click();
+		await page.getByRole('dialog', { name: 'neu starten?' }).getByRole('button', { name: 'Neu starten' }).click();
+		await expect(page.getByText('Das Terminal startet gleich neu.')).toBeVisible();
+		expect((await state()).restartId).toBeGreaterThan(0);
+	} finally {
+		await request.delete(`${keys}/${id}`, { headers });
+	}
+});

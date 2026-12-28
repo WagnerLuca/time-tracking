@@ -21,6 +21,12 @@ public class ApiKey
     public DateTime? LastUsedAt { get; set; }
     /// <summary>Last contact of the terminal, scan or not (stored about every 30 seconds).</summary>
     public DateTime? LastSeenAt { get; set; }
+    /// <summary>What the terminal last told about itself: a <see cref="Dtos.TerminalInfoResponse"/> as JSON. For display only.</summary>
+    public string? Info { get; set; }
+    /// <summary>What admins set for this terminal: <see cref="Dtos.TerminalSettings"/> as JSON; null = its defaults.</summary>
+    public string? Settings { get; set; }
+    /// <summary>An admin asked for a restart; the terminal hears of it for a few minutes only.</summary>
+    public DateTime? RestartRequestedAt { get; set; }
 
     /// <summary>Start of the latest card setup (<see cref="Services.CardSetupService"/>); stays after its end, for the list of its cards.</summary>
     public DateTime? CardSetupStartedAt { get; set; }

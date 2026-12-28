@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { locale } from '$lib/stores/locale.svelte';
 import type { TimeEntryResponse } from '$lib/api';
-import { entrySourceBadge, isQueuedPunch, punchResultClass, punchReason, punchResultLabel } from './terminal';
+import { dimAfterOptions, entrySourceBadge, isQueuedPunch, punchResultClass, punchReason, punchResultLabel, terminalInfoSections } from './terminal';
 
 const entry = (e: Partial<TimeEntryResponse>): TimeEntryResponse => ({ id: 1, source: 'App', ...e });
 
@@ -49,4 +49,39 @@ describe('punch protocol helpers', () => {
 		expect(isQueuedPunch({ scannedAt: '2026-10-02T08:00:00Z', receivedAt: '2026-10-02T08:00:30Z' })).toBe(false);
 		expect(isQueuedPunch({ scannedAt: '2026-10-02T08:00:00Z', receivedAt: '2026-10-02T09:00:00Z' })).toBe(true);
 	});
+});
+
+describe('terminal info', () => {
+	afterEach(() => locale.set('de'));
+
+	it('lists only what the terminal told, by subject', () => {
+		expect(terminalInfoSections({ firmwareVersion: '0.4.0', wifiSignal: -80, waitingScans: 0, readerOk: true, restartReason: 'Other' })).toEqual([
+			{
+				title: 'Zustand',
+				rows: [
+					{ label: 'Kartenleser', value: 'in Ordnung' },
+					{ label: 'Wartende Scans', value: '0' }
+				]
+			},
+			{ title: 'Netzwerk', rows: [{ label: 'WLAN-Signal', value: 'schwach (-80 dBm)' }] },
+			{ title: 'Gerät', rows: [{ label: 'Firmware', value: '0.4.0' }] }
+		]);
+		expect(terminalInfoSections({})).toEqual([]);
+	});
+
+	it('rates the signal, explains the last restart and marks problems', () => {
+		locale.set('en');
+		const row = (info: Parameters<typeof terminalInfoSections>[0]) => terminalInfoSections(info)[0].rows[0];
+		expect(row({ wifiSignal: -67 }).value).toBe('good (-67 dBm)');
+		expect(row({ wifiSignal: -68 }).value).toBe('fair (-68 dBm)');
+		expect(row({ restartReason: 'Brownout' })).toMatchObject({ value: expect.stringContaining('voltage too low'), problem: true });
+		expect(row({ restartReason: 'Software' }).problem).toBeUndefined();
+		expect(row({ readerOk: false }).problem).toBe(true);
+	});
+});
+
+it('offers the usual dimming times, plus one that was set elsewhere', () => {
+	expect(dimAfterOptions(60).map((o) => o.label)).toEqual(['30 Sekunden', '1 Minute', '5 Minuten', '10 Minuten', '30 Minuten', 'nie']);
+	expect(dimAfterOptions(0)).toHaveLength(6);
+	expect(dimAfterOptions(45)[1]).toEqual({ value: 45, label: '45 Sekunden' });
 });

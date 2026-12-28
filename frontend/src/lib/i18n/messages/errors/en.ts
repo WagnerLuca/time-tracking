@@ -200,6 +200,8 @@ export const en: typeof de = {
 		notFound: 'API key not found.'
 	},
 	terminal: {
+		settingsRange: 'These terminal settings are out of range.',
+		offline: 'The terminal is not connected right now.',
 		invalidKey: 'The API key is missing or invalid.',
 		cardSetup: 'The terminal was setting up cards. Nothing was booked.',
 		setupEnded: 'This terminal is not setting up cards.',

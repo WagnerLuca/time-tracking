@@ -13,7 +13,7 @@ external_components:
 
 esphome:
   name: wl-terminal-emulator
-  project: { name: wagnerluca.wl-terminal, version: "0.3.0" }
+  project: { name: wagnerluca.wl-terminal, version: "0.5.0" }
 
 esp32:
   variant: esp32s3
@@ -32,7 +32,7 @@ wl_emulator:
 display:
   - { platform: wl_emulator, id: tft, dimensions: { width: 240, height: 320 }, auto_clear_enabled: false, update_interval: never }
 touchscreen:
-  - { platform: wl_emulator, id: touch, display: tft }
+  - { platform: wl_emulator, id: touch, display: tft, on_touch: [script.execute: wake] }
 output:
   - { platform: wl_emulator, id: backlight_pwm, type: backlight }
   - { platform: wl_emulator, id: buzzer, type: buzzer }
