@@ -12,7 +12,7 @@ external_components:
 esphome:
   name: wl-terminal-${device}
   friendly_name: WL Terminal ${device}
-  project: { name: wagnerluca.wl-terminal, version: "0.5.0" }
+  project: { name: wagnerluca.wl-terminal, version: "0.6.0" }
 
 esp32:
   variant: esp32s3
@@ -33,10 +33,19 @@ spi: { clk_pin: GPIO39, mosi_pin: GPIO38, miso_pin: GPIO40 } # display and touch
 
 pn532_i2c:
   id: reader
-  update_interval: 250ms
+  update_interval: 250ms # until the terminal's settings say otherwise, see interval below
   on_tag: [script.execute: { id: card_read, uid: !lambda "return x;" }] # once until the card is taken away
 
 interval:
+  # Each look switches the reader's radio field on for about 100 ms, which draws from the display's 3.3 V too
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (id(reader)->get_update_interval() != id(terminal)->card_check_ms()) {
+            id(reader)->stop_poller();
+            id(reader)->set_update_interval(id(terminal)->card_check_ms());
+            id(reader)->start_poller();
+          }
   - interval: 5s
     then: [lambda: "id(terminal)->set_reader_failed(id(reader)->is_failed() || id(reader)->status_has_error());"]
 

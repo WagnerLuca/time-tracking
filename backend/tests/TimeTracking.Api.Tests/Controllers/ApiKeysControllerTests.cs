@@ -756,9 +756,10 @@ public class ApiKeysControllerTests : IClassFixture<TimeTrackingApiFactory>
         defaults.GetProperty("dimmedBrightness").GetInt32().Should().Be(30);
         defaults.GetProperty("dimAfterSeconds").GetInt32().Should().Be(60);
         defaults.GetProperty("sound").GetBoolean().Should().BeTrue();
+        defaults.GetProperty("cardCheckMs").GetInt32().Should().Be(250);
         defaults.GetProperty("language").ValueKind.Should().Be(JsonValueKind.Null);
 
-        var changed = await s.Owner.PutAsJsonAsync(url, new { brightness = 80, dimmedBrightness = 0, dimAfterSeconds = 0, sound = false, language = "en" });
+        var changed = await s.Owner.PutAsJsonAsync(url, new { brightness = 80, dimmedBrightness = 0, dimAfterSeconds = 0, sound = false, language = "en", cardCheckMs = 2000 });
         changed.StatusCode.Should().Be(HttpStatusCode.OK);
         (await JsonAsync(changed)).GetProperty("settings").GetProperty("brightness").GetInt32().Should().Be(80);
         var settings = await SettingsAsync();
@@ -767,11 +768,13 @@ public class ApiKeysControllerTests : IClassFixture<TimeTrackingApiFactory>
         settings.GetProperty("dimAfterSeconds").GetInt32().Should().Be(0);
         settings.GetProperty("sound").GetBoolean().Should().BeFalse();
         settings.GetProperty("language").GetString().Should().Be("en");
+        settings.GetProperty("cardCheckMs").GetInt32().Should().Be(2000);
 
         foreach (var bad in new object[]
                  {
                      new { brightness = 9, dimmedBrightness = 0 }, new { brightness = 101 }, new { brightness = 20, dimmedBrightness = 21 },
-                     new { dimmedBrightness = -1 }, new { dimAfterSeconds = 9 }, new { dimAfterSeconds = 3601 }, new { language = "fr" }
+                     new { dimmedBrightness = -1 }, new { dimAfterSeconds = 9 }, new { dimAfterSeconds = 3601 }, new { language = "fr" },
+                     new { cardCheckMs = 249 }, new { cardCheckMs = 5001 }
                  })
         {
             var response = await s.Owner.PutAsJsonAsync(url, bad);

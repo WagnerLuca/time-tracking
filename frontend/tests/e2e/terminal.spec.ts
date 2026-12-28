@@ -218,6 +218,7 @@ test('terminal: settings and a restart reach the terminal', async ({ page, reque
 		await expect(settings.getByText('20 %')).toHaveCount(2); // the idle brightness follows
 		await settings.getByLabel('Abdunkeln nach').selectOption({ label: '5 Minuten' });
 		await settings.getByLabel('Sprache').selectOption({ label: 'English' });
+		await settings.getByLabel('Nach einer Karte suchen').selectOption({ label: 'alle 2 Sekunden' });
 		await settings.getByLabel('Töne beim Stempeln').uncheck();
 		await page.screenshot({ path: 'test-results/terminal-settings-1280.png' });
 		await page.setViewportSize({ width: 360, height: 800 });
@@ -226,7 +227,7 @@ test('terminal: settings and a restart reach the terminal', async ({ page, reque
 		await settings.getByRole('button', { name: 'Speichern' }).click();
 		await expect(page.getByText('Das Terminal übernimmt es in wenigen Sekunden.')).toBeVisible();
 		await expect(popup).toHaveCount(0); // closed, so the confirmation is not behind it
-		expect((await state()).settings).toEqual({ brightness: 20, dimmedBrightness: 20, dimAfterSeconds: 300, sound: false, language: 'en' });
+		expect((await state()).settings).toEqual({ brightness: 20, dimmedBrightness: 20, dimAfterSeconds: 300, sound: false, language: 'en', cardCheckMs: 2000 });
 		expect((await state()).restartId).toBeNull();
 
 		await row.getByRole('button', { name: 'Angaben und Einstellungen des Geräts' }).click();

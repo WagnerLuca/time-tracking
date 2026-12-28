@@ -32,9 +32,12 @@ public record TerminalSettings
     public bool Sound { get; init; } = true;
     /// <summary>"de" or "en": the display returns to it a minute after somebody switched. Null = stays as chosen on the terminal.</summary>
     public string? Language { get; init; }
+    /// <summary>The card reader looks for a card every so many milliseconds, 250 to 5000 (firmware 0.6.0 or later).</summary>
+    public int CardCheckMs { get; init; } = 250;
 
     public bool IsValid() => Brightness is >= 10 and <= 100 && DimmedBrightness >= 0 && DimmedBrightness <= Brightness
-        && DimAfterSeconds is 0 or (>= 10 and <= 3600) && Language is null or "de" or "en";
+        && DimAfterSeconds is 0 or (>= 10 and <= 3600) && Language is null or "de" or "en"
+        && CardCheckMs is >= 250 and <= 5000;
 }
 
 /// <summary>What a terminal tells about itself, for the admins. Everything is optional.</summary>

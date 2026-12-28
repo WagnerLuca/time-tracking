@@ -82,7 +82,9 @@ script:
           set(id(idle_waiting), t.waiting_text());
           lv_obj_set_hidden(id(idle_dot), t.waiting_text().empty()); // nothing to say, nothing to see
           const bool ready = t.hint_text() == t.label(Label::HOLD_CARD);
-          lv_obj_set_style_bg_color(id(idle_strip), lv_color_hex(ready ? ${c_ready} : ${c_warn}), 0);
+          const lv_color_t strip = lv_color_hex(ready ? ${c_ready} : ${c_warn});
+          if (!lv_color_eq(strip, lv_obj_get_style_bg_color(id(idle_strip), LV_PART_MAIN)))
+            lv_obj_set_style_bg_color(id(idle_strip), strip, 0); // setting the same colour would redraw it every second
           set(id(setup_title), t.label(Label::SETUP_TITLE));
           set(id(setup_card), t.label(Label::HOLD_CARD));
           set(id(setup_hint), t.label(Label::SETUP_HINT));

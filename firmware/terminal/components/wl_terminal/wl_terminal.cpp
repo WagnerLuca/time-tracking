@@ -391,6 +391,7 @@ void WlTerminal::apply_settings_(JsonObjectConst json) {
   next.sound = (json["sound"] | (next.sound != 0)) ? 1 : 0;
   const std::string language = json["language"] | "";
   next.language = language == "de" ? 1 : language == "en" ? 2 : 0;
+  next.card_check_ms = clamp(json["cardCheckMs"] | static_cast<int>(next.card_check_ms), 250, 5000);
   if (next == this->settings_)
     return;
   const bool new_language = next.language != this->settings_.language;
@@ -402,8 +403,8 @@ void WlTerminal::apply_settings_(JsonObjectConst json) {
     if (next.language != 0)
       this->lang_ = next.language == 1 ? Lang::DE : Lang::EN;
   }
-  ESP_LOGI(TAG, "Settings: brightness %d/%d %%, dims after %d s, sound %s, language %s", next.brightness, next.dimmed,
-           next.dim_after_s, next.sound ? "on" : "off", language.empty() ? "free" : language.c_str());
+  ESP_LOGI(TAG, "Settings: brightness %d/%d %%, dims after %d s, sound %s, language %s, card check every %d ms", next.brightness, next.dimmed,
+           next.dim_after_s, next.sound ? "on" : "off", language.empty() ? "free" : language.c_str(), next.card_check_ms);
   this->settings_trigger_.trigger();
 }
 

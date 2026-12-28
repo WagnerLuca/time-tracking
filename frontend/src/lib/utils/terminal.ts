@@ -137,6 +137,19 @@ export function terminalInfoSections(info: TerminalInfoResponse): TerminalInfoSe
 		.filter((section) => section.rows.length > 0);
 }
 
+/** How often the reader looks for a card; a value set elsewhere stays selectable. */
+export function cardCheckOptions(current?: number): { value: number; label: string }[] {
+	const ms = [250, 500, 1000, 2000, 3000, 5000];
+	if (current && !ms.includes(current)) ms.push(current);
+	const label = (v: number) =>
+		v === 1000
+			? t('orgSettings.terminalSettings.everySecond')
+			: v < 1000 && 1000 % v === 0
+				? t('orgSettings.terminalSettings.timesPerSecond', { count: 1000 / v })
+				: t('orgSettings.terminalSettings.everySeconds', { count: formatNumber(v / 1000) });
+	return ms.sort((a, b) => a - b).map((value) => ({ value, label: label(value) }));
+}
+
 /** When the display dims; a value set elsewhere stays selectable. */
 export function dimAfterOptions(current?: number): { value: number; label: string }[] {
 	const seconds = [30, 60, 300, 600, 1800];

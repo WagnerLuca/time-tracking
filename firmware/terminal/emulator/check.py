@@ -265,14 +265,14 @@ def main():
     t.log("Key accepted", 40)
     t.shows("DE")
     t.forget_log()
-    t.act("settings", value={"language": "de"})
-    t.log("Settings: brightness 100/30 %, dims after 60 s, sound on, language de", 10)
+    t.act("settings", value={"language": "de", "cardCheckMs": 2000})
+    t.log("Settings: brightness 100/30 %, dims after 60 s, sound on, language de, card check every 2000 ms", 10)
     t.shows("EN")
     time.sleep(6)  # asked again meanwhile
     while not t.lines.empty():
         assert "Restarting" not in t.lines.get(), "restarted twice"
     t.act("settings", value={})
-    t.log("language free", 10)
+    t.log("language free, card check every 250 ms", 10)
 
     print("Finger still down from the last message when the next card comes")
     t.act("canned", value="started")

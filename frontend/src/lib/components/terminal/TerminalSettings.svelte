@@ -7,7 +7,7 @@
 	import { confirmDialog } from '$lib/stores/confirm.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { extractErrorMessage } from '$lib/utils/errorHandler';
-	import { dimAfterOptions } from '$lib/utils/terminal';
+	import { cardCheckOptions, dimAfterOptions } from '$lib/utils/terminal';
 
 	interface Props {
 		orgSlug: string;
@@ -25,6 +25,7 @@
 	let dimAfter = $state(start?.dimAfterSeconds ?? 60);
 	let sound = $state(start?.sound ?? true);
 	let language = $state(start?.language ?? '');
+	let cardCheck = $state(start?.cardCheckMs ?? 250);
 	let saving = $state(false);
 	let restarting = $state(false);
 	/** Shown in the popup: a toast would lie behind it */
@@ -41,7 +42,8 @@
 				dimmedBrightness: dimmed,
 				dimAfterSeconds: dimAfter,
 				sound,
-				language: language || null
+				language: language || null,
+				cardCheckMs: cardCheck
 			});
 			toast.success(t(terminal.isOnline ? 'orgSettings.terminalSettings.saved' : 'orgSettings.terminalSettings.savedOffline'));
 			onsaved();
@@ -113,6 +115,17 @@
 			</select>
 			{#if language}
 				<p class="mt-1 mb-0 text-xs text-base-content/70">{t('orgSettings.terminalSettings.languageHint')}</p>
+			{/if}
+		</div>
+		<div>
+			<label for="{id}-card" class="mb-1 block">{t('orgSettings.terminalSettings.cardCheck')}</label>
+			<select id="{id}-card" class="select select-sm w-full" disabled={saving} bind:value={cardCheck}>
+				{#each cardCheckOptions(start?.cardCheckMs) as option (option.value)}
+					<option value={option.value}>{option.label}</option>
+				{/each}
+			</select>
+			{#if cardCheck > 500}
+				<p class="mt-1 mb-0 text-xs text-base-content/70">{t('orgSettings.terminalSettings.cardCheckHint')}</p>
 			{/if}
 		</div>
 	</div>

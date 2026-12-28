@@ -29,10 +29,11 @@ struct Settings {
   uint16_t dim_after_s{60};  // 0 = never
   uint8_t sound{1};
   uint8_t language{0};  // 0 = as chosen here, 1 = German, 2 = English
+  uint16_t card_check_ms{250};  // the reader looks for a card this often
 
   bool operator==(const Settings &o) const {
     return brightness == o.brightness && dimmed == o.dimmed && dim_after_s == o.dim_after_s && sound == o.sound &&
-           language == o.language;
+           language == o.language && card_check_ms == o.card_check_ms;
   }
 };
 
@@ -60,6 +61,7 @@ class WlTerminal : public Component {
   float dimmed_brightness() const { return this->settings_.dimmed / 100.0f; }
   uint32_t dim_after_ms() const { return this->settings_.dim_after_s * 1000u; }  // 0 = never
   bool sound() const { return this->settings_.sound != 0; }
+  uint32_t card_check_ms() const { return this->settings_.card_check_ms; }
 
   Lang lang() const { return this->lang_; }
   Problem problem() const;

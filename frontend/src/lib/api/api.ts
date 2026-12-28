@@ -2391,6 +2391,10 @@ export interface TerminalSettings {
      * \"de\" or \"en\": the display returns to it a minute after somebody switched. Null = stays as chosen on the terminal.
      */
     'language'?: string | null;
+    /**
+     * The card reader looks for a card every so many milliseconds, 250 to 5000 (firmware 0.6.0 or later).
+     */
+    'cardCheckMs'?: number;
 }
 /**
  * What a terminal should be doing.

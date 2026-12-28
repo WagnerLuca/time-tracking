@@ -185,13 +185,15 @@ Admins set these per terminal (Organisation → Terminal → *Einstellungen des 
 
 ```
 { "cardSetup": false,
-  "settings": { "brightness": 100, "dimmedBrightness": 30, "dimAfterSeconds": 60, "sound": true, "language": null },
+  "settings": { "brightness": 100, "dimmedBrightness": 30, "dimAfterSeconds": 60, "sound": true, "language": null, "cardCheckMs": 250 },
   "restartId": null }
 ```
 
 - `brightness` 10 to 100 %, `dimmedBrightness` 0 (off) up to `brightness`, `dimAfterSeconds` 10 to 3600 or 0 = never.
 - `language`: `de`, `en`, or null = whatever was chosen on the device. With a language set, switching on the device
   lasts a minute.
+- `cardCheckMs`: the reader looks for a card this often, 250 to 5000. Longer means less load on the power supply, but the card has
+  to be held up longer.
 - Keep them in flash, so they hold after a restart without a connection. A missing `settings` (older server) changes nothing.
 - `restartId`: restart **once** for every new value, and write it to flash **before** restarting, otherwise the device restarts
   again and again. The server repeats it for 5 minutes; an admin can ask only while the terminal is online.
