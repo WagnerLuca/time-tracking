@@ -145,6 +145,20 @@ public class OrganizationsController : OrganizationBaseController
     }
 
     /// <summary>
+    /// The team calendar's worked days in [from, to]: every person whose tracked time the caller may see (themselves always),
+    /// optionally only a group with its sub-groups. Days without work are not listed.
+    /// </summary>
+    [HttpGet("{slug}/team-hours")]
+    [RequireOrgRole]
+    [ProducesResponseType(typeof(List<TeamMemberHoursResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetTeamHours(string slug, [FromQuery] DateOnly from, [FromQuery] DateOnly to, [FromQuery] int? groupId = null)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null) return Unauthorized();
+        return ToResponse(await _service.GetTeamHoursAsync(slug, userId.Value, from, to, groupId));
+    }
+
+    /// <summary>
     /// The Organigramm: the organization's groups (with parent ids and whether the caller may manage them) and every
     /// person the caller may see, with direct memberships (leads marked), presence and the visible kinds of information —
     /// per the member visibility matrix, hidden people are left out. Open to every member.

@@ -79,7 +79,8 @@ export const de = {
 	absenceTypes: {
 		title: 'Abwesenheitsarten',
 		none: 'keine eigenen',
-		intro: 'Eigene Abwesenheitsarten wie „Dienstreise“ mit einstellbarer Wirkung auf die Soll-Stunden.',
+		builtIn: 'Urlaub, krank, Sonstiges',
+		intro: 'Immer da sind Urlaub und Krankheitstag (volles Tagessoll) und Sonstiges (füllt bis zum Soll auf). Bei eigenen Arten wie „Dienstreise“ legst du fest, was mit den Stunden des Tages passiert.',
 		addSubmit: 'Art hinzufügen',
 		name: 'Name',
 		namePlaceholder: 'z. B. Dienstreise',
@@ -90,7 +91,7 @@ export const de = {
 		customColor: 'Eigene Farbe',
 		countsAsVacation: 'Wird vom Urlaubsanspruch abgezogen',
 		vacationBudget: 'Urlaubsanspruch',
-		vacationBudgetShort: 'Urlaub',
+		vacationBudgetShort: 'zählt als Urlaub',
 		vacationBudgetTitle: 'Tage dieser Art vom Urlaubsanspruch abziehen',
 		empty: 'Keine eigenen Abwesenheitsarten. Krankheitstag, Urlaub und Sonstiges stehen immer zur Verfügung.',
 		loadFailed: 'Abwesenheitsarten konnten nicht geladen werden.',

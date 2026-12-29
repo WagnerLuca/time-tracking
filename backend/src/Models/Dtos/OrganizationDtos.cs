@@ -433,6 +433,16 @@ public record TeamOverviewResponse
 
 public record TeamGroupResponse(int Id, string Name);
 
+/// <summary>A person's worked days in the team calendar (only people whose tracked time the caller may see; no days = nothing worked).</summary>
+public record TeamMemberHoursResponse(int UserId, List<TeamDayHoursResponse> Days);
+
+/// <param name="WorkedMinutes">Net time of the day's finished entries.</param>
+/// <param name="TargetMinutes">The day's target (holidays taken off); null like <paramref name="DifferenceMinutes"/>.</param>
+/// <param name="DifferenceMinutes">Over (+) or under (−) the target, absence credits included; null today, with a missing end,
+/// without a work schedule or when the caller may not see it.</param>
+/// <param name="MissingEnd">A timer of that day was stopped automatically and still needs its real end.</param>
+public record TeamDayHoursResponse(DateOnly Date, int WorkedMinutes, int? TargetMinutes, int? DifferenceMinutes, bool MissingEnd);
+
 /// <summary>One team card. Every nullable value is null where the member visibility matrix hides it from the caller.</summary>
 public record TeamMemberResponse
 {

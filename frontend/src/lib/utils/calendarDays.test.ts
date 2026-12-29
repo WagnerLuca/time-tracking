@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { absenceSpan, buildMonth, cellText, dayFacts, differenceText, hoursTint, rangeLabel, type CalendarData } from './calendarDays';
+import { absenceSpan, buildMonth, cellText, dayFacts, differenceText, hoursTint, rangeLabel, tintOf, type CalendarData } from './calendarDays';
 import { emptyDaysOff } from './daysOff';
 import type { AbsenceDayResponse, TimeEntryResponse, WorkScheduleResponse } from '$lib/api';
 
@@ -92,5 +92,12 @@ describe('calendarDays', () => {
 	it('names a day or a range', () => {
 		expect(rangeLabel(TODAY, '')).toBe('Mittwoch, 18. November');
 		expect(rangeLabel(TODAY, '2026-12-02')).toBe('18. November bis 2. Dezember');
+	});
+});
+
+describe('hours the server compared to their target', () => {
+	it('are tinted like the own calendar, without a comparison not at all', () => {
+		expect([null, undefined].map((d) => tintOf(d, 480))).toEqual(['', '']);
+		expect([-61, -59, -5, 0, 60].map((d) => tintOf(d, 480))).toEqual(['hours-under is-strong', 'hours-under', 'hours-over', 'hours-over', 'hours-over is-strong']);
 	});
 });

@@ -201,12 +201,14 @@
 			<select id="{fieldId}-type" bind:value={typeValue} class="select select-sm w-full" disabled={saving}>
 				<option value="0">{absenceTypeLabel('SickDay')}</option>
 				<option value="1">{absenceTypeLabel('Vacation')}</option>
-				<option value="2">{absenceTypeLabel('Other')}</option>
 				{#each absenceTypes as at (at.id)}
 					<option value={'c' + at.id}>{at.name}</option>
 				{/each}
+				<option value="2">{absenceTypeLabel('Other')}</option>
 			</select>
-			{#if selectedCustomType}
+			{#if typeValue === '2'}
+				<span class="text-xs text-base-content/70">{t('absences.dialog.credit.FillToTarget')}</span>
+			{:else if selectedCustomType}
 				<span class="text-xs text-base-content/70">
 					{selectedCustomType.creditMode === 'FillToTarget' ? t('absences.dialog.credit.FillToTarget')
 					: selectedCustomType.creditMode === 'FullCredit' ? t('absences.dialog.credit.FullCredit')

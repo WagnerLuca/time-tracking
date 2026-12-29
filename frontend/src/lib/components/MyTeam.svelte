@@ -52,11 +52,12 @@
 {#if people.length > 0}
 	<section aria-labelledby="my-team" data-testid="my-team">
 		<h2 id="my-team" class="m-0 mb-2 text-lg font-semibold">{t('me.team.title')}</h2>
-		<ul class="m-0 max-h-[70vh] list-none overflow-y-auto p-0">
+		<!-- The rows' wider hover area belongs to the list: a row wider than a scrolling list makes it scroll sideways -->
+		<ul class="-mx-3 my-0 max-h-[70vh] list-none overflow-y-auto p-0">
 			{#each people as p (p.userId)}
 				{@const status = statusText(p, away)}
 				<li>
-					<a class="-mx-3 flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-base-content no-underline hover:bg-base-200" href="/organizations/{org.slug}/members/{p.userId}">
+					<a class="flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-base-content no-underline hover:bg-base-200" href="/organizations/{org.slug}/members/{p.userId}">
 						<span class="min-w-0">
 							<span class="block break-words">{p.firstName} {p.lastName}</span>
 							{#if status}<span class="block text-sm {p.present ? 'text-success' : 'text-base-content/70'}" data-testid="my-team-status">{status}</span>{/if}

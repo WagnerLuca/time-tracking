@@ -28,7 +28,7 @@ public static class BalanceCheckpoints
     /// Bump whenever the day rules of <c>DailyReportAggregator.BuildRows</c> change (targets, credits, what counts — e.g. #76):
     /// every stored checkpoint then becomes invalid and is recomputed on the next read.
     /// </summary>
-    public const int AlgorithmVersion = 2; // 2: holidays per member (HolidayCalendar: regions, group holidays)
+    public const int AlgorithmVersion = 3; // 2: holidays per member (HolidayCalendar: regions, group holidays); 3: plain "other" absences fill up to the target
 
     /// <summary>Rows per upsert statement (9 parameters each, far below Postgres' 65535).</summary>
     private const int UpsertChunk = 1000;

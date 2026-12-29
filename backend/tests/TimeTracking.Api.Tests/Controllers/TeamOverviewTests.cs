@@ -209,6 +209,60 @@ public class TeamOverviewTests : IClassFixture<TimeTrackingApiFactory>
         members[s.AnaId].GetProperty("balanceHours").ValueKind.Should().Be(JsonValueKind.Number);
     }
 
+    /// <summary>The team calendar's worked days: who sees whose, and the same figures as the person's own report.</summary>
+    [Fact]
+    public async Task TeamHours_ListTheDaysOfThePeopleWhoseTimesTheCallerSees_AgainstTheirTarget()
+    {
+        var s = await SetupAsync("tov-hours");
+        var today = OrgClock.For("Europe/Berlin").Today();
+        var range = $"from={today.AddDays(-30):yyyy-MM-dd}&to={today:yyyy-MM-dd}";
+        async Task<Dictionary<int, List<JsonElement>>> HoursAsync(HttpClient client, string more = "") =>
+            (await client.GetFromJsonAsync<JsonElement>($"/api/v1/organizations/{s.Slug}/team-hours?{range}{more}")).EnumerateArray()
+                .ToDictionary(m => m.GetProperty("userId").GetInt32(), m => m.GetProperty("days").EnumerateArray().ToList());
+
+        var all = await HoursAsync(s.Owner);
+        all.Keys.Should().Contain([s.LeadId, s.AnaId, s.BenId, s.CleoId]);
+        all[s.LeadId].Should().BeEmpty();
+        all[s.AnaId].Should().HaveCount(10); // the running timer of today does not count yet
+        all[s.AnaId].Should().OnlyContain(d => d.GetProperty("workedMinutes").GetInt32() == 510);
+        foreach (var d in all[s.AnaId])
+        {
+            // 8.5 h against 8 h, everything on top at a weekend; holidays have no target
+            var target = d.GetProperty("targetMinutes").GetInt32();
+            var weekend = d.GetProperty("date").GetDateTime().DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+            target.Should().BeOneOf(weekend ? [0] : [480, 240, 0]);
+            d.GetProperty("differenceMinutes").GetInt32().Should().Be(510 - target);
+        }
+        var missing = all[s.BenId].Single(d => d.GetProperty("missingEnd").GetBoolean());
+        missing.GetProperty("workedMinutes").GetInt32().Should().Be(0);
+        IsNull(missing, "differenceMinutes").Should().BeTrue();
+
+        // Leads: their group; the group filter; everyone else only themselves
+        (await HoursAsync(s.Lead)).Keys.Should().BeEquivalentTo([s.LeadId, s.AnaId, s.BenId]);
+        (await HoursAsync(s.Owner, $"&groupId={s.TeamId}")).Keys.Should().BeEquivalentTo([s.LeadId, s.AnaId, s.BenId]);
+        (await HoursAsync(s.Cleo)).Keys.Should().BeEquivalentTo([s.CleoId]);
+
+        (await s.Owner.GetAsync($"/api/v1/organizations/{s.Slug}/team-hours?{range}&groupId=999999")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await s.Owner.GetAsync($"/api/v1/organizations/{s.Slug}/team-hours?from={today:yyyy-MM-dd}&to={today.AddDays(-1):yyyy-MM-dd}"))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var (outsider, _) = await TestHelpers.CreateAuthenticatedUserAsync(_factory, "tov-hours-out@team.test", "Otto", "Out");
+        (await outsider.GetAsync($"/api/v1/organizations/{s.Slug}/team-hours?{range}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task TeamHours_WithoutTheRightToSeeTimes_AreOnlyOnesOwn()
+    {
+        var s = await SetupAsync("tov-hours-off", adminsSeeTimes: false, leadViewsEntries: false);
+        var today = OrgClock.For("Europe/Berlin").Today();
+        foreach (var (client, own) in new[] { (s.Owner, (int?)null), (s.Lead, s.LeadId) })
+        {
+            var body = await client.GetFromJsonAsync<JsonElement>($"/api/v1/organizations/{s.Slug}/team-hours?from={today.AddDays(-20):yyyy-MM-dd}&to={today:yyyy-MM-dd}");
+            var ids = body.EnumerateArray().Select(m => m.GetProperty("userId").GetInt32()).ToList();
+            ids.Should().ContainSingle().And.NotContain([s.AnaId, s.BenId, s.CleoId]);
+            if (own != null) ids.Should().Equal(own.Value);
+        }
+    }
+
     [Fact]
     public async Task PlainMember_AndOutsider_AreForbidden()
     {

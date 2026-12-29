@@ -735,6 +735,47 @@ public class OrganizationService : IOrganizationService
         });
     }
 
+    /// <summary>
+    /// The team calendar's worked days: every person whose tracked time the caller may see, with the days somebody worked.
+    /// How a day compares to its target also needs the work schedule to be visible (as in the person's own calendar).
+    /// </summary>
+    public async Task<ServiceResult<List<TeamMemberHoursResponse>>> GetTeamHoursAsync(string slug, int callerUserId, DateOnly from, DateOnly to, int? groupId)
+    {
+        if (EntryTimes.ValidateRange(from, to) is { } rangeError)
+            return ServiceResult.BadRequest<List<TeamMemberHoursResponse>>(rangeError);
+        var org = await _context.FindOrgBySlugAsync(slug);
+        if (org == null)
+            return ServiceResult.NotFound<List<TeamMemberHoursResponse>>("Organization not found");
+
+        var visibility = await MemberVisibility.ForCallerAsync(_context, org, callerUserId);
+        IEnumerable<int> ids = visibility.Ids(MemberInfo.TrackedTime);
+        if (groupId is { } gid)
+        {
+            // As in the absences' group filter: it never reveals a hidden membership
+            var tree = visibility.Tree;
+            if (tree.Find(gid) is null)
+                return ServiceResult.NotFound<List<TeamMemberHoursResponse>>("Group not found.");
+            var inGroup = tree.Subtree(gid).SelectMany(id => tree.Find(id)!.Members).Select(m => m.UserId).ToHashSet();
+            ids = ids.Where(id => inGroup.Contains(id) && (visibility.CallerIsOrgAdmin || visibility.Can(id, MemberInfo.Member | MemberInfo.Groups)));
+        }
+
+        var today = OrgClock.For(org).Today();
+        var days = await DailyReportAggregator.MemberDaysAsync(_context, org, ids.ToList(), from, to);
+        return ServiceResult.Ok(days.Select(m =>
+        {
+            var schedule = visibility.Can(m.Key, MemberInfo.WorkSchedule);
+            return new TeamMemberHoursResponse(m.Key, m.Value.Rows
+                .Where(r => r.NetWorkedHours > 0 || r.FailureCount > 0)
+                .Select(r =>
+                {
+                    var compare = schedule && r.Date < today && r.FailureCount == 0 && (r.Frozen || m.Value.Planned);
+                    return new TeamDayHoursResponse(r.Date, (int)Math.Round(r.NetWorkedHours * 60),
+                        compare ? (int)Math.Round(r.DayTargetHours * 60) : null,
+                        compare ? (int)Math.Round(r.Overtime * 60) : null, r.FailureCount > 0);
+                }).ToList());
+        }).ToList());
+    }
+
     /// <summary>Presence (team overview, Organigramm): who runs a timer right now, since when — failure entries never count.</summary>
     private static Dictionary<int, DateTime> RunningSince(IEnumerable<TimeEntry> entries) =>
         entries.Where(e => e.IsRunning && !e.IsFailure).GroupBy(e => e.UserId).ToDictionary(g => g.Key, g => g.Min(e => e.StartTime));

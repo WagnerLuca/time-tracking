@@ -437,15 +437,64 @@ public static class DailyReportAggregator
     }
 
     /// <summary>
-    /// Hours an absence takes off the day's target. Vacation, sick days and plain "other"
-    /// absences credit the (half) target; custom types follow their <see cref="AbsenceCreditMode"/>:
-    /// None credits nothing, FullCredit the (half) target, FillToTarget only what is missing
-    /// between the tracked hours and the (half) target.
+    /// The report rows of several members from <paramref name="from"/> to <paramref name="to"/> (clamped to today) for callers that
+    /// show single days and no balance (the team calendar): the same day figures as every report, days of closed months as
+    /// frozen, in a fixed number of queries. <c>Planned</c>: the member has a work schedule with hours, so a target means something.
+    /// </summary>
+    public static async Task<Dictionary<int, (List<DailyReportRow> Rows, bool Planned)>> MemberDaysAsync(TimeTrackingDbContext context,
+        Organization org, IReadOnlyCollection<int> userIds, DateOnly from, DateOnly to)
+    {
+        var clock = OrgClock.For(org);
+        var today = clock.Today();
+        if (to > today) to = today;
+        if (userIds.Count == 0 || from > to) return userIds.ToDictionary(id => id, _ => (new List<DailyReportRow>(), false));
+
+        var frozen = await FrozenFigures.DaysAsync(context, clock, org.Id, userIds, from, to);
+        var liveIds = userIds.Where(id => !FrozenFigures.Covers(frozen.GetValueOrDefault(id), from, to)).ToList();
+        var (fromUtc, toUtc) = (clock.StartOfDayUtc(from), clock.StartOfDayUtc(to.AddDays(1)));
+        var entries = (liveIds.Count == 0 ? [] : await context.TimeEntries.AsNoTracking()
+                .Where(e => e.OrganizationId == org.Id && liveIds.Contains(e.UserId) && !e.IsRunning
+                         && e.StartTime >= fromUtc && e.StartTime < toUtc)
+                .Select(e => new TimeEntry
+                {
+                    UserId = e.UserId, StartTime = e.StartTime, EndTime = e.EndTime,
+                    IsFailure = e.IsFailure, PauseDurationMinutes = e.PauseDurationMinutes
+                })
+                .ToListAsync())
+            .ToLookup(e => e.UserId);
+        var schedules = (liveIds.Count == 0 ? [] : await context.WorkSchedules.AsNoTracking()
+                .Where(ws => ws.OrganizationId == org.Id && liveIds.Contains(ws.UserId))
+                .OrderBy(ws => ws.ValidFrom)
+                .ToListAsync())
+            .ToLookup(ws => ws.UserId);
+        var calendar = liveIds.Count == 0 ? null : await HolidayCalendar.LoadAsync(context, org, liveIds, from, to);
+        var absences = (liveIds.Count == 0 ? [] : await context.AbsenceDays.AsNoTracking()
+                .Include(a => a.CustomType)
+                .Where(a => a.OrganizationId == org.Id && liveIds.Contains(a.UserId) && a.Date >= from && a.Date <= to)
+                .ToListAsync())
+            .ToLookup(a => a.UserId);
+
+        return userIds.ToDictionary(id => id, id =>
+        {
+            var own = schedules[id].ToList();
+            var rows = BuildRows(clock, from, to, 0, entries[id], own, calendar?.Range(id, from, to, own) ?? NoDaysOff,
+                absences[id], NoViolations, DateOnly.MaxValue, frozen: frozen.GetValueOrDefault(id));
+            return (rows, own.Any(ws => ws.WeeklyWorkHours > 0));
+        });
+    }
+
+    /// <summary>
+    /// Hours an absence takes off the day's target. Vacation and sick days credit the (half) target; the plain "other"
+    /// absence only fills up to it (nobody is on leave there, so hours worked that day are no overtime); custom types follow
+    /// their <see cref="AbsenceCreditMode"/>: None credits nothing, FullCredit the (half) target, FillToTarget only what is
+    /// missing between the tracked hours and the target, at most the (half) target.
     /// </summary>
     internal static double AbsenceCredit(AbsenceDay absence, double targetHours, double netWorkedHours)
     {
         var target = absence.IsHalfDay ? targetHours / 2.0 : targetHours;
-        return absence.CustomType?.CreditMode switch
+        var mode = absence.CustomType?.CreditMode
+            ?? (absence.Type == AbsenceType.Other ? AbsenceCreditMode.FillToTarget : AbsenceCreditMode.FullCredit);
+        return mode switch
         {
             AbsenceCreditMode.None => 0,
             AbsenceCreditMode.FillToTarget => Math.Clamp(targetHours - netWorkedHours, 0, target),

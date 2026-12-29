@@ -439,7 +439,8 @@
 		if (marked?.has(day.key)) return 'is-marked';
 		if (day.hasFailure) return 'is-bad';
 		if (day.dayType === 'vacation') return 'is-vacation';
-		if (day.dayType === 'sick' || day.dayType === 'other-absence') return 'is-absent';
+		if (day.dayType === 'sick') return 'is-sick';
+		if (day.dayType === 'other-absence') return 'is-other';
 		if (day.pending) return 'is-pending';
 		return day.dayType === 'holiday' || day.isWeekend ? 'is-free' : '';
 	}
@@ -505,7 +506,7 @@
 					{/each}
 				</div>
 				<p class="m-0 mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-base-content/70">
-					{#each [['is-vacation', t('format.dayType.vacation')], ['is-absent', t('calendar.legendAbsent')], ['is-pending', t('calendar.legendPending')]] as [cls, name] (cls)}
+					{#each [['is-vacation', t('format.dayType.vacation')], ['is-sick', t('calendar.legendSick')], ['is-other', t('calendar.legendOther')], ['is-pending', t('calendar.legendPending')]] as [cls, name] (cls)}
 						<span class="inline-flex items-center gap-1.5"><span class="mini {cls} size-3 rounded-[3px]" aria-hidden="true"></span>{name}</span>
 					{/each}
 				</p>

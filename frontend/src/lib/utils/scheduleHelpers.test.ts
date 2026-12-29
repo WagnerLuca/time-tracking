@@ -94,6 +94,8 @@ describe('getAbsenceCredit', () => {
 		expect(getAbsenceCredit(mon, schedule, new Map(), none, none, other, [], undefined, undefined, { noCredit: new Set(), topUp: new Set([key]) }, 300)).toBe(180);
 		// worked more than the target → no negative credit
 		expect(getAbsenceCredit(mon, schedule, new Map(), none, none, other, [], undefined, undefined, { noCredit: new Set(), topUp: new Set([key]) }, 600)).toBe(0);
+		// half a day off fills up at most half the day
+		expect(getAbsenceCredit(mon, schedule, new Map(), none, none, other, [], other, undefined, { noCredit: new Set(), topUp: new Set([key]) }, 180)).toBe(240);
 	});
 });
 

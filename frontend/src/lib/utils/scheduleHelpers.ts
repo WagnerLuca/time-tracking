@@ -142,7 +142,9 @@ export function getAbsenceCredit(
 		if (customCredits?.noCredit.has(key)) return 0;
 		if (customCredits?.topUp.has(key)) {
 			const target = getDayTarget(date, schedule, holidayDates, periods, halfDayHolidays);
-			return Math.max(0, target - workedMinutes);
+			const missing = Math.max(0, target - workedMinutes);
+			// Half a day off fills up at most half the day (as the server does)
+			return halfDayAbsences?.has(key) ? Math.min(missing, getFullDayTarget(date, schedule, periods) * 0.5) : missing;
 		}
 		if (halfDayAbsences?.has(key)) {
 			// Use full (unreduced) target so half-day absences on half-holidays

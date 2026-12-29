@@ -30,13 +30,14 @@ describe('absence spans', () => {
 
 	it('cuts the bars at the month and adds what is asked for', () => {
 		const spans = buildAbsenceSpans([
-			day(1, '2026-10-30'), day(1, '2026-11-02'), day(2, '2026-11-30', { type: 'SickDay', isHalfDay: true }), day(3, '2026-12-01')
+			day(1, '2026-10-30'), day(1, '2026-11-02'), day(2, '2026-11-30', { type: 'SickDay', isHalfDay: true }), day(3, '2026-12-01'), day(5, '2026-11-10', { type: 'Other', customTypeName: 'Dienstreise' })
 		]);
 		const request = (data: unknown, type = 'RequestAbsence') => ({ id: 1, userId: 4, type, requestData: JSON.stringify(data) }) as OrgRequestResponse;
 		const bars = monthBars('2026-11', spans, [request({ dates: ['2026-11-27', '2026-12-03'] }), request({ startTime: '2026-11-03T08:00:00' }, 'EditPastEntry'), request({ dates: [] })]);
-		expect([...bars.keys()].sort()).toEqual([1, 2, 4]);
+		expect([...bars.keys()].sort()).toEqual([1, 2, 4, 5]);
+		expect(bars.get(5)).toMatchObject([{ start: 10, end: 10, kind: 'other' }]);
 		expect(bars.get(1)).toMatchObject([{ start: 1, end: 2, kind: 'vacation', half: false }]);
-		expect(bars.get(2)).toMatchObject([{ start: 30, end: 30, kind: 'absent', half: true }]);
+		expect(bars.get(2)).toMatchObject([{ start: 30, end: 30, kind: 'sick', half: true }]);
 		expect(bars.get(4)).toMatchObject([{ start: 27, end: 30, kind: 'pending', span: null }]);
 	});
 });

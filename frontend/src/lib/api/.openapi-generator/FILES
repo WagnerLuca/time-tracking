@@ -172,7 +172,9 @@ docs/SetupScanResponse.md
 docs/StartTimeEntryRequest.md
 docs/StopTimeEntryRequest.md
 docs/SubGroupAction.md
+docs/TeamDayHoursResponse.md
 docs/TeamGroupResponse.md
+docs/TeamMemberHoursResponse.md
 docs/TeamMemberResponse.md
 docs/TeamOverviewResponse.md
 docs/TerminalInfoRequest.md

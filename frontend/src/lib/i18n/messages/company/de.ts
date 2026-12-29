@@ -7,7 +7,7 @@ export const de = {
 	people: { title: 'Personen' },
 	groups: { title: 'Gruppen', value: 'Leitung und eigene Regeln' },
 	times: { title: 'Zeiten ändern', groups: 'Was in einzelnen Gruppen gilt' },
-	vacation: { title: 'Urlaub', until: 'Rest verfällt nach dem {date}', yearEnd: 'Rest verfällt am Jahresende', keeps: 'Rest verfällt nicht', more: 'Resturlaub und eigene Arten' },
+	vacation: { title: 'Urlaub', until: 'Rest verfällt nach dem {date}', yearEnd: 'Rest verfällt am Jahresende', keeps: 'Rest verfällt nicht', more: 'Regeln für Resturlaub' },
 	pauses: { title: 'Pausen', auto: 'werden automatisch abgezogen', own: 'trägt jeder selbst ein', toggle: 'Automatisch abziehen', rule: 'Ab {hours} Stunden {minutes} Minuten', more: 'Grenzen ändern' },
 	core: { title: 'Kernzeit', value: '{from} bis {to}', none: 'keine', toggle: 'Es gibt eine Kernzeit', more: 'Toleranz und frühere Tage' },
 	daysOff: { title: 'Freie Tage', value: 'Feiertage {region}', none: 'keine gesetzlichen Feiertage', region: 'Feiertage', more: 'Freie Tage und Betriebsurlaub' },

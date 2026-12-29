@@ -65,6 +65,7 @@ test('a lead sees who is at work and, with the right, the balances beside the mo
 		await expect(row.getByTestId('my-team-balance')).toHaveText(/^Saldo:\s*[+−]?\d+:\d{2}$/);
 		await expect(team.getByRole('link', { name: /Jana Meyer/ })).toHaveCount(0); // not led
 		expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+		expect(await team.getByRole('list').evaluate((l) => l.scrollWidth - l.clientWidth)).toBe(0); // no sideways scrollbar
 		await page.setViewportSize({ width: 390, height: 844 });
 		await expect(team).toHaveCount(0);
 		await page.setViewportSize({ width: 1280, height: 800 });

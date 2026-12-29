@@ -37,12 +37,12 @@ export interface DayTypeClasses {
 	icon: string;
 }
 
-/** Colours per day type — shared by dashboard, timer, calendars and legends. */
+/** Colours per day type, as in the calendars (`.cell`/`.mini` in components.css): vacation green, sick grey, other absences blue. */
 export const DAY_TYPE_CLASSES: Record<DayType, DayTypeClasses> = {
 	holiday: { dot: 'bg-secondary', soft: 'bg-secondary/10', badge: 'badge-secondary', icon: '🏖️' },
-	sick: { dot: 'bg-error', soft: 'bg-error/10', badge: 'badge-error', icon: '🤒' },
-	vacation: { dot: 'bg-info', soft: 'bg-info/10', badge: 'badge-info', icon: '✈️' },
-	'other-absence': { dot: 'bg-base-content/40', soft: 'bg-base-content/10', badge: 'badge-ghost', icon: '📋' }
+	sick: { dot: 'bg-base-content/40', soft: 'bg-base-content/10', badge: 'badge-ghost', icon: '🤒' },
+	vacation: { dot: 'bg-primary', soft: 'bg-primary/10', badge: 'badge-primary', icon: '✈️' },
+	'other-absence': { dot: 'bg-info', soft: 'bg-info/10', badge: 'badge-info', icon: '📋' }
 };
 
 /** Classes for a day type, or empty strings for a normal day. */

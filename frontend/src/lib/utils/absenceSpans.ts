@@ -57,7 +57,7 @@ export interface MonthBar {
 	/** First and last day of the month it covers (1-based). */
 	start: number;
 	end: number;
-	kind: 'vacation' | 'absent' | 'pending';
+	kind: 'vacation' | 'sick' | 'other' | 'pending';
 	half: boolean;
 	/** The absence; null for a request. */
 	span: AbsenceSpan | null;
@@ -72,7 +72,7 @@ export function monthBars(month: string, spans: AbsenceSpan[], requests: OrgRequ
 		const bar = { from, to, start: from < month ? 1 : Number(from.slice(8)), end: to.slice(0, 7) > month ? last : Number(to.slice(8)), ...rest };
 		bars.set(userId, [...(bars.get(userId) ?? []), bar]);
 	};
-	for (const span of spans) add(span.userId, span.from, span.to, { kind: span.type === 'Vacation' ? 'vacation' : 'absent', half: span.isHalfDay && span.days === 1, span });
+	for (const span of spans) add(span.userId, span.from, span.to, { kind: span.type === 'Vacation' ? 'vacation' : span.type === 'SickDay' ? 'sick' : 'other', half: span.isHalfDay && span.days === 1, span });
 	for (const r of requests) {
 		if (r.type !== 'RequestAbsence' || r.userId == null) continue;
 		const days = requestDays(r).sort();

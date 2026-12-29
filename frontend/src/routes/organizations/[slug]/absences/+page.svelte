@@ -65,8 +65,12 @@
 	let absencesLoading = $state(false);
 	let absencesError = $state('');
 	let selectedListYear = $state(new Date().getFullYear());
-	/** The chosen day of the month view; its month is the one shown. */
-	let day = $state(dateKey(new Date()));
+	/** The month view's month ('YYYY-MM') and its chosen day (today at first), if any. */
+	const today = dateKey(new Date());
+	let month = $state(today.slice(0, 7));
+	let day = $state<string | null>(today);
+	/** Where the week and a new absence start: the chosen day, else today or the shown month's first. */
+	const startDay = $derived(day ?? (today.startsWith(month) ? today : `${month}-01`));
 	/** The year the week or month view needs absences for. */
 	let calendarYear = $state(new Date().getFullYear());
 	let showDayDialog = $state(false);
@@ -219,15 +223,18 @@
 	const viewKey = `wl-teamcal-view-${auth.user?.id ?? ''}`;
 	const savedView = (() => {
 		try {
-			return JSON.parse(localStorage.getItem(viewKey) ?? '{}') as { view?: string; hideWeekend?: boolean };
+			return JSON.parse(localStorage.getItem(viewKey) ?? '{}') as { view?: string; hideWeekend?: boolean; hours?: boolean };
 		} catch {
 			return {};
 		}
 	})();
 	let view = $state<'month' | 'week'>(savedView.view === 'week' ? 'week' : 'month');
 	let hideWeekend = $state(savedView.hideWeekend === true);
+	let hours = $state(savedView.hours === true);
+	/** Somebody else's hours are visible to the viewer: only then is there something to switch on. */
+	const canShowHours = $derived((org?.members ?? []).some((m) => m.id !== auth.user?.id && canSee(m, 'TrackedTime')));
 	$effect(() => {
-		const value = JSON.stringify({ view, hideWeekend });
+		const value = JSON.stringify({ view, hideWeekend, hours });
 		try {
 			localStorage.setItem(viewKey, value);
 		} catch {
@@ -256,7 +263,7 @@
 		return map;
 	});
 	$effect(() => {
-		if (view === 'month') calendarYear = Number(day.slice(0, 4));
+		if (view === 'month') calendarYear = Number(month.slice(0, 4));
 	});
 
 	/** The people on the calendar: everyone, or the one from the address (`?user=`). */
@@ -304,17 +311,23 @@
 				</select>
 			{/if}
 			{#if person}<button type="button" class="quiet-link" onclick={() => setFilter('user', null)}>{t('absences.onlyPerson', { name: `${person.firstName} ${person.lastName}` })}</button>{/if}
+			{#if view === 'month'}
+				{#if canShowHours}
+					<label class="flex min-h-11 cursor-pointer items-center gap-2"><input type="checkbox" class="toggle" bind:checked={hours} data-testid="show-hours" />{t('absences.showHours')}</label>
+				{/if}
+				{#if canOpenDayDialog}<button type="button" class="btn btn-primary ml-auto max-sm:w-full" onclick={() => openDayDialog(startDay)}>{addLabel}</button>{/if}
+			{/if}
 		</div>
 
 		{#if view === 'month'}
 			<TeamMonth
-				{members} me={auth.user?.id} {absences} {requests} {holidayMap} {closed} groupId={groupFilter}
-				bind:day loading={absencesLoading} {personHref} {addLabel} onadd={canOpenDayDialog ? openDayDialog : undefined}
+				{orgSlug} {members} me={auth.user?.id} {absences} {requests} {holidayMap} {closed} groupId={groupFilter}
+				bind:month bind:day showHours={hours && canShowHours} loading={absencesLoading} {personHref}
 			/>
 		{:else}
 			<TeamWeekView
 				{orgSlug} {members} me={auth.user?.id} isAdmin={canEdit} {absences} {holidayMap} groupId={groupFilter}
-				initialDate={parseDateKey(day)} bind:hideWeekend
+				initialDate={parseDateKey(startDay)} bind:hideWeekend
 				onweekchange={(monday) => (calendarYear = monday.getFullYear())}
 				onabsence={canOpenDayDialog ? openDayDialog : undefined}
 			/>

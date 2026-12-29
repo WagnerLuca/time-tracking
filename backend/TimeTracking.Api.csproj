@@ -17,6 +17,13 @@
     <None Remove="tests\**" />
   </ItemGroup>
 
+  <!-- The fonts of the PDF reports (Services/Reports/ReportStyle.cs): the server image has none -->
+  <ItemGroup>
+    <EmbeddedResource Include="src\Services\Reports\Fonts\*.ttf" />
+    <EmbeddedResource Include="src\Services\Reports\Fonts\*-OFL.txt" />
+    <InternalsVisibleTo Include="TimeTracking.Api.Tests" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" Version="10.2.1" />
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />

@@ -24,6 +24,7 @@ public interface IOrganizationService
 
     // ── Team overview (dashboard) ──
     Task<ServiceResult<TeamOverviewResponse>> GetTeamOverviewAsync(string slug, int callerUserId);
+    Task<ServiceResult<List<TeamMemberHoursResponse>>> GetTeamHoursAsync(string slug, int callerUserId, DateOnly from, DateOnly to, int? groupId);
     Task<ServiceResult<OrgChartResponse>> GetOrgChartAsync(string slug, int callerUserId);
 
     // ── Time overview (admin) ──

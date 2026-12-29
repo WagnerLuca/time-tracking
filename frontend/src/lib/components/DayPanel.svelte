@@ -110,7 +110,9 @@
 
 	// ── Absence ──
 
-	let typeId = $state('2');
+	/** Nothing is preselected when the organization has kinds of its own: a trip saved as "Sonstiges" is easily missed. */
+	let picked = $state('');
+	const typeId = $derived(picked || (absenceTypes.length > 0 ? '' : '2'));
 	let halfDay = $state(false);
 	let note = $state('');
 	let saving = $state(false);
@@ -118,6 +120,8 @@
 
 	const absenceType = $derived(kind === 'vacation' ? '1' : kind === 'sick' ? '0' : typeId);
 	const customType = $derived(kind === 'other' ? absenceTypes.find((a) => `c${a.id}` === typeId) : undefined);
+	/** What the other kinds do to the day's hours. */
+	const creditHint = $derived(kind !== 'other' || !typeId ? '' : t(`absences.dialog.credit.${!customType || customType.creditMode === 'FillToTarget' ? 'FillToTarget' : customType.creditMode === 'None' ? 'None' : 'FullCredit'}`));
 	const usesVacation = $derived(kind === 'vacation' || !!customType?.countsAsVacation);
 	const facts = $derived(dayFacts(data));
 	const member = $derived(orgDetail?.members?.find((m) => m.id === userId) ?? null);
@@ -326,9 +330,10 @@
 		<form class="flex flex-wrap items-end gap-3" onsubmit={submitAbsence} data-testid="absence-form">
 			{#if kind === 'other'}
 				<label class="field">{t('calendar.absence.what')}
-					<select class="select w-44" bind:value={typeId} disabled={saving}>
-						<option value="2">{t('format.absenceType.Other')}</option>
+					<select class="select w-44" value={typeId} onchange={(e) => (picked = e.currentTarget.value)} required disabled={saving}>
+						{#if absenceTypes.length > 0}<option value="" disabled>{t('calendar.absence.choose')}</option>{/if}
 						{#each absenceTypes as type (type.id)}<option value="c{type.id}">{type.name}</option>{/each}
+						<option value="2">{t('format.absenceType.Other')}</option>
 					</select>
 				</label>
 			{/if}
@@ -348,10 +353,10 @@
 				{saving ? t('common.saving') : isSelf && mustRequest ? t('calendar.absence.ask') : t('calendar.absence.save')}
 			</button>
 		</form>
-		{#if costText || awayText || customType}
+		{#if costText || awayText || creditHint}
 			<p class="m-0 mt-3 text-sm text-base-content/70" data-testid="absence-cost">
 				{costText} {awayText}
-				{#if customType}{t(`absences.dialog.credit.${customType.creditMode === 'FillToTarget' ? 'FillToTarget' : customType.creditMode === 'None' ? 'None' : 'FullCredit'}`)}{/if}
+				{creditHint}
 			</p>
 		{/if}
 		{#if kind === 'vacation'}

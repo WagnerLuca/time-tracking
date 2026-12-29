@@ -80,7 +80,8 @@ export const en: typeof de = {
 	absenceTypes: {
 		title: 'Absence types',
 		none: 'none of your own',
-		intro: 'Org-defined absence types like "Business trip" with a configurable effect on expected hours.',
+		builtIn: 'Vacation, sick, other',
+		intro: 'Always there: vacation and sick day (full daily target) and other (fills up to the target). For your own types, such as “Business trip”, you decide what happens to the hours of the day.',
 		addSubmit: 'Add type',
 		name: 'Name',
 		namePlaceholder: 'e.g. Business trip',
@@ -91,7 +92,7 @@ export const en: typeof de = {
 		customColor: 'Custom colour',
 		countsAsVacation: 'Counts against vacation budget',
 		vacationBudget: 'vacation budget',
-		vacationBudgetShort: 'vac. budget',
+		vacationBudgetShort: 'counts as vacation',
 		vacationBudgetTitle: 'Deduct days of this type from the vacation budget',
 		empty: 'No custom absence types defined. Sick day, Vacation and Other are always available.',
 		loadFailed: 'Could not load absence types.',

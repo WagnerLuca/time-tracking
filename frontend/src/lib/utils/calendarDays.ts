@@ -96,21 +96,21 @@ export function targetDifference(day: CalendarDay, data: CalendarData, today: st
 	return planned ? Math.round(day.workedMinutes + day.creditedMinutes - day.targetMinutes) : null;
 }
 
-/** The colour of a day's hours: soft green or red, stronger from an eighth of the target (one hour of eight). */
-export function hoursTint(day: CalendarDay, data: CalendarData, today: string): string {
-	const diff = targetDifference(day, data, today);
+/** The colour of hours that are `diff` minutes off their target: soft green or red, stronger from an eighth of the target (one hour of eight). */
+export function tintOf(diff: number | null | undefined, targetMinutes: number): string {
 	if (diff == null) return '';
-	const strong = Math.abs(diff) >= day.targetMinutes / 8 ? ' is-strong' : '';
+	const strong = Math.abs(diff) >= targetMinutes / 8 ? ' is-strong' : '';
 	return (diff >= -TARGET_TOLERANCE ? 'hours-over' : 'hours-under') + strong;
 }
+export const hoursTint = (day: CalendarDay, data: CalendarData, today: string): string => tintOf(targetDifference(day, data, today), day.targetMinutes);
 
 /** "0:50 unter dem Soll"; '' when there is nothing to compare. */
-export function differenceText(day: CalendarDay, data: CalendarData, today: string): string {
-	const diff = targetDifference(day, data, today);
+export function differenceOf(diff: number | null | undefined): string {
 	if (diff == null) return '';
 	if (diff === 0) return t('calendar.target.met');
 	return t(diff > 0 ? 'calendar.target.over' : 'calendar.target.under', { time: formatHm(Math.abs(diff)) });
 }
+export const differenceText = (day: CalendarDay, data: CalendarData, today: string): string => differenceOf(targetDifference(day, data, today));
 
 /** What a vacation on a day would cost the person; without a work schedule Monday to Friday count. */
 export function dayFacts(data: CalendarData): DayFacts {

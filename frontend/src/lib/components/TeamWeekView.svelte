@@ -134,9 +134,9 @@
 			{formatDate(allDays[0], { day: 'numeric', month: 'short' })} – {formatDate(allDays[6], { day: 'numeric', month: 'short' })}
 			<span class="text-base font-normal text-base-content/70">{t('appointments.week.label', { week: isoWeek(monday) })}</span>
 		</h2>
-		<button type="button" class="btn btn-ghost btn-square text-xl text-base-content/70" aria-label={t('appointments.week.prev')} onclick={() => move(-1)}>‹</button>
+		<button type="button" class="btn btn-ghost btn-square ml-auto text-xl text-base-content/70" aria-label={t('appointments.week.prev')} onclick={() => move(-1)}>‹</button>
 		<button type="button" class="btn btn-ghost btn-square text-xl text-base-content/70" aria-label={t('appointments.week.next')} onclick={() => move(1)}>›</button>
-		<button type="button" class="btn btn-primary ml-auto max-sm:mt-2 max-sm:w-full" data-testid="add-appointment" onclick={openNewForWeek}>{t('appointments.add')}</button>
+		<button type="button" class="btn btn-primary max-sm:mt-2 max-sm:w-full sm:ml-3" data-testid="add-appointment" onclick={openNewForWeek}>{t('appointments.add')}</button>
 	</div>
 
 	{#if loadError}<div class="alert alert-error text-sm mb-3" role="alert">{loadError}</div>{/if}
@@ -188,7 +188,7 @@
 								{/if}
 								<div class="relative flex flex-col gap-0.5 min-h-11 pointer-events-none">
 									{#each cell.absences as a (a.id)}
-										<span class="pointer-events-auto block truncate rounded px-1.5 text-sm leading-6 {a.type === 'Vacation' ? 'bg-primary/20' : 'bg-info/20'}" title={absenceTitle(a)}>
+										<span class="pointer-events-auto block truncate rounded px-1.5 text-sm leading-6 {a.type === 'Vacation' ? 'bg-primary/20' : a.type === 'SickDay' ? 'bg-base-content/20' : 'bg-info/20'}" title={absenceTitle(a)}>
 											{a.customTypeName ?? absenceTypeLabel(a.type)}{a.isHalfDay ? ' ½' : ''}
 										</span>
 									{/each}

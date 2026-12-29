@@ -37,6 +37,7 @@ public class BalanceQueryBudgetTests(PerfApiFactory factory, ITestOutputHelper o
         ["balance"] = 18,
         ["balance history"] = 14, // the balance's running-total pass without its second one for the planned targets
         ["team overview"] = 10,
+        ["team hours"] = 9, // 5 when every day shown is frozen
         ["payroll"] = 12, // 1 more since closed months are frozen (#81): the frozen days of the range
         ["inbox: failures"] = 1,
         ["inbox: approvals"] = 6,
@@ -165,6 +166,7 @@ public class BalanceQueryBudgetTests(PerfApiFactory factory, ITestOutputHelper o
             new("daily CSV", () => owner.PostAsJsonAsync("/api/v1/ExportImport/export",
                 new { type = "daily", organizationSlug = slug, targetUserId = memberId, from, to })),
             new("monthly PDF", () => owner.GetAsync($"/api/v1/organizations/{slug}/members/{memberId}/reports/monthly?year={lastMonth.Year}&month={lastMonth.Month}")),
+            new("team hours", () => owner.GetAsync($"/api/v1/organizations/{slug}/team-hours?from={from}&to={to}")),
             new("org detail", () => owner.GetAsync($"/api/v1/Organizations/{slug}")),
             new("timer start", Start, After: async _ => (await Stop()).EnsureSuccessStatusCode()),
             new("timer stop", Stop, Before: async () => (await Start()).EnsureSuccessStatusCode()),

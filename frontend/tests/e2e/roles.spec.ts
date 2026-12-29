@@ -44,7 +44,18 @@ test('member: clock by keyboard, forgotten day, team, own company, requests, pho
 	await expect(page.getByTestId('team-person').first()).toBeVisible();
 	await page.getByRole('navigation', { name: 'Team' }).getByRole('link', { name: 'Kalender' }).click();
 	await expect(page).toHaveURL(/\/absences$/);
+	// Today is chosen at first; the same day again shows the whole month
 	const chosen = page.getByTestId('day-details').getByRole('heading');
+	const now = new Date();
+	await expect(chosen).toHaveText(new RegExp(` ${now.getDate()}\\. `));
+	await page.locator('[data-day-button][aria-pressed="true"]').click();
+	await expect(chosen).toHaveText('Ganzer Monat');
+	const tenth = page.locator('[data-day-button$="-10"]');
+	await tenth.click();
+	await expect(chosen).toHaveText(/ 10\. /);
+	await tenth.press('ArrowRight');
+	await page.keyboard.press('Enter');
+	await expect(page.locator('[data-day-button$="-11"]')).toHaveAttribute('aria-pressed', 'true');
 	const before = await chosen.innerText();
 	await page.getByRole('button', { name: 'Nächster Tag' }).click();
 	await expect(chosen).not.toHaveText(before);

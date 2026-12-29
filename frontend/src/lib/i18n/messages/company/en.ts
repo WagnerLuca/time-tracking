@@ -8,7 +8,7 @@ export const en: typeof de = {
 	people: { title: 'People' },
 	groups: { title: 'Groups', value: 'Leads and their own rules' },
 	times: { title: 'Changing times', groups: 'What applies in single groups' },
-	vacation: { title: 'Vacation', until: 'left-over days lapse after {date}', yearEnd: 'left-over days lapse at the end of the year', keeps: 'left-over days are kept', more: 'Left-over days and own types' },
+	vacation: { title: 'Vacation', until: 'left-over days lapse after {date}', yearEnd: 'left-over days lapse at the end of the year', keeps: 'left-over days are kept', more: 'Rules for left-over days' },
 	pauses: { title: 'Breaks', auto: 'are deducted automatically', own: 'are entered by everyone themselves', toggle: 'Deduct automatically', rule: 'From {hours} hours: {minutes} minutes', more: 'Change limits' },
 	core: { title: 'Core hours', value: '{from} to {to}', none: 'none', toggle: 'There are core hours', more: 'Tolerance and earlier days' },
 	daysOff: { title: 'Days off', value: 'Public holidays {region}', none: 'no public holidays', region: 'Public holidays', more: 'Days off and company leave' },

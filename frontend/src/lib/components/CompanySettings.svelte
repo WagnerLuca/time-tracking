@@ -1,12 +1,14 @@
 <script lang="ts">
-	import { apiKeysApi, holidayApi, organizationsApi } from '$lib/apiClient';
-	import type { HolidayPresetResponse, OrganizationDetailResponse, UpdateOrganizationSettingsRequest } from '$lib/api';
+	import { absenceDayApi, apiKeysApi, holidayApi, organizationsApi } from '$lib/apiClient';
+	import type { AbsenceTypeDefinitionResponse, HolidayPresetResponse, OrganizationDetailResponse, UpdateOrganizationSettingsRequest } from '$lib/api';
 	import { confirmDialog } from '$lib/stores/confirm.svelte';
 	import { toast } from '$lib/stores/toast.svelte';
 	import { formatNumber, holidayRegionLabel } from '$lib/utils/formatters';
 	import { parseRuleMode, settingTopics, type SettingKey } from '$lib/utils/orgRules';
 	import { leftOverText } from '$lib/utils/vacation';
 	import { presetOf, presetRows, VISIBILITY_PRESETS, type VisibilityPreset } from '$lib/utils/visibility';
+	import { extractErrorMessage } from '$lib/utils/errorHandler';
+	import AbsenceTypeEditor from './AbsenceTypeEditor.svelte';
 	import RuleHistory from './RuleHistory.svelte';
 	import UnfoldLine from './UnfoldLine.svelte';
 	import { t, tp } from '$lib/i18n';
@@ -27,8 +29,20 @@
 	$effect(() => {
 		const slug = org.slug!;
 		holidayApi.apiV1OrganizationsHolidayPresetsGet().then((r) => (regions = r.data)).catch(() => (regions = []));
+		loadTypes(slug);
 		apiKeysApi.apiV1OrganizationsSlugApiKeysGet(slug).then((r) => (terminals = r.data.length)).catch(() => (terminals = null));
 	});
+
+	let types = $state<AbsenceTypeDefinitionResponse[]>([]);
+	let typesError = $state('');
+	async function loadTypes(slug: string) {
+		typesError = '';
+		try {
+			types = (await absenceDayApi.apiV1OrganizationsSlugAbsenceTypesGet(slug)).data;
+		} catch (err) {
+			typesError = extractErrorMessage(err, t('orgSettings.absenceTypes.loadFailed'));
+		}
+	}
 
 	async function save(patch: UpdateOrganizationSettingsRequest) {
 		saving = true;
@@ -138,6 +152,9 @@
 		<UnfoldLine id="vacation" title={t('company.vacation.title')} value="{t('company.membersDo', { mode: mode('absenceSelfServiceMode') })}, {carry}">
 			{@render modeRow('absenceSelfServiceMode')}
 			{@render more('settings#carry-over', t('company.vacation.more'))}
+		</UnfoldLine>
+		<UnfoldLine id="absence-types" title={t('orgSettings.absenceTypes.title')} value={[t('orgSettings.absenceTypes.builtIn'), ...types.map((a) => a.name)].join(', ')}>
+			<AbsenceTypeEditor orgSlug={org.slug!} {types} error={typesError} reload={() => loadTypes(org.slug!)} />
 		</UnfoldLine>
 		<UnfoldLine id="days-off" title={t('company.daysOff.title')} value={org.holidayRegion ? t('company.daysOff.value', { region: holidayRegionLabel(org.holidayRegion) }) : t('company.daysOff.none')}>
 			<label class="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1">

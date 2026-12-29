@@ -2230,9 +2230,35 @@ export const SubGroupAction = {
 export type SubGroupAction = typeof SubGroupAction[keyof typeof SubGroupAction];
 
 
+export interface TeamDayHoursResponse {
+    'date'?: string;
+    /**
+     * Net time of the day\'s finished entries.
+     */
+    'workedMinutes'?: number;
+    /**
+     * The day\'s target (holidays taken off); null like DifferenceMinutes.
+     */
+    'targetMinutes'?: number | null;
+    /**
+     * Over (+) or under (−) the target, absence credits included; null today, with a missing end,             without a work schedule or when the caller may not see it.
+     */
+    'differenceMinutes'?: number | null;
+    /**
+     * A timer of that day was stopped automatically and still needs its real end.
+     */
+    'missingEnd'?: boolean;
+}
 export interface TeamGroupResponse {
     'id'?: number;
     'name'?: string | null;
+}
+/**
+ * A person\'s worked days in the team calendar (only people whose tracked time the caller may see; no days = nothing worked).
+ */
+export interface TeamMemberHoursResponse {
+    'userId'?: number;
+    'days'?: Array<TeamDayHoursResponse> | null;
 }
 /**
  * One team card. Every nullable value is null where the member visibility matrix hides it from the caller.
@@ -12940,6 +12966,63 @@ export const OrganizationsApiAxiosParamCreator = function (configuration?: Confi
         },
         /**
          * 
+         * @summary The team calendar\'s worked days in [from, to]: every person whose tracked time the caller may see (themselves always), optionally only a group with its sub-groups. Days without work are not listed.
+         * @param {string} slug 
+         * @param {string} [from] 
+         * @param {string} [to] 
+         * @param {number} [groupId] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugTeamHoursGet: async (slug: string, from?: string, to?: string, groupId?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'slug' is not null or undefined
+            assertParamExists('apiV1OrganizationsSlugTeamHoursGet', 'slug', slug)
+            const localVarPath = `/api/v1/Organizations/{slug}/team-hours`
+                .replace(`{${"slug"}}`, encodeURIComponent(String(slug)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication Bearer required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (from !== undefined) {
+                localVarQueryParameter['from'] = (from as any instanceof Date) ?
+                    (from as any).toISOString().substring(0,10) :
+                    from;
+            }
+
+            if (to !== undefined) {
+                localVarQueryParameter['to'] = (to as any instanceof Date) ?
+                    (to as any).toISOString().substring(0,10) :
+                    to;
+            }
+
+            if (groupId !== undefined) {
+                localVarQueryParameter['groupId'] = groupId;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * 
          * @summary The dashboard\'s team overview: one card per member the caller leads (org admins: everyone, group admins: their groups\' members) with balance, presence, failure entries and today\'s core hours violation — each only where the member visibility matrix shows it. 403 for callers who lead nobody.
          * @param {string} slug 
          * @param {*} [options] Override http request option.
@@ -13298,6 +13381,22 @@ export const OrganizationsApiFp = function(configuration?: Configuration) {
         },
         /**
          * 
+         * @summary The team calendar\'s worked days in [from, to]: every person whose tracked time the caller may see (themselves always), optionally only a group with its sub-groups. Days without work are not listed.
+         * @param {string} slug 
+         * @param {string} [from] 
+         * @param {string} [to] 
+         * @param {number} [groupId] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async apiV1OrganizationsSlugTeamHoursGet(slug: string, from?: string, to?: string, groupId?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<TeamMemberHoursResponse>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.apiV1OrganizationsSlugTeamHoursGet(slug, from, to, groupId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['OrganizationsApi.apiV1OrganizationsSlugTeamHoursGet']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * 
          * @summary The dashboard\'s team overview: one card per member the caller leads (org admins: everyone, group admins: their groups\' members) with balance, presence, failure entries and today\'s core hours violation — each only where the member visibility matrix shows it. 403 for callers who lead nobody.
          * @param {string} slug 
          * @param {*} [options] Override http request option.
@@ -13537,6 +13636,19 @@ export const OrganizationsApiFactory = function (configuration?: Configuration, 
          */
         apiV1OrganizationsSlugSettingsPut(slug: string, updateOrganizationSettingsRequest?: UpdateOrganizationSettingsRequest, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationSettingsResponse> {
             return localVarFp.apiV1OrganizationsSlugSettingsPut(slug, updateOrganizationSettingsRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * 
+         * @summary The team calendar\'s worked days in [from, to]: every person whose tracked time the caller may see (themselves always), optionally only a group with its sub-groups. Days without work are not listed.
+         * @param {string} slug 
+         * @param {string} [from] 
+         * @param {string} [to] 
+         * @param {number} [groupId] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        apiV1OrganizationsSlugTeamHoursGet(slug: string, from?: string, to?: string, groupId?: number, options?: RawAxiosRequestConfig): AxiosPromise<Array<TeamMemberHoursResponse>> {
+            return localVarFp.apiV1OrganizationsSlugTeamHoursGet(slug, from, to, groupId, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -13788,6 +13900,20 @@ export class OrganizationsApi extends BaseAPI {
      */
     public apiV1OrganizationsSlugSettingsPut(slug: string, updateOrganizationSettingsRequest?: UpdateOrganizationSettingsRequest, options?: RawAxiosRequestConfig) {
         return OrganizationsApiFp(this.configuration).apiV1OrganizationsSlugSettingsPut(slug, updateOrganizationSettingsRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * 
+     * @summary The team calendar\'s worked days in [from, to]: every person whose tracked time the caller may see (themselves always), optionally only a group with its sub-groups. Days without work are not listed.
+     * @param {string} slug 
+     * @param {string} [from] 
+     * @param {string} [to] 
+     * @param {number} [groupId] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public apiV1OrganizationsSlugTeamHoursGet(slug: string, from?: string, to?: string, groupId?: number, options?: RawAxiosRequestConfig) {
+        return OrganizationsApiFp(this.configuration).apiV1OrganizationsSlugTeamHoursGet(slug, from, to, groupId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

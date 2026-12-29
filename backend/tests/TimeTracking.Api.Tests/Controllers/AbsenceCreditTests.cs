@@ -59,6 +59,24 @@ public class AbsenceCreditTests : IClassFixture<TimeTrackingApiFactory>
         (await DayAsync(owner, slug, "2026-03-04")).Should().Contain("Wed,8.00,").And.Contain("Marker");        // no credit → target stays 8
     }
 
+    /// <summary>The built-in "other" fills up to the target: hours worked that day are no overtime, unlike on a vacation day.</summary>
+    [Fact]
+    public async Task PlainOther_FillsUpToTheTarget_VacationCreditsAllOfIt()
+    {
+        var (owner, slug, ownerId) = await OrgWithScheduleAsync("credit-other");
+        (await owner.PostAsJsonAsync($"/api/v1/ExportImport/import/confirm?orgSlug={slug}",
+            new[] { "2026-03-02", "2026-03-03", "2026-03-04" }.Select(date =>
+                new { date, startTime = "08:00", endTime = "11:00", pauseMinutes = 0, description = "work" }))).EnsureSuccessStatusCode();
+        foreach (var (date, type, half) in new[] { ("2026-03-02", 2, false), ("2026-03-03", 1, false), ("2026-03-04", 2, true), ("2026-03-05", 2, false) })
+            (await owner.PostAsJsonAsync($"/api/v1/organizations/{slug}/absences/admin",
+                new { userId = ownerId, date, type, isHalfDay = half })).EnsureSuccessStatusCode();
+
+        (await DayAsync(owner, slug, "2026-03-02")).Should().Contain("Mon,3.00,3.00,0,3.00,0.00");
+        (await DayAsync(owner, slug, "2026-03-03")).Should().Contain("Tue,0.00,3.00,0,3.00,+3.00");
+        (await DayAsync(owner, slug, "2026-03-04")).Should().Contain("Wed,4.00,3.00,0,3.00,-1.00"); // half a day fills up at most 4 h
+        (await DayAsync(owner, slug, "2026-03-05")).Should().Contain("Thu,0.00,0.00,0,0.00,0.00");
+    }
+
     [Fact]
     public async Task CustomTypeCountingAsVacation_ReducesVacationBalance()
     {

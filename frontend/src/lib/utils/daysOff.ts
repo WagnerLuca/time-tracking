@@ -17,7 +17,7 @@ export interface DaysOffData {
 	customTypeDates: Map<string, { name: string; color?: string | null; creditMode: string }>;
 	/** Dates whose custom type credits nothing (keep hours as is). */
 	customNoCreditDates: Set<string>;
-	/** Dates whose custom type tops hours up to the day target (e.g. Business Trip). */
+	/** Dates whose absence tops hours up to the day target (custom types like Business Trip, and the plain "other"). */
 	customTopUpDates: Set<string>;
 	/** The absence rows themselves (id, note, …), for the day's own form. */
 	absences: AbsenceDayResponse[];
@@ -91,7 +91,7 @@ export async function loadDaysOff(orgSlug: string | null | undefined, userId: nu
 				});
 				if (a.creditMode === 'None') customNoCreditDates.add(a.date);
 				else if (a.creditMode === 'FillToTarget') customTopUpDates.add(a.date);
-			}
+			} else if (a.type === 'Other') customTopUpDates.add(a.date); // the built-in "other" fills up to the target too
 		}
 
 		return result;

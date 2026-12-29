@@ -1,8 +1,4 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using QuestPDF.Fluent;
-using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
 using TimeTracking.Api.Data;
 using TimeTracking.Api.Models;
 using TimeTracking.Api.Models.Dtos;
@@ -73,7 +69,7 @@ public class AccountingService(TimeTrackingDbContext context, PayrollExportServi
         var summary = await GetSummaryAsync(slug, callerUserId, year, month);
         if (!summary.IsSuccess) return ServiceResult.Fail<byte[]>(summary.ErrorType!.Value, summary.ErrorMessage!, summary.Code);
         var org = (await context.FindOrgBySlugAsync(slug))!;
-        return ServiceResult.Ok(RenderSummaryPdf(ReportText.For(lang), org.Name, summary.Data!));
+        return ServiceResult.Ok(ReportPdf.Accounting(ReportText.For(lang), org.Name, summary.Data!));
     }
 
     /// <summary>Checks access for one member's day-by-day report (the PDF itself is <see cref="IPdfReportService"/>).</summary>
@@ -193,92 +189,4 @@ public class AccountingService(TimeTrackingDbContext context, PayrollExportServi
     private static PayrollRow ToRow(AccountingMemberSummary m) => new(m.UserId, m.PersonnelNumber, m.Name, m.Email,
         m.TargetHours, m.WorkedHours, m.OvertimeHours, m.OvertimeBalance, m.VacationDays, m.SickDays, m.OtherAbsenceDays,
         m.FailureEntryCount, m.IsFormerMember);
-
-    // ── PDF ──
-
-    private static byte[] RenderSummaryPdf(ReportText t, string orgName, AccountingSummaryResponse summary)
-    {
-        string Days(double d) => d.ToString("0.#", t.Numbers);
-        var members = summary.Members;
-        return Document.Create(container =>
-        {
-            container.Page(page =>
-            {
-                page.Size(PageSizes.A4.Landscape());
-                page.Margin(1.2f, Unit.Centimetre);
-                page.DefaultTextStyle(x => x.FontSize(8.5f));
-
-                page.Header().Column(column =>
-                {
-                    column.Item().Row(row =>
-                    {
-                        row.RelativeItem().Column(inner =>
-                        {
-                            inner.Item().Text(t["pdf.accountingTitle"]).FontSize(16).SemiBold();
-                            inner.Item().Text($"{t.Month(summary.Month)} {summary.Year} · {t[summary.IsClosed ? "pdf.closed" : "pdf.open"]}").FontSize(10);
-                        });
-                        row.ConstantItem(220).AlignRight().Column(inner =>
-                        {
-                            inner.Item().AlignRight().Text(orgName).FontSize(10).SemiBold();
-                            inner.Item().AlignRight().Text(string.Format(t["pdf.generated"], DateTime.UtcNow.ToString($"{t.DateFormat} HH:mm", CultureInfo.InvariantCulture)))
-                                .FontSize(7).FontColor(Colors.Grey.Medium);
-                        });
-                    });
-                    column.Item().PaddingTop(6).LineHorizontal(1).LineColor(Colors.Grey.Lighten2);
-                });
-
-                page.Content().PaddingTop(10).Table(table =>
-                {
-                    table.ColumnsDefinition(columns =>
-                    {
-                        columns.ConstantColumn(55);  // Personnel no.
-                        columns.RelativeColumn(3);   // Name
-                        columns.RelativeColumn();    // Target
-                        columns.RelativeColumn();    // Worked
-                        columns.RelativeColumn();    // Overtime
-                        columns.RelativeColumn();    // Balance
-                        columns.ConstantColumn(40);  // Vacation
-                        columns.ConstantColumn(35);  // Sick
-                        columns.ConstantColumn(40);  // Other
-                        columns.ConstantColumn(40);  // Corrections
-                    });
-                    table.Header(header =>
-                    {
-                        foreach (var key in new[] { "personnelNo", "member", "target", "workedNet", "balance", "overallCumulative", "vac", "sick", "otherAbsences", "corrections" })
-                            header.Cell().Element(PdfReportService.HeaderCell).Text(t["pdf." + key]);
-                    });
-                    var index = 0;
-                    foreach (var m in members)
-                    {
-                        var bg = index++ % 2 == 1 ? Colors.Grey.Lighten4 : Colors.White;
-                        IContainer Cell(IContainer c) => PdfReportService.BodyCell(c, bg);
-                        table.Cell().Element(Cell).Text(m.PersonnelNumber ?? "");
-                        table.Cell().Element(Cell).Text(m.IsFormerMember ? $"{m.Name} ({t["pdf.former"]})" : m.Name);
-                        table.Cell().Element(Cell).AlignRight().Text(PdfReportService.FormatHours(t, m.TargetHours));
-                        table.Cell().Element(Cell).AlignRight().Text(PdfReportService.FormatHours(t, m.WorkedHours));
-                        table.Cell().Element(Cell).AlignRight().Text(PdfReportService.FormatSigned(t, m.OvertimeHours))
-                            .FontColor(m.OvertimeHours < 0 ? Colors.Red.Darken1 : Colors.Green.Darken1);
-                        table.Cell().Element(Cell).AlignRight().Text(PdfReportService.FormatSigned(t, m.OvertimeBalance));
-                        table.Cell().Element(Cell).AlignRight().Text(Days(m.VacationDays));
-                        table.Cell().Element(Cell).AlignRight().Text(Days(m.SickDays));
-                        table.Cell().Element(Cell).AlignRight().Text(Days(m.OtherAbsenceDays));
-                        table.Cell().Element(Cell).AlignRight().Text(m.FailureEntryCount.ToString(CultureInfo.InvariantCulture))
-                            .FontColor(m.FailureEntryCount > 0 ? Colors.Red.Darken1 : Colors.Black);
-                    }
-                    IContainer Total(IContainer c) => c.Background(Colors.Grey.Lighten3).Padding(4);
-                    table.Cell().ColumnSpan(2).Element(Total).Text(t["pdf.total"]).SemiBold();
-                    table.Cell().Element(Total).AlignRight().Text(PdfReportService.FormatHours(t, members.Sum(m => m.TargetHours))).SemiBold();
-                    table.Cell().Element(Total).AlignRight().Text(PdfReportService.FormatHours(t, members.Sum(m => m.WorkedHours))).SemiBold();
-                    table.Cell().Element(Total).AlignRight().Text(PdfReportService.FormatSigned(t, members.Sum(m => m.OvertimeHours))).SemiBold();
-                    table.Cell().Element(Total).Text("");
-                    table.Cell().Element(Total).AlignRight().Text(Days(members.Sum(m => m.VacationDays))).SemiBold();
-                    table.Cell().Element(Total).AlignRight().Text(Days(members.Sum(m => m.SickDays))).SemiBold();
-                    table.Cell().Element(Total).AlignRight().Text(Days(members.Sum(m => m.OtherAbsenceDays))).SemiBold();
-                    table.Cell().Element(Total).AlignRight().Text(members.Sum(m => m.FailureEntryCount).ToString(CultureInfo.InvariantCulture)).SemiBold();
-                });
-
-                page.Footer().Element(c => PdfReportService.ComposeFooter(c, t));
-            });
-        }).GeneratePdf();
-    }
 }
