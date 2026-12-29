@@ -69,7 +69,8 @@ test('usage: the owner sees counts per day, admins have no such tab', async ({ p
 	await page.getByRole('button', { name: '7 Tage' }).click();
 	await expect(active.locator('tbody tr')).toHaveCount(7);
 	await page.setViewportSize({ width: 360, height: 740 });
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+	// The chart follows the new width one frame later
+	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
 	await login(page, 'anna.schmidt@example.com');
 	await page.goto('/organizations/mueller-software');
